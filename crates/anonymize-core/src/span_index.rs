@@ -267,9 +267,10 @@ mod tests {
       let start = u32::from(first.min(second));
       let end = u32::from(first.max(second));
 
-      let expected_overlap = spans.iter().any(|(span_start, span_end, _)| {
-        *span_start < end && *span_end > start
-      });
+      let expected_overlap = start < end
+        && spans.iter().any(|(span_start, span_end, _)| {
+          *span_start < end && *span_end > start
+        });
       prop_assert_eq!(index.any_overlapping(start, end), expected_overlap);
 
       let expected_starting = spans.iter().any(|(span_start, span_end, _)| {
