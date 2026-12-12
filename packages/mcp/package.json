@@ -44,14 +44,14 @@
     "@stll/anonymize": "4.0.0",
     "@stll/anonymize-docx": "^4.0.0",
     "@stll/anonymize-pdf": "4.0.0",
-    "fs-native-extensions": "^1.5.3",
+    "fs-native-extensions": "^1.6.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.11",
     "bun-types": "1.4.4",
-    "fflate": "^0.8.3",
-    "tsdown": "0.23.7",
+    "fflate": "^0.8.4",
+    "tsdown": "0.23.8",
     "tsx": "^4.23.15",
     "@stll/typescript-config": "0.10.0"
   }

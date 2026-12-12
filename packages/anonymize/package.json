@@ -124,14 +124,14 @@
     "@stll/anonymize-win32-x64-msvc": "4.0.0"
   },
   "devDependencies": {
-    "@napi-rs/cli": "^3.10.12",
+    "@napi-rs/cli": "^3.11.1",
     "bun-types": "1.4.4",
-    "fast-check": "^4.10.2",
-    "fflate": "^0.8.3",
+    "fast-check": "^4.11.0",
+    "fflate": "^0.8.4",
     "puppeteer-core": "25.17.0",
-    "tsdown": "0.23.7",
-    "vite": "^8.3.8",
+    "tsdown": "0.23.8",
+    "vite": "^8.4.1",
     "@stll/typescript-config": "0.10.0",
-    "@types/node": "26.6.6"
+    "@types/node": "26.6.11"
   }
 }
