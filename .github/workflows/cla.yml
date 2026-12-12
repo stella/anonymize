@@ -22,7 +22,7 @@ jobs:
       contents: read
       checks: write # Reports the CLA check on the pull request head.
       issues: write # Maintains the signing prompt.
-      pull-requests: read # Resolves the pull request of a triggering run.
+      pull-requests: write # Resolves pull requests and posts the signing prompt.
     if: >-
       !github.event.repository.private
       && (
