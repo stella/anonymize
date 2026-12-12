@@ -17,7 +17,7 @@ jobs:
       checks: read
       contents: read
       pull-requests: read
-    uses: stella/.github/.github/workflows/changeset-release-pr.yml@964e75f409643716a2c8ff29c26235f18d2e34a0
+    uses: stella/.github/.github/workflows/changeset-release-pr.yml@236608d4710fe41905de84202f21f50ca496a3e3
     with:
       bun-version-file: package.json
       sync-cargo-inherited-lock: true
