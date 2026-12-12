@@ -32,11 +32,11 @@
     "@openredaction/core": "1.1.5",
     "@stll/anonymize": "workspace:^",
     "@stll/anonymize-data": "^0.0.10",
-    "fflate": "0.8.3",
-    "hyparquet": "1.33.0"
+    "fflate": "0.8.4",
+    "hyparquet": "1.34.3"
   },
   "devDependencies": {
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.11",
     "bun-types": "1.4.4",
     "@stll/typescript-config": "0.10.0"
   }
