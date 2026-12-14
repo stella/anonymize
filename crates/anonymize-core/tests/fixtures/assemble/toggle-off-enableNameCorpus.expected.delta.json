@@ -3,20 +3,28 @@
   "changes": [
     {
       "type": "remove",
-      "path": ["deny_list_data"]
+      "path": [
+        "deny_list_data"
+      ]
     },
     {
       "type": "set",
-      "path": ["literal_patterns_from_deny_list_data"],
+      "path": [
+        "literal_patterns_from_deny_list_data"
+      ],
       "value": false
     },
     {
       "type": "remove",
-      "path": ["name_corpus_data"]
+      "path": [
+        "name_corpus_data"
+      ]
     },
     {
       "type": "array",
-      "path": ["regex_meta"],
+      "path": [
+        "regex_meta"
+      ],
       "segments": [
         {
           "type": "copy",
@@ -126,47 +134,83 @@
     },
     {
       "type": "set",
-      "path": ["slices", "countries", "end"],
+      "path": [
+        "slices",
+        "countries",
+        "end"
+      ],
       "value": 3435
     },
     {
       "type": "set",
-      "path": ["slices", "countries", "start"],
+      "path": [
+        "slices",
+        "countries",
+        "start"
+      ],
       "value": 174
     },
     {
       "type": "set",
-      "path": ["slices", "deny_list", "end"],
+      "path": [
+        "slices",
+        "deny_list",
+        "end"
+      ],
       "value": 0
     },
     {
       "type": "set",
-      "path": ["slices", "gazetteer", "end"],
+      "path": [
+        "slices",
+        "gazetteer",
+        "end"
+      ],
       "value": 174
     },
     {
       "type": "set",
-      "path": ["slices", "gazetteer", "start"],
+      "path": [
+        "slices",
+        "gazetteer",
+        "start"
+      ],
       "value": 174
     },
     {
       "type": "set",
-      "path": ["slices", "hotwords", "end"],
+      "path": [
+        "slices",
+        "hotwords",
+        "end"
+      ],
       "value": 3435
     },
     {
       "type": "set",
-      "path": ["slices", "hotwords", "start"],
+      "path": [
+        "slices",
+        "hotwords",
+        "start"
+      ],
       "value": 3435
     },
     {
       "type": "set",
-      "path": ["slices", "street_types", "end"],
+      "path": [
+        "slices",
+        "street_types",
+        "end"
+      ],
       "value": 174
     },
     {
       "type": "set",
-      "path": ["slices", "street_types", "start"],
+      "path": [
+        "slices",
+        "street_types",
+        "start"
+      ],
       "value": 0
     }
   ]

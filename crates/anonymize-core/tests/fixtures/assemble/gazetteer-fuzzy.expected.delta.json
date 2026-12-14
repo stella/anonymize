@@ -3,17 +3,25 @@
   "changes": [
     {
       "type": "set",
-      "path": ["literal_options", "fuzzy_whole_words"],
+      "path": [
+        "literal_options",
+        "fuzzy_whole_words"
+      ],
       "value": false
     },
     {
       "type": "set",
-      "path": ["literal_options", "literal_whole_words"],
+      "path": [
+        "literal_options",
+        "literal_whole_words"
+      ],
       "value": false
     },
     {
       "type": "array",
-      "path": ["literal_patterns"],
+      "path": [
+        "literal_patterns"
+      ],
       "segments": [
         {
           "type": "values",
@@ -36857,12 +36865,16 @@
     },
     {
       "type": "set",
-      "path": ["literal_patterns_from_deny_list_data"],
+      "path": [
+        "literal_patterns_from_deny_list_data"
+      ],
       "value": false
     },
     {
       "type": "array",
-      "path": ["regex_meta"],
+      "path": [
+        "regex_meta"
+      ],
       "segments": [
         {
           "type": "copy",
@@ -36972,36 +36984,68 @@
     },
     {
       "type": "set",
-      "path": ["slices", "countries", "end"],
+      "path": [
+        "slices",
+        "countries",
+        "end"
+      ],
       "value": 6683
     },
     {
       "type": "set",
-      "path": ["slices", "countries", "start"],
+      "path": [
+        "slices",
+        "countries",
+        "start"
+      ],
       "value": 3422
     },
     {
       "type": "set",
-      "path": ["slices", "gazetteer", "end"],
+      "path": [
+        "slices",
+        "gazetteer",
+        "end"
+      ],
       "value": 3422
     },
     {
       "type": "set",
-      "path": ["slices", "hotwords", "end"],
+      "path": [
+        "slices",
+        "hotwords",
+        "end"
+      ],
       "value": 6683
     },
     {
       "type": "set",
-      "path": ["slices", "hotwords", "start"],
+      "path": [
+        "slices",
+        "hotwords",
+        "start"
+      ],
       "value": 6683
     },
     {
       "type": "set",
-      "path": ["gazetteer_data"],
+      "path": [
+        "gazetteer_data"
+      ],
       "value": {
         "inflection": "czech_slovak",
-        "is_fuzzy": [false, false, true, true],
-        "labels": ["person", "person", "person", "person"],
+        "is_fuzzy": [
+          false,
+          false,
+          true,
+          true
+        ],
+        "labels": [
+          "person",
+          "person",
+          "person",
+          "person"
+        ],
         "legal_form_suffixes": [
           "UG (haftungsbeschränkt) & Co. KG",
           "S. de R.L. de C.V.",
@@ -37221,7 +37265,12 @@
           "ME"
         ],
         "person_forms": [],
-        "terms": ["Wintermute", "Winter", "Wintermute", "Winter"]
+        "terms": [
+          "Wintermute",
+          "Winter",
+          "Wintermute",
+          "Winter"
+        ]
       }
     }
   ]

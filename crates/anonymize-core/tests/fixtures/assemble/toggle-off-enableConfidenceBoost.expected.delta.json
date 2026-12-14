@@ -3,12 +3,16 @@
   "changes": [
     {
       "type": "set",
-      "path": ["confidence_boost"],
+      "path": [
+        "confidence_boost"
+      ],
       "value": false
     },
     {
       "type": "array",
-      "path": ["regex_meta"],
+      "path": [
+        "regex_meta"
+      ],
       "segments": [
         {
           "type": "copy",

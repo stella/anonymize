@@ -3,25 +3,37 @@
   "changes": [
     {
       "type": "array",
-      "path": ["allowed_labels"],
+      "path": [
+        "allowed_labels"
+      ],
       "segments": [
         {
           "type": "values",
-          "values": ["person", "organization", "address"]
+          "values": [
+            "person",
+            "organization",
+            "address"
+          ]
         }
       ]
     },
     {
       "type": "remove",
-      "path": ["country_data"]
+      "path": [
+        "country_data"
+      ]
     },
     {
       "type": "remove",
-      "path": ["date_data"]
+      "path": [
+        "date_data"
+      ]
     },
     {
       "type": "array",
-      "path": ["literal_patterns"],
+      "path": [
+        "literal_patterns"
+      ],
       "segments": [
         {
           "type": "copy",
@@ -32,7 +44,9 @@
     },
     {
       "type": "array",
-      "path": ["regex_meta"],
+      "path": [
+        "regex_meta"
+      ],
       "segments": [
         {
           "type": "copy",
@@ -58,7 +72,9 @@
     },
     {
       "type": "array",
-      "path": ["regex_patterns"],
+      "path": [
+        "regex_patterns"
+      ],
       "segments": [
         {
           "type": "copy",
@@ -84,47 +100,81 @@
     },
     {
       "type": "set",
-      "path": ["slices", "countries", "end"],
+      "path": [
+        "slices",
+        "countries",
+        "end"
+      ],
       "value": 3418
     },
     {
       "type": "set",
-      "path": ["slices", "hotwords", "end"],
+      "path": [
+        "slices",
+        "hotwords",
+        "end"
+      ],
       "value": 3418
     },
     {
       "type": "set",
-      "path": ["slices", "hotwords", "start"],
+      "path": [
+        "slices",
+        "hotwords",
+        "start"
+      ],
       "value": 3418
     },
     {
       "type": "set",
-      "path": ["slices", "legal_forms", "end"],
+      "path": [
+        "slices",
+        "legal_forms",
+        "end"
+      ],
       "value": 1303
     },
     {
       "type": "set",
-      "path": ["slices", "legal_forms", "start"],
+      "path": [
+        "slices",
+        "legal_forms",
+        "start"
+      ],
       "value": 14
     },
     {
       "type": "set",
-      "path": ["slices", "regex", "end"],
+      "path": [
+        "slices",
+        "regex",
+        "end"
+      ],
       "value": 14
     },
     {
       "type": "set",
-      "path": ["slices", "triggers", "end"],
+      "path": [
+        "slices",
+        "triggers",
+        "end"
+      ],
       "value": 3077
     },
     {
       "type": "set",
-      "path": ["slices", "triggers", "start"],
+      "path": [
+        "slices",
+        "triggers",
+        "start"
+      ],
       "value": 1303
     },
     {
       "type": "set",
-      "path": ["threshold"],
+      "path": [
+        "threshold"
+      ],
       "value": 0.73
     }
   ]

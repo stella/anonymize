@@ -3,7 +3,9 @@
   "changes": [
     {
       "type": "array",
-      "path": ["regex_meta"],
+      "path": [
+        "regex_meta"
+      ],
       "segments": [
         {
           "type": "copy",
@@ -113,7 +115,9 @@
     },
     {
       "type": "remove",
-      "path": ["zone_data"]
+      "path": [
+        "zone_data"
+      ]
     }
   ]
 }

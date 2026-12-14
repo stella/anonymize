@@ -3,7 +3,9 @@
   "changes": [
     {
       "type": "array",
-      "path": ["custom_regex_meta"],
+      "path": [
+        "custom_regex_meta"
+      ],
       "segments": [
         {
           "type": "values",
@@ -19,7 +21,9 @@
     },
     {
       "type": "array",
-      "path": ["custom_regex_patterns"],
+      "path": [
+        "custom_regex_patterns"
+      ],
       "segments": [
         {
           "type": "values",
@@ -35,7 +39,9 @@
     },
     {
       "type": "array",
-      "path": ["regex_meta"],
+      "path": [
+        "regex_meta"
+      ],
       "segments": [
         {
           "type": "copy",
@@ -145,7 +151,11 @@
     },
     {
       "type": "set",
-      "path": ["slices", "custom_regex", "end"],
+      "path": [
+        "slices",
+        "custom_regex",
+        "end"
+      ],
       "value": 1
     }
   ]

@@ -3,16 +3,22 @@
   "changes": [
     {
       "type": "remove",
-      "path": ["date_data"]
+      "path": [
+        "date_data"
+      ]
     },
     {
       "type": "array",
-      "path": ["regex_meta"],
+      "path": [
+        "regex_meta"
+      ],
       "segments": []
     },
     {
       "type": "array",
-      "path": ["regex_patterns"],
+      "path": [
+        "regex_patterns"
+      ],
       "segments": [
         {
           "type": "copy",
@@ -23,27 +29,47 @@
     },
     {
       "type": "set",
-      "path": ["slices", "legal_forms", "end"],
+      "path": [
+        "slices",
+        "legal_forms",
+        "end"
+      ],
       "value": 1289
     },
     {
       "type": "set",
-      "path": ["slices", "legal_forms", "start"],
+      "path": [
+        "slices",
+        "legal_forms",
+        "start"
+      ],
       "value": 0
     },
     {
       "type": "set",
-      "path": ["slices", "regex", "end"],
+      "path": [
+        "slices",
+        "regex",
+        "end"
+      ],
       "value": 0
     },
     {
       "type": "set",
-      "path": ["slices", "triggers", "end"],
+      "path": [
+        "slices",
+        "triggers",
+        "end"
+      ],
       "value": 3063
     },
     {
       "type": "set",
-      "path": ["slices", "triggers", "start"],
+      "path": [
+        "slices",
+        "triggers",
+        "start"
+      ],
       "value": 1289
     }
   ]

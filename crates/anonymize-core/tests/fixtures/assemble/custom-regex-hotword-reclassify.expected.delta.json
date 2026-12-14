@@ -3,29 +3,41 @@
   "changes": [
     {
       "type": "remove",
-      "path": ["address_context_data"]
+      "path": [
+        "address_context_data"
+      ]
     },
     {
       "type": "remove",
-      "path": ["address_seed_data"]
+      "path": [
+        "address_seed_data"
+      ]
     },
     {
       "type": "array",
-      "path": ["allowed_labels"],
+      "path": [
+        "allowed_labels"
+      ],
       "segments": [
         {
           "type": "values",
-          "values": ["date of birth"]
+          "values": [
+            "date of birth"
+          ]
         }
       ]
     },
     {
       "type": "remove",
-      "path": ["country_data"]
+      "path": [
+        "country_data"
+      ]
     },
     {
       "type": "array",
-      "path": ["custom_regex_meta"],
+      "path": [
+        "custom_regex_meta"
+      ],
       "segments": [
         {
           "type": "values",
@@ -41,7 +53,9 @@
     },
     {
       "type": "array",
-      "path": ["custom_regex_patterns"],
+      "path": [
+        "custom_regex_patterns"
+      ],
       "segments": [
         {
           "type": "values",
@@ -56,12 +70,16 @@
     },
     {
       "type": "array",
-      "path": ["literal_patterns"],
+      "path": [
+        "literal_patterns"
+      ],
       "segments": []
     },
     {
       "type": "array",
-      "path": ["regex_meta"],
+      "path": [
+        "regex_meta"
+      ],
       "segments": [
         {
           "type": "values",
@@ -85,7 +103,9 @@
     },
     {
       "type": "array",
-      "path": ["regex_patterns"],
+      "path": [
+        "regex_patterns"
+      ],
       "segments": [
         {
           "type": "copy",
@@ -106,67 +126,119 @@
     },
     {
       "type": "set",
-      "path": ["slices", "countries", "end"],
+      "path": [
+        "slices",
+        "countries",
+        "end"
+      ],
       "value": 3244
     },
     {
       "type": "set",
-      "path": ["slices", "countries", "start"],
+      "path": [
+        "slices",
+        "countries",
+        "start"
+      ],
       "value": 3244
     },
     {
       "type": "set",
-      "path": ["slices", "custom_regex", "end"],
+      "path": [
+        "slices",
+        "custom_regex",
+        "end"
+      ],
       "value": 1
     },
     {
       "type": "set",
-      "path": ["slices", "gazetteer", "end"],
+      "path": [
+        "slices",
+        "gazetteer",
+        "end"
+      ],
       "value": 3244
     },
     {
       "type": "set",
-      "path": ["slices", "gazetteer", "start"],
+      "path": [
+        "slices",
+        "gazetteer",
+        "start"
+      ],
       "value": 3244
     },
     {
       "type": "set",
-      "path": ["slices", "hotwords", "end"],
+      "path": [
+        "slices",
+        "hotwords",
+        "end"
+      ],
       "value": 3244
     },
     {
       "type": "set",
-      "path": ["slices", "hotwords", "start"],
+      "path": [
+        "slices",
+        "hotwords",
+        "start"
+      ],
       "value": 3244
     },
     {
       "type": "set",
-      "path": ["slices", "legal_forms", "end"],
+      "path": [
+        "slices",
+        "legal_forms",
+        "end"
+      ],
       "value": 1292
     },
     {
       "type": "set",
-      "path": ["slices", "legal_forms", "start"],
+      "path": [
+        "slices",
+        "legal_forms",
+        "start"
+      ],
       "value": 3
     },
     {
       "type": "set",
-      "path": ["slices", "regex", "end"],
+      "path": [
+        "slices",
+        "regex",
+        "end"
+      ],
       "value": 3
     },
     {
       "type": "set",
-      "path": ["slices", "street_types", "end"],
+      "path": [
+        "slices",
+        "street_types",
+        "end"
+      ],
       "value": 3244
     },
     {
       "type": "set",
-      "path": ["slices", "triggers", "end"],
+      "path": [
+        "slices",
+        "triggers",
+        "end"
+      ],
       "value": 3066
     },
     {
       "type": "set",
-      "path": ["slices", "triggers", "start"],
+      "path": [
+        "slices",
+        "triggers",
+        "start"
+      ],
       "value": 1292
     }
   ]

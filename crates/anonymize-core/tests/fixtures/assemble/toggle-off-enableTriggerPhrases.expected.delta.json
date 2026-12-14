@@ -3,59 +3,113 @@
   "changes": [
     {
       "type": "remove",
-      "path": ["date_data", "year_words_by_language", "cs"]
+      "path": [
+        "date_data",
+        "year_words_by_language",
+        "cs"
+      ]
     },
     {
       "type": "remove",
-      "path": ["date_data", "year_words_by_language", "de"]
+      "path": [
+        "date_data",
+        "year_words_by_language",
+        "de"
+      ]
     },
     {
       "type": "remove",
-      "path": ["date_data", "year_words_by_language", "en"]
+      "path": [
+        "date_data",
+        "year_words_by_language",
+        "en"
+      ]
     },
     {
       "type": "remove",
-      "path": ["date_data", "year_words_by_language", "es"]
+      "path": [
+        "date_data",
+        "year_words_by_language",
+        "es"
+      ]
     },
     {
       "type": "remove",
-      "path": ["date_data", "year_words_by_language", "fr"]
+      "path": [
+        "date_data",
+        "year_words_by_language",
+        "fr"
+      ]
     },
     {
       "type": "remove",
-      "path": ["date_data", "year_words_by_language", "hu"]
+      "path": [
+        "date_data",
+        "year_words_by_language",
+        "hu"
+      ]
     },
     {
       "type": "remove",
-      "path": ["date_data", "year_words_by_language", "it"]
+      "path": [
+        "date_data",
+        "year_words_by_language",
+        "it"
+      ]
     },
     {
       "type": "remove",
-      "path": ["date_data", "year_words_by_language", "nl"]
+      "path": [
+        "date_data",
+        "year_words_by_language",
+        "nl"
+      ]
     },
     {
       "type": "remove",
-      "path": ["date_data", "year_words_by_language", "pl"]
+      "path": [
+        "date_data",
+        "year_words_by_language",
+        "pl"
+      ]
     },
     {
       "type": "remove",
-      "path": ["date_data", "year_words_by_language", "pt"]
+      "path": [
+        "date_data",
+        "year_words_by_language",
+        "pt"
+      ]
     },
     {
       "type": "remove",
-      "path": ["date_data", "year_words_by_language", "ro"]
+      "path": [
+        "date_data",
+        "year_words_by_language",
+        "ro"
+      ]
     },
     {
       "type": "remove",
-      "path": ["date_data", "year_words_by_language", "sk"]
+      "path": [
+        "date_data",
+        "year_words_by_language",
+        "sk"
+      ]
     },
     {
       "type": "remove",
-      "path": ["date_data", "year_words_by_language", "sv"]
+      "path": [
+        "date_data",
+        "year_words_by_language",
+        "sv"
+      ]
     },
     {
       "type": "array",
-      "path": ["regex_meta"],
+      "path": [
+        "regex_meta"
+      ],
       "segments": [
         {
           "type": "copy",
@@ -165,7 +219,9 @@
     },
     {
       "type": "array",
-      "path": ["regex_patterns"],
+      "path": [
+        "regex_patterns"
+      ],
       "segments": [
         {
           "type": "copy",
@@ -176,12 +232,18 @@
     },
     {
       "type": "set",
-      "path": ["slices", "triggers", "end"],
+      "path": [
+        "slices",
+        "triggers",
+        "end"
+      ],
       "value": 1407
     },
     {
       "type": "remove",
-      "path": ["trigger_data"]
+      "path": [
+        "trigger_data"
+      ]
     }
   ]
 }
