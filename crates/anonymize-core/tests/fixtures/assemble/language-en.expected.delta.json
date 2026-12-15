@@ -3,7 +3,10 @@
   "changes": [
     {
       "type": "array",
-      "path": ["address_seed_data", "boundary_words"],
+      "path": [
+        "address_seed_data",
+        "boundary_words"
+      ],
       "segments": [
         {
           "type": "copy",
@@ -39,7 +42,10 @@
     },
     {
       "type": "array",
-      "path": ["coreference_data", "definition_patterns"],
+      "path": [
+        "coreference_data",
+        "definition_patterns"
+      ],
       "segments": [
         {
           "type": "copy",
@@ -50,7 +56,10 @@
     },
     {
       "type": "array",
-      "path": ["coreference_data", "organization_determiners"],
+      "path": [
+        "coreference_data",
+        "organization_determiners"
+      ],
       "segments": [
         {
           "type": "copy",
@@ -61,211 +70,419 @@
     },
     {
       "type": "remove",
-      "path": ["date_data", "lowercase_month_ambiguities", "da"]
+      "path": [
+        "date_data",
+        "lowercase_month_ambiguities",
+        "da"
+      ]
     },
     {
       "type": "remove",
-      "path": ["date_data", "lowercase_month_ambiguities", "de"]
+      "path": [
+        "date_data",
+        "lowercase_month_ambiguities",
+        "de"
+      ]
     },
     {
       "type": "remove",
-      "path": ["date_data", "lowercase_month_ambiguities", "es"]
+      "path": [
+        "date_data",
+        "lowercase_month_ambiguities",
+        "es"
+      ]
     },
     {
       "type": "remove",
-      "path": ["date_data", "lowercase_month_ambiguities", "et"]
+      "path": [
+        "date_data",
+        "lowercase_month_ambiguities",
+        "et"
+      ]
     },
     {
       "type": "remove",
-      "path": ["date_data", "lowercase_month_ambiguities", "fr"]
+      "path": [
+        "date_data",
+        "lowercase_month_ambiguities",
+        "fr"
+      ]
     },
     {
       "type": "remove",
-      "path": ["date_data", "lowercase_month_ambiguities", "hr"]
+      "path": [
+        "date_data",
+        "lowercase_month_ambiguities",
+        "hr"
+      ]
     },
     {
       "type": "remove",
-      "path": ["date_data", "lowercase_month_ambiguities", "hu"]
+      "path": [
+        "date_data",
+        "lowercase_month_ambiguities",
+        "hu"
+      ]
     },
     {
       "type": "remove",
-      "path": ["date_data", "lowercase_month_ambiguities", "id"]
+      "path": [
+        "date_data",
+        "lowercase_month_ambiguities",
+        "id"
+      ]
     },
     {
       "type": "remove",
-      "path": ["date_data", "lowercase_month_ambiguities", "it"]
+      "path": [
+        "date_data",
+        "lowercase_month_ambiguities",
+        "it"
+      ]
     },
     {
       "type": "remove",
-      "path": ["date_data", "lowercase_month_ambiguities", "nb"]
+      "path": [
+        "date_data",
+        "lowercase_month_ambiguities",
+        "nb"
+      ]
     },
     {
       "type": "remove",
-      "path": ["date_data", "lowercase_month_ambiguities", "nl"]
+      "path": [
+        "date_data",
+        "lowercase_month_ambiguities",
+        "nl"
+      ]
     },
     {
       "type": "remove",
-      "path": ["date_data", "lowercase_month_ambiguities", "nn"]
+      "path": [
+        "date_data",
+        "lowercase_month_ambiguities",
+        "nn"
+      ]
     },
     {
       "type": "remove",
-      "path": ["date_data", "lowercase_month_ambiguities", "pl"]
+      "path": [
+        "date_data",
+        "lowercase_month_ambiguities",
+        "pl"
+      ]
     },
     {
       "type": "remove",
-      "path": ["date_data", "lowercase_month_ambiguities", "pt"]
+      "path": [
+        "date_data",
+        "lowercase_month_ambiguities",
+        "pt"
+      ]
     },
     {
       "type": "remove",
-      "path": ["date_data", "lowercase_month_ambiguities", "ro"]
+      "path": [
+        "date_data",
+        "lowercase_month_ambiguities",
+        "ro"
+      ]
     },
     {
       "type": "remove",
-      "path": ["date_data", "lowercase_month_ambiguities", "sk"]
+      "path": [
+        "date_data",
+        "lowercase_month_ambiguities",
+        "sk"
+      ]
     },
     {
       "type": "remove",
-      "path": ["date_data", "lowercase_month_ambiguities", "sv"]
+      "path": [
+        "date_data",
+        "lowercase_month_ambiguities",
+        "sv"
+      ]
     },
     {
       "type": "remove",
-      "path": ["date_data", "lowercase_month_ambiguities", "tr"]
+      "path": [
+        "date_data",
+        "lowercase_month_ambiguities",
+        "tr"
+      ]
     },
     {
       "type": "remove",
-      "path": ["date_data", "month_names_by_language", "cs"]
+      "path": [
+        "date_data",
+        "month_names_by_language",
+        "cs"
+      ]
     },
     {
       "type": "remove",
-      "path": ["date_data", "month_names_by_language", "da"]
+      "path": [
+        "date_data",
+        "month_names_by_language",
+        "da"
+      ]
     },
     {
       "type": "remove",
-      "path": ["date_data", "month_names_by_language", "de"]
+      "path": [
+        "date_data",
+        "month_names_by_language",
+        "de"
+      ]
     },
     {
       "type": "remove",
-      "path": ["date_data", "month_names_by_language", "es"]
+      "path": [
+        "date_data",
+        "month_names_by_language",
+        "es"
+      ]
     },
     {
       "type": "remove",
-      "path": ["date_data", "month_names_by_language", "et"]
+      "path": [
+        "date_data",
+        "month_names_by_language",
+        "et"
+      ]
     },
     {
       "type": "remove",
-      "path": ["date_data", "month_names_by_language", "fr"]
+      "path": [
+        "date_data",
+        "month_names_by_language",
+        "fr"
+      ]
     },
     {
       "type": "remove",
-      "path": ["date_data", "month_names_by_language", "hr"]
+      "path": [
+        "date_data",
+        "month_names_by_language",
+        "hr"
+      ]
     },
     {
       "type": "remove",
-      "path": ["date_data", "month_names_by_language", "hu"]
+      "path": [
+        "date_data",
+        "month_names_by_language",
+        "hu"
+      ]
     },
     {
       "type": "remove",
-      "path": ["date_data", "month_names_by_language", "id"]
+      "path": [
+        "date_data",
+        "month_names_by_language",
+        "id"
+      ]
     },
     {
       "type": "remove",
-      "path": ["date_data", "month_names_by_language", "it"]
+      "path": [
+        "date_data",
+        "month_names_by_language",
+        "it"
+      ]
     },
     {
       "type": "remove",
-      "path": ["date_data", "month_names_by_language", "lt"]
+      "path": [
+        "date_data",
+        "month_names_by_language",
+        "lt"
+      ]
     },
     {
       "type": "remove",
-      "path": ["date_data", "month_names_by_language", "lv"]
+      "path": [
+        "date_data",
+        "month_names_by_language",
+        "lv"
+      ]
     },
     {
       "type": "remove",
-      "path": ["date_data", "month_names_by_language", "nb"]
+      "path": [
+        "date_data",
+        "month_names_by_language",
+        "nb"
+      ]
     },
     {
       "type": "remove",
-      "path": ["date_data", "month_names_by_language", "nl"]
+      "path": [
+        "date_data",
+        "month_names_by_language",
+        "nl"
+      ]
     },
     {
       "type": "remove",
-      "path": ["date_data", "month_names_by_language", "nn"]
+      "path": [
+        "date_data",
+        "month_names_by_language",
+        "nn"
+      ]
     },
     {
       "type": "remove",
-      "path": ["date_data", "month_names_by_language", "pl"]
+      "path": [
+        "date_data",
+        "month_names_by_language",
+        "pl"
+      ]
     },
     {
       "type": "remove",
-      "path": ["date_data", "month_names_by_language", "pt"]
+      "path": [
+        "date_data",
+        "month_names_by_language",
+        "pt"
+      ]
     },
     {
       "type": "remove",
-      "path": ["date_data", "month_names_by_language", "ro"]
+      "path": [
+        "date_data",
+        "month_names_by_language",
+        "ro"
+      ]
     },
     {
       "type": "remove",
-      "path": ["date_data", "month_names_by_language", "sk"]
+      "path": [
+        "date_data",
+        "month_names_by_language",
+        "sk"
+      ]
     },
     {
       "type": "remove",
-      "path": ["date_data", "month_names_by_language", "sv"]
+      "path": [
+        "date_data",
+        "month_names_by_language",
+        "sv"
+      ]
     },
     {
       "type": "remove",
-      "path": ["date_data", "month_names_by_language", "tr"]
+      "path": [
+        "date_data",
+        "month_names_by_language",
+        "tr"
+      ]
     },
     {
       "type": "remove",
-      "path": ["date_data", "year_words_by_language", "cs"]
+      "path": [
+        "date_data",
+        "year_words_by_language",
+        "cs"
+      ]
     },
     {
       "type": "remove",
-      "path": ["date_data", "year_words_by_language", "de"]
+      "path": [
+        "date_data",
+        "year_words_by_language",
+        "de"
+      ]
     },
     {
       "type": "remove",
-      "path": ["date_data", "year_words_by_language", "es"]
+      "path": [
+        "date_data",
+        "year_words_by_language",
+        "es"
+      ]
     },
     {
       "type": "remove",
-      "path": ["date_data", "year_words_by_language", "fr"]
+      "path": [
+        "date_data",
+        "year_words_by_language",
+        "fr"
+      ]
     },
     {
       "type": "remove",
-      "path": ["date_data", "year_words_by_language", "hu"]
+      "path": [
+        "date_data",
+        "year_words_by_language",
+        "hu"
+      ]
     },
     {
       "type": "remove",
-      "path": ["date_data", "year_words_by_language", "it"]
+      "path": [
+        "date_data",
+        "year_words_by_language",
+        "it"
+      ]
     },
     {
       "type": "remove",
-      "path": ["date_data", "year_words_by_language", "nl"]
+      "path": [
+        "date_data",
+        "year_words_by_language",
+        "nl"
+      ]
     },
     {
       "type": "remove",
-      "path": ["date_data", "year_words_by_language", "pl"]
+      "path": [
+        "date_data",
+        "year_words_by_language",
+        "pl"
+      ]
     },
     {
       "type": "remove",
-      "path": ["date_data", "year_words_by_language", "pt"]
+      "path": [
+        "date_data",
+        "year_words_by_language",
+        "pt"
+      ]
     },
     {
       "type": "remove",
-      "path": ["date_data", "year_words_by_language", "ro"]
+      "path": [
+        "date_data",
+        "year_words_by_language",
+        "ro"
+      ]
     },
     {
       "type": "remove",
-      "path": ["date_data", "year_words_by_language", "sk"]
+      "path": [
+        "date_data",
+        "year_words_by_language",
+        "sk"
+      ]
     },
     {
       "type": "remove",
-      "path": ["date_data", "year_words_by_language", "sv"]
+      "path": [
+        "date_data",
+        "year_words_by_language",
+        "sv"
+      ]
     },
     {
       "type": "array",
-      "path": ["deny_list_data", "filters", "generic_roles"],
+      "path": [
+        "deny_list_data",
+        "filters",
+        "generic_roles"
+      ],
       "segments": [
         {
           "type": "copy",
@@ -281,7 +498,11 @@
     },
     {
       "type": "array",
-      "path": ["deny_list_data", "filters", "page_footer_markers"],
+      "path": [
+        "deny_list_data",
+        "filters",
+        "page_footer_markers"
+      ],
       "segments": [
         {
           "type": "copy",
@@ -302,7 +523,11 @@
     },
     {
       "type": "array",
-      "path": ["deny_list_data", "filters", "title_tokens"],
+      "path": [
+        "deny_list_data",
+        "filters",
+        "title_tokens"
+      ],
       "segments": [
         {
           "type": "copy",
@@ -318,7 +543,11 @@
     },
     {
       "type": "array",
-      "path": ["deny_list_data", "filters", "trailing_address_word_exclusions"],
+      "path": [
+        "deny_list_data",
+        "filters",
+        "trailing_address_word_exclusions"
+      ],
       "segments": [
         {
           "type": "copy",
@@ -559,7 +788,10 @@
     },
     {
       "type": "array",
-      "path": ["deny_list_data", "label_indices"],
+      "path": [
+        "deny_list_data",
+        "label_indices"
+      ],
       "segments": [
         {
           "type": "copy",
@@ -570,7 +802,10 @@
     },
     {
       "type": "array",
-      "path": ["deny_list_data", "originals"],
+      "path": [
+        "deny_list_data",
+        "originals"
+      ],
       "segments": [
         {
           "type": "copy",
@@ -581,7 +816,10 @@
     },
     {
       "type": "array",
-      "path": ["deny_list_data", "source_indices"],
+      "path": [
+        "deny_list_data",
+        "source_indices"
+      ],
       "segments": [
         {
           "type": "copy",
@@ -592,7 +830,10 @@
     },
     {
       "type": "array",
-      "path": ["false_positive_filters", "generic_roles"],
+      "path": [
+        "false_positive_filters",
+        "generic_roles"
+      ],
       "segments": [
         {
           "type": "copy",
@@ -608,7 +849,10 @@
     },
     {
       "type": "array",
-      "path": ["false_positive_filters", "page_footer_markers"],
+      "path": [
+        "false_positive_filters",
+        "page_footer_markers"
+      ],
       "segments": [
         {
           "type": "copy",
@@ -629,7 +873,10 @@
     },
     {
       "type": "array",
-      "path": ["false_positive_filters", "title_tokens"],
+      "path": [
+        "false_positive_filters",
+        "title_tokens"
+      ],
       "segments": [
         {
           "type": "copy",
@@ -645,7 +892,10 @@
     },
     {
       "type": "array",
-      "path": ["false_positive_filters", "trailing_address_word_exclusions"],
+      "path": [
+        "false_positive_filters",
+        "trailing_address_word_exclusions"
+      ],
       "segments": [
         {
           "type": "copy",
@@ -886,7 +1136,10 @@
     },
     {
       "type": "array",
-      "path": ["legal_form_data", "and_connector_words"],
+      "path": [
+        "legal_form_data",
+        "and_connector_words"
+      ],
       "segments": [
         {
           "type": "copy",
@@ -897,7 +1150,10 @@
     },
     {
       "type": "array",
-      "path": ["legal_form_data", "clause_noun_heads"],
+      "path": [
+        "legal_form_data",
+        "clause_noun_heads"
+      ],
       "segments": [
         {
           "type": "copy",
@@ -908,7 +1164,10 @@
     },
     {
       "type": "array",
-      "path": ["legal_form_data", "connector_prose_heads"],
+      "path": [
+        "legal_form_data",
+        "connector_prose_heads"
+      ],
       "segments": [
         {
           "type": "copy",
@@ -974,7 +1233,10 @@
     },
     {
       "type": "array",
-      "path": ["legal_form_data", "connector_words"],
+      "path": [
+        "legal_form_data",
+        "connector_words"
+      ],
       "segments": [
         {
           "type": "copy",
@@ -990,7 +1252,10 @@
     },
     {
       "type": "array",
-      "path": ["legal_form_data", "leading_clause_direct_prefixes"],
+      "path": [
+        "legal_form_data",
+        "leading_clause_direct_prefixes"
+      ],
       "segments": [
         {
           "type": "copy",
@@ -1001,7 +1266,10 @@
     },
     {
       "type": "array",
-      "path": ["legal_form_data", "leading_clause_phrases"],
+      "path": [
+        "legal_form_data",
+        "leading_clause_phrases"
+      ],
       "segments": [
         {
           "type": "copy",
@@ -1012,12 +1280,20 @@
     },
     {
       "type": "set",
-      "path": ["legal_form_data", "lowercase_bridge", "policy"],
+      "path": [
+        "legal_form_data",
+        "lowercase_bridge",
+        "policy"
+      ],
       "value": "closed"
     },
     {
       "type": "array",
-      "path": ["legal_form_data", "lowercase_bridge", "words"],
+      "path": [
+        "legal_form_data",
+        "lowercase_bridge",
+        "words"
+      ],
       "segments": [
         {
           "type": "values",
@@ -1066,7 +1342,10 @@
     },
     {
       "type": "array",
-      "path": ["legal_form_data", "non_ascii_name_short_suffixes"],
+      "path": [
+        "legal_form_data",
+        "non_ascii_name_short_suffixes"
+      ],
       "segments": [
         {
           "type": "copy",
@@ -1097,7 +1376,10 @@
     },
     {
       "type": "array",
-      "path": ["legal_form_data", "role_heads"],
+      "path": [
+        "legal_form_data",
+        "role_heads"
+      ],
       "segments": [
         {
           "type": "copy",
@@ -1113,7 +1395,10 @@
     },
     {
       "type": "array",
-      "path": ["legal_form_data", "sentence_verb_indicators"],
+      "path": [
+        "legal_form_data",
+        "sentence_verb_indicators"
+      ],
       "segments": [
         {
           "type": "copy",
@@ -1124,7 +1409,11 @@
     },
     {
       "type": "array",
-      "path": ["monetary_data", "amount_words", "magnitude_suffixes"],
+      "path": [
+        "monetary_data",
+        "amount_words",
+        "magnitude_suffixes"
+      ],
       "segments": [
         {
           "type": "copy",
@@ -1135,7 +1424,11 @@
     },
     {
       "type": "array",
-      "path": ["monetary_data", "amount_words", "share_quantity_terms"],
+      "path": [
+        "monetary_data",
+        "amount_words",
+        "share_quantity_terms"
+      ],
       "segments": [
         {
           "type": "copy",
@@ -1146,7 +1439,11 @@
     },
     {
       "type": "array",
-      "path": ["monetary_data", "amount_words", "written_amount_patterns"],
+      "path": [
+        "monetary_data",
+        "amount_words",
+        "written_amount_patterns"
+      ],
       "segments": [
         {
           "type": "copy",
@@ -1157,42 +1454,66 @@
     },
     {
       "type": "array",
-      "path": ["name_corpus_data", "arabic_connectors"],
+      "path": [
+        "name_corpus_data",
+        "arabic_connectors"
+      ],
       "segments": []
     },
     {
       "type": "array",
-      "path": ["name_corpus_data", "cjk_non_person_terms"],
+      "path": [
+        "name_corpus_data",
+        "cjk_non_person_terms"
+      ],
       "segments": []
     },
     {
       "type": "array",
-      "path": ["name_corpus_data", "cjk_surname_starters"],
+      "path": [
+        "name_corpus_data",
+        "cjk_surname_starters"
+      ],
       "segments": []
     },
     {
       "type": "array",
-      "path": ["name_corpus_data", "hyphenated_prefixes"],
+      "path": [
+        "name_corpus_data",
+        "hyphenated_prefixes"
+      ],
       "segments": []
     },
     {
       "type": "array",
-      "path": ["name_corpus_data", "ja_suffixes"],
+      "path": [
+        "name_corpus_data",
+        "ja_suffixes"
+      ],
       "segments": []
     },
     {
       "type": "array",
-      "path": ["name_corpus_data", "non_western_names"],
+      "path": [
+        "name_corpus_data",
+        "non_western_names"
+      ],
       "segments": []
     },
     {
       "type": "array",
-      "path": ["name_corpus_data", "relation_connectors"],
+      "path": [
+        "name_corpus_data",
+        "relation_connectors"
+      ],
       "segments": []
     },
     {
       "type": "array",
-      "path": ["name_corpus_data", "title_abbreviations"],
+      "path": [
+        "name_corpus_data",
+        "title_abbreviations"
+      ],
       "segments": [
         {
           "type": "copy",
@@ -1203,7 +1524,10 @@
     },
     {
       "type": "array",
-      "path": ["name_corpus_data", "title_tokens"],
+      "path": [
+        "name_corpus_data",
+        "title_tokens"
+      ],
       "segments": [
         {
           "type": "copy",
@@ -1214,7 +1538,9 @@
     },
     {
       "type": "array",
-      "path": ["regex_meta"],
+      "path": [
+        "regex_meta"
+      ],
       "segments": [
         {
           "type": "copy",
@@ -1324,7 +1650,9 @@
     },
     {
       "type": "array",
-      "path": ["regex_patterns"],
+      "path": [
+        "regex_patterns"
+      ],
       "segments": [
         {
           "type": "copy",
@@ -1360,7 +1688,10 @@
     },
     {
       "type": "array",
-      "path": ["signature_data", "contact_field_labels"],
+      "path": [
+        "signature_data",
+        "contact_field_labels"
+      ],
       "segments": [
         {
           "type": "copy",
@@ -1376,7 +1707,10 @@
     },
     {
       "type": "array",
-      "path": ["signature_data", "form_field_labels"],
+      "path": [
+        "signature_data",
+        "form_field_labels"
+      ],
       "segments": [
         {
           "type": "copy",
@@ -1387,7 +1721,10 @@
     },
     {
       "type": "array",
-      "path": ["signature_data", "person_list_labels"],
+      "path": [
+        "signature_data",
+        "person_list_labels"
+      ],
       "segments": [
         {
           "type": "copy",
@@ -1398,7 +1735,10 @@
     },
     {
       "type": "array",
-      "path": ["signature_data", "person_value_labels"],
+      "path": [
+        "signature_data",
+        "person_value_labels"
+      ],
       "segments": [
         {
           "type": "copy",
@@ -1409,77 +1749,136 @@
     },
     {
       "type": "set",
-      "path": ["slices", "countries", "end"],
+      "path": [
+        "slices",
+        "countries",
+        "end"
+      ],
       "value": 6614
     },
     {
       "type": "set",
-      "path": ["slices", "countries", "start"],
+      "path": [
+        "slices",
+        "countries",
+        "start"
+      ],
       "value": 3353
     },
     {
       "type": "set",
-      "path": ["slices", "deny_list", "end"],
+      "path": [
+        "slices",
+        "deny_list",
+        "end"
+      ],
       "value": 3179
     },
     {
       "type": "set",
-      "path": ["slices", "gazetteer", "end"],
+      "path": [
+        "slices",
+        "gazetteer",
+        "end"
+      ],
       "value": 3353
     },
     {
       "type": "set",
-      "path": ["slices", "gazetteer", "start"],
+      "path": [
+        "slices",
+        "gazetteer",
+        "start"
+      ],
       "value": 3353
     },
     {
       "type": "set",
-      "path": ["slices", "hotwords", "end"],
+      "path": [
+        "slices",
+        "hotwords",
+        "end"
+      ],
       "value": 6614
     },
     {
       "type": "set",
-      "path": ["slices", "hotwords", "start"],
+      "path": [
+        "slices",
+        "hotwords",
+        "start"
+      ],
       "value": 6614
     },
     {
       "type": "set",
-      "path": ["slices", "legal_forms", "end"],
+      "path": [
+        "slices",
+        "legal_forms",
+        "end"
+      ],
       "value": 1400
     },
     {
       "type": "set",
-      "path": ["slices", "legal_forms", "start"],
+      "path": [
+        "slices",
+        "legal_forms",
+        "start"
+      ],
       "value": 111
     },
     {
       "type": "set",
-      "path": ["slices", "regex", "end"],
+      "path": [
+        "slices",
+        "regex",
+        "end"
+      ],
       "value": 111
     },
     {
       "type": "set",
-      "path": ["slices", "street_types", "end"],
+      "path": [
+        "slices",
+        "street_types",
+        "end"
+      ],
       "value": 3353
     },
     {
       "type": "set",
-      "path": ["slices", "street_types", "start"],
+      "path": [
+        "slices",
+        "street_types",
+        "start"
+      ],
       "value": 3179
     },
     {
       "type": "set",
-      "path": ["slices", "triggers", "end"],
+      "path": [
+        "slices",
+        "triggers",
+        "end"
+      ],
       "value": 1535
     },
     {
       "type": "set",
-      "path": ["slices", "triggers", "start"],
+      "path": [
+        "slices",
+        "triggers",
+        "start"
+      ],
       "value": 1400
     },
     {
       "type": "array",
-      "path": ["trigger_data", "number_labels"],
+      "path": [
+        "trigger_data",
+        "number_labels"
+      ],
       "segments": [
         {
           "type": "copy",
@@ -1490,7 +1889,10 @@
     },
     {
       "type": "array",
-      "path": ["trigger_data", "number_markers"],
+      "path": [
+        "trigger_data",
+        "number_markers"
+      ],
       "segments": [
         {
           "type": "copy",
@@ -1501,7 +1903,10 @@
     },
     {
       "type": "array",
-      "path": ["trigger_data", "party_position_terms"],
+      "path": [
+        "trigger_data",
+        "party_position_terms"
+      ],
       "segments": [
         {
           "type": "copy",
@@ -1512,7 +1917,10 @@
     },
     {
       "type": "array",
-      "path": ["trigger_data", "person_field_labels"],
+      "path": [
+        "trigger_data",
+        "person_field_labels"
+      ],
       "segments": [
         {
           "type": "copy",
@@ -1523,7 +1931,10 @@
     },
     {
       "type": "array",
-      "path": ["trigger_data", "rules"],
+      "path": [
+        "trigger_data",
+        "rules"
+      ],
       "segments": [
         {
           "type": "copy",
@@ -1544,7 +1955,10 @@
     },
     {
       "type": "array",
-      "path": ["zone_data", "signing_clauses"],
+      "path": [
+        "zone_data",
+        "signing_clauses"
+      ],
       "segments": [
         {
           "type": "copy",

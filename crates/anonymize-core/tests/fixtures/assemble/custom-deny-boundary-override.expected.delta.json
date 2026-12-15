@@ -3,7 +3,10 @@
   "changes": [
     {
       "type": "array",
-      "path": ["deny_list_data", "label_indices"],
+      "path": [
+        "deny_list_data",
+        "label_indices"
+      ],
       "segments": [
         {
           "type": "copy",
@@ -19,11 +22,16 @@
     },
     {
       "type": "array",
-      "path": ["deny_list_data", "originals"],
+      "path": [
+        "deny_list_data",
+        "originals"
+      ],
       "segments": [
         {
           "type": "values",
-          "values": ["@handle"]
+          "values": [
+            "@handle"
+          ]
         },
         {
           "type": "copy",
@@ -34,7 +42,10 @@
     },
     {
       "type": "array",
-      "path": ["deny_list_data", "source_indices"],
+      "path": [
+        "deny_list_data",
+        "source_indices"
+      ],
       "segments": [
         {
           "type": "copy",
@@ -64,12 +75,30 @@
         {
           "type": "values",
           "values": [
-            [1, 2],
-            [1, 2],
-            [1, 2],
-            [1, 2],
-            [1, 2],
-            [1, 2]
+            [
+              1,
+              2
+            ],
+            [
+              1,
+              2
+            ],
+            [
+              1,
+              2
+            ],
+            [
+              1,
+              2
+            ],
+            [
+              1,
+              2
+            ],
+            [
+              1,
+              2
+            ]
           ]
         },
         {
@@ -120,110 +149,301 @@
         {
           "type": "values",
           "values": [
-            [3],
-            [3],
-            [3],
-            [3],
-            [3],
-            [3],
-            [3],
-            [3],
-            [3],
-            [3],
-            [3],
-            [3],
-            [3],
-            [3],
-            [3],
-            [3],
-            [3],
-            [3],
-            [3],
-            [3],
-            [3],
-            [3],
-            [3],
-            [3],
-            [3],
-            [3],
-            [3],
-            [3],
-            [3],
-            [3],
-            [3],
-            [3],
-            [3],
-            [3],
-            [3],
-            [3],
-            [3],
-            [3],
-            [3],
-            [3],
-            [3],
-            [3],
-            [3],
-            [3],
-            [3],
-            [3],
-            [3],
-            [3],
-            [3],
-            [3],
-            [3],
-            [3],
-            [3],
-            [3],
-            [3],
-            [3],
-            [3],
-            [3],
-            [3],
-            [3],
-            [3],
-            [3],
-            [3],
-            [3],
-            [3],
-            [3],
-            [3],
-            [3],
-            [3],
-            [3],
-            [3],
-            [3],
-            [3],
-            [3],
-            [3],
-            [3],
-            [3],
-            [3],
-            [3],
-            [3],
-            [3],
-            [3],
-            [3],
-            [3],
-            [3],
-            [3],
-            [3],
-            [3],
-            [3],
-            [3],
-            [3],
-            [3],
-            [3]
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ]
           ]
         }
       ]
     },
     {
       "type": "array",
-      "path": ["deny_list_data", "source_table"],
+      "path": [
+        "deny_list_data",
+        "source_table"
+      ],
       "segments": [
         {
           "type": "values",
-          "values": ["custom-deny-list"]
+          "values": [
+            "custom-deny-list"
+          ]
         },
         {
           "type": "copy",
@@ -234,9 +454,14 @@
     },
     {
       "type": "set",
-      "path": ["deny_list_data", "custom_label_indices"],
+      "path": [
+        "deny_list_data",
+        "custom_label_indices"
+      ],
       "value": [
-        [0],
+        [
+          0
+        ],
         [],
         [],
         [],
@@ -3485,12 +3710,17 @@
     },
     {
       "type": "set",
-      "path": ["literal_options", "literal_whole_words"],
+      "path": [
+        "literal_options",
+        "literal_whole_words"
+      ],
       "value": false
     },
     {
       "type": "array",
-      "path": ["literal_patterns"],
+      "path": [
+        "literal_patterns"
+      ],
       "segments": [
         {
           "type": "values",
@@ -40320,12 +40550,16 @@
     },
     {
       "type": "set",
-      "path": ["literal_patterns_from_deny_list_data"],
+      "path": [
+        "literal_patterns_from_deny_list_data"
+      ],
       "value": false
     },
     {
       "type": "array",
-      "path": ["regex_meta"],
+      "path": [
+        "regex_meta"
+      ],
       "segments": [
         {
           "type": "copy",
@@ -40435,47 +40669,83 @@
     },
     {
       "type": "set",
-      "path": ["slices", "countries", "end"],
+      "path": [
+        "slices",
+        "countries",
+        "end"
+      ],
       "value": 6680
     },
     {
       "type": "set",
-      "path": ["slices", "countries", "start"],
+      "path": [
+        "slices",
+        "countries",
+        "start"
+      ],
       "value": 3419
     },
     {
       "type": "set",
-      "path": ["slices", "deny_list", "end"],
+      "path": [
+        "slices",
+        "deny_list",
+        "end"
+      ],
       "value": 3245
     },
     {
       "type": "set",
-      "path": ["slices", "gazetteer", "end"],
+      "path": [
+        "slices",
+        "gazetteer",
+        "end"
+      ],
       "value": 3419
     },
     {
       "type": "set",
-      "path": ["slices", "gazetteer", "start"],
+      "path": [
+        "slices",
+        "gazetteer",
+        "start"
+      ],
       "value": 3419
     },
     {
       "type": "set",
-      "path": ["slices", "hotwords", "end"],
+      "path": [
+        "slices",
+        "hotwords",
+        "end"
+      ],
       "value": 6680
     },
     {
       "type": "set",
-      "path": ["slices", "hotwords", "start"],
+      "path": [
+        "slices",
+        "hotwords",
+        "start"
+      ],
       "value": 6680
     },
     {
       "type": "set",
-      "path": ["slices", "street_types", "end"],
+      "path": [
+        "slices",
+        "street_types",
+        "end"
+      ],
       "value": 3419
     },
     {
       "type": "set",
-      "path": ["slices", "street_types", "start"],
+      "path": [
+        "slices",
+        "street_types",
+        "start"
+      ],
       "value": 3245
     }
   ]

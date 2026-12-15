@@ -3,11 +3,15 @@
   "changes": [
     {
       "type": "remove",
-      "path": ["country_data"]
+      "path": [
+        "country_data"
+      ]
     },
     {
       "type": "array",
-      "path": ["literal_patterns"],
+      "path": [
+        "literal_patterns"
+      ],
       "segments": [
         {
           "type": "copy",
@@ -18,7 +22,9 @@
     },
     {
       "type": "array",
-      "path": ["regex_meta"],
+      "path": [
+        "regex_meta"
+      ],
       "segments": [
         {
           "type": "copy",
@@ -128,17 +134,29 @@
     },
     {
       "type": "set",
-      "path": ["slices", "countries", "end"],
+      "path": [
+        "slices",
+        "countries",
+        "end"
+      ],
       "value": 3418
     },
     {
       "type": "set",
-      "path": ["slices", "hotwords", "end"],
+      "path": [
+        "slices",
+        "hotwords",
+        "end"
+      ],
       "value": 3418
     },
     {
       "type": "set",
-      "path": ["slices", "hotwords", "start"],
+      "path": [
+        "slices",
+        "hotwords",
+        "start"
+      ],
       "value": 3418
     }
   ]

@@ -3,73 +3,135 @@
   "changes": [
     {
       "type": "array",
-      "path": ["allowed_labels"],
+      "path": [
+        "allowed_labels"
+      ],
       "segments": [
         {
           "type": "values",
-          "values": ["date", "address", "monetary amount"]
+          "values": [
+            "date",
+            "address",
+            "monetary amount"
+          ]
         }
       ]
     },
     {
       "type": "remove",
-      "path": ["country_data"]
+      "path": [
+        "country_data"
+      ]
     },
     {
       "type": "remove",
-      "path": ["date_data", "year_words_by_language", "cs"]
+      "path": [
+        "date_data",
+        "year_words_by_language",
+        "cs"
+      ]
     },
     {
       "type": "remove",
-      "path": ["date_data", "year_words_by_language", "de"]
+      "path": [
+        "date_data",
+        "year_words_by_language",
+        "de"
+      ]
     },
     {
       "type": "remove",
-      "path": ["date_data", "year_words_by_language", "en"]
+      "path": [
+        "date_data",
+        "year_words_by_language",
+        "en"
+      ]
     },
     {
       "type": "remove",
-      "path": ["date_data", "year_words_by_language", "es"]
+      "path": [
+        "date_data",
+        "year_words_by_language",
+        "es"
+      ]
     },
     {
       "type": "remove",
-      "path": ["date_data", "year_words_by_language", "fr"]
+      "path": [
+        "date_data",
+        "year_words_by_language",
+        "fr"
+      ]
     },
     {
       "type": "remove",
-      "path": ["date_data", "year_words_by_language", "hu"]
+      "path": [
+        "date_data",
+        "year_words_by_language",
+        "hu"
+      ]
     },
     {
       "type": "remove",
-      "path": ["date_data", "year_words_by_language", "it"]
+      "path": [
+        "date_data",
+        "year_words_by_language",
+        "it"
+      ]
     },
     {
       "type": "remove",
-      "path": ["date_data", "year_words_by_language", "nl"]
+      "path": [
+        "date_data",
+        "year_words_by_language",
+        "nl"
+      ]
     },
     {
       "type": "remove",
-      "path": ["date_data", "year_words_by_language", "pl"]
+      "path": [
+        "date_data",
+        "year_words_by_language",
+        "pl"
+      ]
     },
     {
       "type": "remove",
-      "path": ["date_data", "year_words_by_language", "pt"]
+      "path": [
+        "date_data",
+        "year_words_by_language",
+        "pt"
+      ]
     },
     {
       "type": "remove",
-      "path": ["date_data", "year_words_by_language", "ro"]
+      "path": [
+        "date_data",
+        "year_words_by_language",
+        "ro"
+      ]
     },
     {
       "type": "remove",
-      "path": ["date_data", "year_words_by_language", "sk"]
+      "path": [
+        "date_data",
+        "year_words_by_language",
+        "sk"
+      ]
     },
     {
       "type": "remove",
-      "path": ["date_data", "year_words_by_language", "sv"]
+      "path": [
+        "date_data",
+        "year_words_by_language",
+        "sv"
+      ]
     },
     {
       "type": "array",
-      "path": ["literal_patterns"],
+      "path": [
+        "literal_patterns"
+      ],
       "segments": [
         {
           "type": "copy",
@@ -80,7 +142,9 @@
     },
     {
       "type": "array",
-      "path": ["regex_meta"],
+      "path": [
+        "regex_meta"
+      ],
       "segments": [
         {
           "type": "values",
@@ -119,7 +183,9 @@
     },
     {
       "type": "array",
-      "path": ["regex_patterns"],
+      "path": [
+        "regex_patterns"
+      ],
       "segments": [
         {
           "type": "copy",
@@ -150,47 +216,81 @@
     },
     {
       "type": "set",
-      "path": ["slices", "countries", "end"],
+      "path": [
+        "slices",
+        "countries",
+        "end"
+      ],
       "value": 3418
     },
     {
       "type": "set",
-      "path": ["slices", "hotwords", "end"],
+      "path": [
+        "slices",
+        "hotwords",
+        "end"
+      ],
       "value": 3418
     },
     {
       "type": "set",
-      "path": ["slices", "hotwords", "start"],
+      "path": [
+        "slices",
+        "hotwords",
+        "start"
+      ],
       "value": 3418
     },
     {
       "type": "set",
-      "path": ["slices", "legal_forms", "end"],
+      "path": [
+        "slices",
+        "legal_forms",
+        "end"
+      ],
       "value": 1305
     },
     {
       "type": "set",
-      "path": ["slices", "legal_forms", "start"],
+      "path": [
+        "slices",
+        "legal_forms",
+        "start"
+      ],
       "value": 16
     },
     {
       "type": "set",
-      "path": ["slices", "regex", "end"],
+      "path": [
+        "slices",
+        "regex",
+        "end"
+      ],
       "value": 16
     },
     {
       "type": "set",
-      "path": ["slices", "triggers", "end"],
+      "path": [
+        "slices",
+        "triggers",
+        "end"
+      ],
       "value": 1305
     },
     {
       "type": "set",
-      "path": ["slices", "triggers", "start"],
+      "path": [
+        "slices",
+        "triggers",
+        "start"
+      ],
       "value": 1305
     },
     {
       "type": "remove",
-      "path": ["trigger_data"]
+      "path": [
+        "trigger_data"
+      ]
     }
   ]
 }
