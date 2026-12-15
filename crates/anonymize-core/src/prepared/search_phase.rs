@@ -2,14 +2,16 @@ use web_time::Instant;
 
 use crate::diagnostics::{DiagnosticStage, StaticRedactionDiagnostics};
 use crate::normalize::{
-  NormalizedSearchText, normalize_for_search_with_byte_map,
+  NormalizedSearchText, normalize_for_detection_with_byte_map,
+  normalize_for_search_with_byte_map,
+  normalize_search_punctuation_with_byte_map,
 };
 use crate::types::{Result, SearchMatch};
 
 use super::PreparedEngine;
 use super::results::PreparedEngineMatches;
 use super::search_matcher::{
-  combine_regex_matches, join_optional_timed_match_handle,
+  SearchViews, combine_regex_matches, join_optional_timed_match_handle,
   normalized_index_matches, offset_index_matches,
   timed_normalized_index_matches, timed_offset_index_matches,
 };
@@ -28,35 +30,25 @@ impl PreparedEngine {
     mut diagnostics: Option<&mut StaticRedactionDiagnostics>,
   ) -> Result<PreparedEngineMatches> {
     let total_start = Instant::now();
-    let normalized = normalize_search_text(full_text, &mut diagnostics)?;
+    let text = normalize_search_text(full_text, &mut diagnostics)?;
     if full_text.len() >= PARALLEL_SEARCH_MIN_BYTES {
-      return self.find_matches_parallel(
-        full_text,
-        &normalized,
-        diagnostics,
-        total_start,
-      );
+      return self.find_matches_parallel(&text, diagnostics, total_start);
     }
 
-    self.find_matches_sequential(
-      full_text,
-      &normalized,
-      diagnostics,
-      total_start,
-    )
+    self.find_matches_sequential(&text, diagnostics, total_start)
   }
 
   fn find_matches_sequential(
     &self,
-    full_text: &str,
-    normalized: &NormalizedSearchText,
+    text: &SearchText<'_>,
     mut diagnostics: Option<&mut StaticRedactionDiagnostics>,
     total_start: Instant,
   ) -> Result<PreparedEngineMatches> {
+    let full_text = text.original.as_str();
     let regex_start = Instant::now();
-    let regex = offset_index_matches(
+    let regex = normalized_index_matches(
       &self.indexes.regex,
-      full_text,
+      text.detection_views(),
       diagnostics.as_deref_mut(),
       DiagnosticStage::FindRegex,
       full_text.len(),
@@ -73,7 +65,7 @@ impl PreparedEngine {
     let legal_form_start = Instant::now();
     let legal_forms = normalized_index_matches(
       &self.indexes.legal_forms,
-      normalized,
+      text.literal_views(),
       diagnostics.as_deref_mut(),
       DiagnosticStage::FindLegalForm,
       full_text.len(),
@@ -88,9 +80,9 @@ impl PreparedEngine {
     );
 
     let trigger_start = Instant::now();
-    let triggers = offset_index_matches(
+    let triggers = normalized_index_matches(
       &self.indexes.triggers,
-      full_text,
+      text.detection_views(),
       diagnostics.as_deref_mut(),
       DiagnosticStage::FindTrigger,
       full_text.len(),
@@ -124,7 +116,7 @@ impl PreparedEngine {
     let literal_start = Instant::now();
     let literal = normalized_index_matches(
       &self.indexes.literals,
-      normalized,
+      text.literal_views(),
       diagnostics.as_deref_mut(),
       DiagnosticStage::FindLiteral,
       full_text.len(),
@@ -156,18 +148,18 @@ impl PreparedEngine {
 
   fn find_matches_parallel(
     &self,
-    full_text: &str,
-    normalized: &NormalizedSearchText,
+    text: &SearchText<'_>,
     mut diagnostics: Option<&mut StaticRedactionDiagnostics>,
     total_start: Instant,
   ) -> Result<PreparedEngineMatches> {
+    let full_text = text.original.as_str();
     let collect_stats = diagnostics.is_some();
     let matches = crate::exec::scope(|scope| {
       let regex = (!self.indexes.regex.is_empty()).then(|| {
         scope.spawn(|| {
-          timed_offset_index_matches(
+          timed_normalized_index_matches(
             &self.indexes.regex,
-            full_text,
+            text.detection_views(),
             self.policy.slices.regex.start,
             collect_stats,
           )
@@ -177,7 +169,7 @@ impl PreparedEngine {
         scope.spawn(|| {
           timed_normalized_index_matches(
             &self.indexes.legal_forms,
-            normalized,
+            text.literal_views(),
             self.policy.slices.legal_forms.start,
             collect_stats,
           )
@@ -185,9 +177,9 @@ impl PreparedEngine {
       });
       let triggers = (!self.indexes.triggers.is_empty()).then(|| {
         scope.spawn(|| {
-          timed_offset_index_matches(
+          timed_normalized_index_matches(
             &self.indexes.triggers,
-            full_text,
+            text.detection_views(),
             self.policy.slices.triggers.start,
             collect_stats,
           )
@@ -207,7 +199,7 @@ impl PreparedEngine {
         scope.spawn(|| {
           timed_normalized_index_matches(
             &self.indexes.literals,
-            normalized,
+            text.literal_views(),
             0,
             collect_stats,
           )
@@ -240,12 +232,50 @@ impl PreparedEngine {
   }
 }
 
-fn normalize_search_text(
-  full_text: &str,
+struct SearchText<'a> {
+  original: NormalizedSearchText<'a>,
+  detection: NormalizedSearchText<'a>,
+  literal: NormalizedSearchText<'a>,
+  combined: Option<NormalizedSearchText<'a>>,
+}
+
+impl SearchText<'_> {
+  fn detection_views(&self) -> SearchViews<'_> {
+    SearchViews {
+      primary: &self.original,
+      additional: self.detection.changed().then_some(&self.detection),
+    }
+  }
+
+  fn literal_views(&self) -> SearchViews<'_> {
+    SearchViews {
+      primary: &self.literal,
+      additional: self
+        .combined
+        .as_ref()
+        .or_else(|| self.detection.changed().then_some(&self.detection)),
+    }
+  }
+}
+
+fn normalize_search_text<'a>(
+  full_text: &'a str,
   diagnostics: &mut Option<&mut StaticRedactionDiagnostics>,
-) -> Result<NormalizedSearchText> {
+) -> Result<SearchText<'a>> {
   let start = Instant::now();
-  let normalized = normalize_for_search_with_byte_map(full_text)?;
+  // Prepared patterns can spell out width variants. Search their original
+  // views as well as the new folds, projecting both into the source text.
+  let detection = normalize_for_detection_with_byte_map(full_text)?;
+  let literal = normalize_search_punctuation_with_byte_map(full_text)?;
+  let combined = (detection.changed() && literal.changed())
+    .then(|| normalize_for_search_with_byte_map(full_text))
+    .transpose()?;
+  let text = SearchText {
+    original: NormalizedSearchText::original(full_text),
+    detection,
+    literal,
+    combined,
+  };
   if let Some(diagnostics) = diagnostics {
     diagnostics.record_stage(
       DiagnosticStage::Normalize,
@@ -254,7 +284,7 @@ fn normalize_search_text(
       Some(full_text.len()),
     );
   }
-  Ok(normalized)
+  Ok(text)
 }
 
 fn record_search_matches(

@@ -18,3 +18,17 @@ fn normalize_for_search_does_not_preserve_byte_width() {
   assert_eq!(output, "a \u{1f600}-b");
   assert_ne!(output.len(), input.len());
 }
+
+#[test]
+fn normalize_for_search_folds_width_and_removes_invisible_formatting() {
+  assert_eq!(
+    normalize_for_search(
+      "Ｊａｎ　Ｎｏ\u{00ad}ｖáｋ ａ\u{200b}＠ｅｘａｍｐｌｅ．ｔｅｓｔ\u{2060}\u{feff}"
+    ),
+    "Jan Novák a@example.test"
+  );
+  assert_eq!(
+    normalize_for_search("a\u{200c}b a\u{200d}b"),
+    "a\u{200c}b a\u{200d}b"
+  );
+}

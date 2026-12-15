@@ -1,3 +1,4 @@
+use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet, HashSet, btree_map::Entry};
 
 use smallvec::SmallVec;
@@ -7,6 +8,7 @@ use crate::address_seeds::soft_wrapped_us_city_tail;
 use crate::byte_offsets::ByteOffsets;
 use crate::gazetteer::{PreparedGazetteerMatchData, is_unspaced_script};
 use crate::name_joiners::NameJoiner;
+use crate::normalize::normalize_for_detection;
 use crate::prepared_metadata::{
   PreparedCountryMatchData, PreparedRegexMatchData,
 };
@@ -874,13 +876,25 @@ pub fn process_regex_matches(
 ) -> Result<Vec<PipelineEntity>> {
   let prepared =
     PreparedRegexMatchData::new(meta.to_vec(), slice, "regex_meta")?;
-  process_prepared_regex_matches(matches, full_text, &prepared)
+  process_prepared_regex_matches(
+    matches,
+    full_text,
+    &prepared,
+    RegexMatchText::Original,
+  )
+}
+
+#[derive(Clone, Copy)]
+pub(crate) enum RegexMatchText {
+  Original,
+  Detection,
 }
 
 pub(crate) fn process_prepared_regex_matches(
   matches: &[SearchMatch],
   full_text: &str,
   meta: &PreparedRegexMatchData,
+  match_text: RegexMatchText,
 ) -> Result<Vec<PipelineEntity>> {
   let offsets = ByteOffsets::new(full_text);
   let mut results = Vec::new();
@@ -891,7 +905,11 @@ pub(crate) fn process_prepared_regex_matches(
       continue;
     };
     let text = offsets.slice(found.start(), found.end())?;
-    if !entry.accepts(&text) || !entry.accepts_byte_length(byte_len(&text)) {
+    let value = match match_text {
+      RegexMatchText::Original => Cow::Borrowed(text.as_str()),
+      RegexMatchText::Detection => normalize_for_detection(&text),
+    };
+    if !entry.accepts(&value) || !entry.accepts_byte_length(byte_len(&value)) {
       continue;
     }
 
