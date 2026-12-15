@@ -11,7 +11,7 @@ use super::{DetectionSource, PipelineEntity, SourceDetail};
 
 #[must_use]
 pub fn merge_and_dedup(entities: &[PipelineEntity]) -> Vec<PipelineEntity> {
-  let merged = merge_sanitizable_entities(entities);
+  let merged = merge_sanitizable_entities(entities, None);
   resolve_same_span_label_conflicts(&merged)
 }
 
@@ -19,29 +19,33 @@ pub(crate) fn merge_and_dedup_with_document(
   entities: &[PipelineEntity],
   document: &ResolutionDocument<'_>,
 ) -> Result<Vec<PipelineEntity>> {
-  let merged = merge_sanitizable_entities(entities);
+  let merged = merge_sanitizable_entities(entities, Some(document));
   let sanitized = sanitize_entities_with_document(merged, document)?;
   Ok(resolve_same_span_label_conflicts(&sanitized))
 }
 
 fn merge_sanitizable_entities(
   entities: &[PipelineEntity],
+  document: Option<&ResolutionDocument<'_>>,
 ) -> Vec<PipelineEntity> {
-  let Some(merged) = merge_frontier(entities) else {
+  let Some(merged) = merge_frontier(entities, document) else {
     return Vec::new();
   };
 
   retain_sanitizable_entities(merged.into_entities())
 }
 
-fn merge_frontier(entities: &[PipelineEntity]) -> Option<MergeFrontier> {
+fn merge_frontier(
+  entities: &[PipelineEntity],
+  document: Option<&ResolutionDocument<'_>>,
+) -> Option<MergeFrontier> {
   let mut sorted = entities.to_vec();
   sorted.sort_by_key(|entity| entity.start);
 
   let first = sorted.first().cloned()?;
   let mut merged = MergeFrontier::new(first);
 
-  for entity in sorted.into_iter().skip(1) {
+  for mut entity in sorted.into_iter().skip(1) {
     let overlaps = merged.overlapping_slots(&entity);
     if overlaps.is_empty() {
       merged.push(entity);
@@ -82,16 +86,66 @@ fn merge_frontier(entities: &[PipelineEntity]) -> Option<MergeFrontier> {
         .is_some_and(|existing| should_replace(&entity, existing))
     });
     if !replaces_all {
+      if let Some(document) = document
+        && let [index] = overlaps.as_slice()
+        && let Some(existing) = merged.get(*index)
+        && let Some(covered) =
+          cover_structured_regex_span(existing, &entity, document)
+      {
+        merged.replace(*index, covered);
+      }
       continue;
     }
 
     let Some(insert_at) = overlaps.first().copied() else {
       continue;
     };
+    if let Some(document) = document {
+      for index in &overlaps {
+        if let Some(existing) = merged.get(*index)
+          && let Some(covered) =
+            cover_structured_regex_span(&entity, existing, document)
+        {
+          entity = covered;
+        }
+      }
+    }
     merged.replace_overlaps(insert_at, &overlaps, entity);
   }
 
   Some(merged)
+}
+
+/// A trigger that wins over a structured regex still needs to cover its
+/// matched value. A regex winner can discard trigger padding under the
+/// existing shape rules.
+fn cover_structured_regex_span(
+  trigger: &PipelineEntity,
+  regex: &PipelineEntity,
+  document: &ResolutionDocument<'_>,
+) -> Option<PipelineEntity> {
+  if trigger.source != DetectionSource::Trigger
+    || regex.source != DetectionSource::Regex
+    || is_caller_owned(regex)
+    || trigger.label != regex.label
+    || !regex_shape_preferred_label(&trigger.label)
+  {
+    return None;
+  }
+  let start = trigger.start.min(regex.start);
+  let end = trigger.end.max(regex.end);
+  if start == trigger.start && end == trigger.end {
+    return None;
+  }
+
+  let mut covered = trigger.clone();
+  covered.start = start;
+  covered.end = end;
+  document
+    .slice_ref(start, end)
+    .ok()?
+    .clone_into(&mut covered.text);
+  Some(covered)
 }
 
 /// Retained entities in their legacy vector positions, plus the subset whose
@@ -779,6 +833,7 @@ mod tests {
   use sha2::{Digest, Sha256};
 
   use super::*;
+  use crate::resolution::common::byte_len;
 
   #[test]
   fn document_merge_filters_punctuation_only_detector_text() -> Result<()> {
@@ -824,6 +879,45 @@ mod tests {
       Some("0 č. p")
     );
     Ok(())
+  }
+
+  proptest! {
+    #[test]
+    fn document_merge_covers_structured_overlap_with_value_at_both_ends(
+      leading in "[0-9]{1,6}",
+      shared in "[0-9]{1,6}",
+      trailing in "[0-9]{1,6}",
+      prefix in prop::sample::select(vec!["", "◆ "]),
+    ) {
+      let text = format!("{prefix}{leading}{shared}{trailing}.");
+      let start = byte_len(prefix);
+      let end = byte_len(&text).saturating_sub(1);
+      let regex_start = start.saturating_add(byte_len(&leading));
+      let trigger_end = regex_start.saturating_add(byte_len(&shared));
+      let trigger = PipelineEntity::detected(
+        start,
+        trigger_end,
+        crate::labels::PHONE_NUMBER_LABEL,
+        format!("{leading}{shared}"),
+        0.95,
+        DetectionSource::Trigger,
+      );
+      let regex = PipelineEntity::detected(
+        regex_start,
+        end,
+        crate::labels::PHONE_NUMBER_LABEL,
+        format!("{shared}{trailing}"),
+        0.9,
+        DetectionSource::Regex,
+      );
+      let document = ResolutionDocument::new(&text);
+      let merged = merge_and_dedup_with_document(&[trigger, regex], &document)
+        .map_err(|error| TestCaseError::fail(error.to_string()))?;
+      prop_assert_eq!(
+        merged.first().map(|entity| (entity.start, entity.end, entity.source)),
+        Some((start, end, DetectionSource::Trigger)),
+      );
+    }
   }
 
   fn legacy_merge_and_dedup(
@@ -981,12 +1075,13 @@ mod tests {
   }
 
   fn frontier_candidate_checks(entities: &[PipelineEntity]) -> usize {
-    merge_frontier(entities)
+    merge_frontier(entities, None)
       .map_or(0, |frontier| frontier.candidate_checks.get())
   }
 
   fn frontier_index_updates(entities: &[PipelineEntity]) -> usize {
-    merge_frontier(entities).map_or(0, |frontier| frontier.index_updates.get())
+    merge_frontier(entities, None)
+      .map_or(0, |frontier| frontier.index_updates.get())
   }
 
   fn dense_same_span_entities(groups: usize) -> Vec<PipelineEntity> {
