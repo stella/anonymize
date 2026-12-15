@@ -7,6 +7,7 @@ use regex::Regex;
 use crate::address_seeds::soft_wrapped_us_city_tail;
 use crate::byte_offsets::ByteOffsets;
 use crate::legal_forms::PreparedLegalFormData;
+use crate::normalize::normalize_for_detection;
 use crate::processors::DenyListFilterData;
 use crate::resolution::{
   DetectionSource, PipelineEntity, ResolutionDocument, SourceDetail,
@@ -276,7 +277,8 @@ fn should_reject_entity(args: ShouldRejectEntityArgs<'_>) -> Result<bool> {
     legal_form_data,
   } = args;
   let full_text = document.text();
-  let text = entity.text.trim();
+  let value = normalize_for_detection(&entity.text);
+  let text = value.trim();
   if is_template_placeholder(text) {
     return Ok(true);
   }
@@ -370,14 +372,17 @@ fn should_reject_entity(args: ShouldRejectEntityArgs<'_>) -> Result<bool> {
   {
     return Ok(true);
   }
-  Ok(entity.label == ADDRESS_LABEL && should_reject_address(entity, filters))
+  Ok(
+    entity.label == ADDRESS_LABEL
+      && should_reject_address(entity, text, filters),
+  )
 }
 
 fn should_reject_address(
   entity: &PipelineEntity,
+  text: &str,
   filters: Option<&DenyListFilterData>,
 ) -> bool {
-  let text = entity.text.trim();
   if filters.is_some_and(|filters| is_signing_place_address(text, filters)) {
     return true;
   }

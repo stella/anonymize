@@ -5,6 +5,7 @@ use regex::{Regex, RegexBuilder};
 use crate::bounded_regex::BoundedRegex;
 use crate::byte_offsets::ByteOffsets;
 use crate::diagnostics::{DiagnosticStage, StaticRedactionDiagnostics};
+use crate::normalize::normalize_for_detection;
 use crate::resolution::{DetectionSource, PipelineEntity};
 use crate::types::{Error, Result, SearchMatch};
 use crate::validators::validate_named_id;
@@ -443,12 +444,13 @@ pub(crate) fn process_trigger_matches(
       value.end = value.start.saturating_add(u32_len(prefix));
       value.text = prefix.to_owned();
     }
-    if !apply_validations(&value.text, &rule.validations) {
+    let detection_value = normalize_for_detection(&value.text);
+    if !apply_validations(&detection_value, &rule.validations) {
       record_trigger_rejection(&mut diagnostics, found, rule, "validation");
       continue;
     }
     if rule.label == crate::labels::PHONE_NUMBER_LABEL
-      && !is_plausible_phone_trigger_value(&value.text)
+      && !is_plausible_phone_trigger_value(&detection_value)
     {
       record_trigger_rejection(&mut diagnostics, found, rule, "phone-shape");
       continue;

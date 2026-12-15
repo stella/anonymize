@@ -13,9 +13,9 @@ use serde_json::Value;
 use stella_anonymize_core::assemble::{
   AssembleError, OrderedMap, parse_data_file,
 };
-use stella_anonymize_core::normalize_for_search;
 
 use super::AssembleContext;
+use super::js::normalize_for_search;
 use crate::{BindingCountryMatchData, BindingCountryVariant};
 
 const ENTITY_LABEL: &str = "country";

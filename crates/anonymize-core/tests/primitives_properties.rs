@@ -10,7 +10,8 @@ use std::collections::BTreeMap;
 
 use proptest::prelude::{Just, ProptestConfig, Strategy, any};
 use proptest::{
-  collection, prop_assert, prop_assert_eq, prop_assume, proptest, sample,
+  collection, prop_assert, prop_assert_eq, prop_assume, prop_oneof, proptest,
+  sample,
 };
 use stella_anonymize_core::{
   DetectionSource, Entity, Error, LiteralSearchOptions, OperatorConfig,
@@ -21,12 +22,11 @@ use stella_anonymize_core::{
 
 const PROPERTY_CASES: u32 = 128;
 
-/// Width and punctuation variants that `normalize_for_search` folds to an ASCII
-/// representative. Kept in sync with the `replacement_char` match arms.
-const FOLDED_CHARS: [char; 7] = [
-  '\u{00a0}', '\u{2007}', '\u{202f}', // -> ' '
-  '\u{2013}', '\u{2014}', // -> '-'
-  '\u{201c}', '\u{201d}', // -> '"'
+/// Representative inputs for punctuation, ASCII-width and invisible folds.
+const FOLDED_CHARS: [char; 14] = [
+  '\u{00a0}', '\u{2007}', '\u{202f}', '\u{2013}', '\u{2014}', '\u{201c}',
+  '\u{201d}', '\u{00ad}', '\u{200b}', '\u{2060}', '\u{feff}', 'Ａ', '１',
+  '\u{3000}',
 ];
 
 fn byte_len(text: &str) -> u32 {
@@ -430,10 +430,7 @@ fn search_output_is_valid(
 }
 
 fn normalizable_char() -> impl Strategy<Value = char> {
-  sample::select(vec![
-    'a', 'Z', '0', ' ', '-', '"', 'á', 'ř', '界', '🦀', '\u{0301}', '\u{00a0}',
-    '\u{2007}', '\u{202f}', '\u{2013}', '\u{2014}', '\u{201c}', '\u{201d}',
-  ])
+  prop_oneof![text_char(), sample::select(FOLDED_CHARS.to_vec()),]
 }
 
 fn normalizable_text() -> impl Strategy<Value = String> {
@@ -515,6 +512,51 @@ proptest! {
     for entry in &result.redaction_map {
       prop_assert!(!text.contains(&entry.placeholder));
     }
+  }
+
+  #[test]
+  fn overlapping_redactions_cover_exactly_the_union_of_valid_spans(
+    text in text_fragment(32),
+    spans in collection::vec((any::<usize>(), any::<usize>()), 0..24),
+  ) {
+    let boundaries = text
+      .char_indices()
+      .map(|(index, _)| index)
+      .chain([text.len()])
+      .collect::<Vec<_>>();
+    let entities = spans
+      .into_iter()
+      .enumerate()
+      .filter_map(|(index, (a, b))| {
+        let a = boundaries[a % boundaries.len()];
+        let b = boundaries[b % boundaries.len()];
+        let (start, end) = (a.min(b), a.max(b));
+        (start < end).then(|| {
+          Entity::detected(
+            u32::try_from(start).expect("bounded start"),
+            u32::try_from(end).expect("bounded end"),
+            format!("generated label {index}"),
+            text.get(start..end).expect("generated source boundaries"),
+          )
+        })
+      })
+      .collect::<Vec<_>>();
+
+    let result = redact_text(&text, &entities, &OperatorConfig::default())
+      .unwrap();
+    for (index, _) in text.char_indices() {
+      let offset = u32::try_from(index).expect("bounded offset");
+      let covered = entities.iter().any(|e| e.start <= offset && offset < e.end);
+      let replacements = result.replacements.iter().filter(|r| {
+        r.start <= offset && offset < r.end
+      }).count();
+      prop_assert_eq!(replacements, usize::from(covered));
+    }
+    prop_assert!(result.replacements.iter().all(|r| r.start < r.end));
+    prop_assert_eq!(
+      deanonymise(&result.redacted_text, &result.redaction_map),
+      text,
+    );
   }
 
   #[test]
@@ -891,7 +933,7 @@ proptest! {
   }
 
   #[test]
-  fn normalize_for_search_is_idempotent_and_char_count_stable(
+  fn normalize_for_search_is_idempotent_and_never_adds_characters(
     text in normalizable_text(),
   ) {
     let once = normalize_for_search(&text);
@@ -901,8 +943,7 @@ proptest! {
     let twice = normalize_for_search(&once);
     prop_assert_eq!(&twice, &once);
 
-    // The fold is 1:1 per scalar, so it never adds or drops a codepoint.
-    prop_assert_eq!(once.chars().count(), text.chars().count());
+    prop_assert!(once.chars().count() <= text.chars().count());
 
     // Every fold target is gone from the output.
     for folded in FOLDED_CHARS {

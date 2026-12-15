@@ -16,7 +16,7 @@ use crate::prepared_metadata::{
   PreparedCountryMatchData, PreparedRegexMatchData,
 };
 use crate::processors::{
-  DenyListFilterData, DenyListMatchData, PatternSlice,
+  DenyListFilterData, DenyListMatchData, PatternSlice, RegexMatchText,
   process_deny_list_matches_with_field_labels,
   process_prepared_country_matches, process_prepared_regex_matches,
 };
@@ -211,6 +211,7 @@ impl<'a> StaticDetectorContext<'a> {
       self.regex_matches()?,
       self.full_text()?,
       self.regex_meta()?,
+      RegexMatchText::Detection,
     )
   }
 
@@ -226,6 +227,7 @@ impl<'a> StaticDetectorContext<'a> {
       self.custom_regex_matches()?,
       self.full_text()?,
       self.custom_regex_meta()?,
+      RegexMatchText::Original,
     )
   }
 

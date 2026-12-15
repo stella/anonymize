@@ -15,13 +15,20 @@ pub fn build_placeholder_map(
   entities: &[Entity],
   reserved_text: &str,
 ) -> PlaceholderMap {
+  build_placeholder_map_for_entities(entities, reserved_text)
+}
+
+pub(crate) fn build_placeholder_map_for_entities<'a>(
+  entities: impl IntoIterator<Item = &'a Entity>,
+  reserved_text: &str,
+) -> PlaceholderMap {
   let mut counters = BTreeMap::<String, u32>::new();
   let mut normalized_to_placeholder =
     BTreeMap::<PlaceholderIdentity, String>::new();
   let reserved_placeholders = collect_reserved_placeholders(reserved_text);
   let mut placeholder_map = PlaceholderMap::default();
 
-  let mut sorted = entities.iter().collect::<Vec<_>>();
+  let mut sorted = entities.into_iter().collect::<Vec<_>>();
   sorted.sort_by_key(|entity| entity.start);
 
   for entity in sorted {

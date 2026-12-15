@@ -702,6 +702,121 @@ fn prepared_engine_runs_normalized_literal_pass() {
 }
 
 #[test]
+fn prepared_engine_redacts_normalized_matches_at_original_offsets() {
+  let prepared = PreparedEngine::new(prepared_config! {
+    regex_patterns: vec![
+      SearchPattern::Regex(String::from(r"[a-z.]+@[a-z]+\.[a-z]+")),
+      SearchPattern::Regex(String::from(r"[0-9]{6}/[0-9]{4}")),
+      SearchPattern::Regex(String::from(r"DE[0-9]{20}")),
+    ],
+    regex_meta: vec![
+      RegexMatchMeta::new("email address", 1.0),
+      RegexMatchMeta::new("birth number", 1.0),
+      RegexMatchMeta {
+        requires_validation: true,
+        validator_id: Some(String::from("iban")),
+        ..RegexMatchMeta::new("iban", 1.0)
+      },
+    ],
+    literal_patterns: vec![SearchPattern::Literal(String::from("Jan Novák"))],
+    gazetteer_data: Some(GazetteerMatchData {
+      labels: vec![String::from("person")],
+      is_fuzzy: vec![false],
+      legal_form_suffixes: Vec::new(),
+      inflection: GazetteerInflection::None,
+      terms: Vec::new(),
+      person_forms: Vec::new(),
+    }),
+    ..empty_config(PreparedEngineSlices {
+      regex: PatternSlice { start: 0, end: 3 },
+      gazetteer: PatternSlice { start: 0, end: 1 },
+      ..PreparedEngineSlices::default()
+    })
+  })
+  .unwrap();
+
+  let cases = [
+    ("Jan No\u{00ad}vák", "[PERSON_1]"),
+    ("jan.novak\u{200b}@example.test", "[EMAIL_ADDRESS_1]"),
+    ("８４０１０１／１２３４", "[BIRTH_NUMBER_1]"),
+    ("DE893704\u{2060}00440532013000", "[IBAN_1]"),
+  ];
+  for (source, placeholder) in cases {
+    for padding in [String::new(), " ".repeat(0x8000)] {
+      let text = format!("{padding}界 \u{feff}{source}\u{200b} 끝");
+      let result = prepared
+        .redact_static_entities(&text, &OperatorConfig::default())
+        .unwrap();
+      assert_eq!(
+        result.redaction.redacted_text,
+        format!("{padding}界 \u{feff}{placeholder}\u{200b} 끝")
+      );
+      assert_eq!(result.redaction.replacements.len(), 1);
+      let replacement = &result.redaction.replacements[0];
+      assert_eq!(
+        text.get(
+          usize::try_from(replacement.start).unwrap()
+            ..usize::try_from(replacement.end).unwrap()
+        ),
+        Some(source)
+      );
+      assert_eq!(result.redaction.redaction_map[0].original, source);
+    }
+  }
+}
+
+#[test]
+fn prepared_engine_keeps_width_sensitive_patterns_and_deduplicates_views() {
+  let prepared = PreparedEngine::new(prepared_config! {
+    regex_patterns: vec![
+      SearchPattern::Regex(String::from(r"＃[0-9]{4}")),
+      SearchPattern::Regex(String::from(r"receipt-[0-9]{4}")),
+    ],
+    regex_meta: vec![
+      RegexMatchMeta::new("registration number", 1.0),
+      RegexMatchMeta::new("registration number", 1.0),
+    ],
+    literal_patterns: vec![
+      SearchPattern::Literal(String::from("分類（甲）")),
+      SearchPattern::Literal(String::from("A-B")),
+    ],
+    gazetteer_data: Some(GazetteerMatchData {
+      labels: vec![String::from("organization"); 2],
+      is_fuzzy: vec![false; 2],
+      legal_form_suffixes: Vec::new(),
+      inflection: GazetteerInflection::None,
+      terms: Vec::new(),
+      person_forms: Vec::new(),
+    }),
+    ..empty_config(PreparedEngineSlices {
+      regex: PatternSlice { start: 0, end: 2 },
+      gazetteer: PatternSlice { start: 0, end: 2 },
+      ..PreparedEngineSlices::default()
+    })
+  })
+  .unwrap();
+
+  let text = "分類（甲） Ａ—Ｂ ＃1234 receipt-1234";
+  let matches = prepared.find_matches(text).unwrap();
+  let source = |found: &stella_anonymize_core::SearchMatch| {
+    text
+      .get(
+        usize::try_from(found.start()).unwrap()
+          ..usize::try_from(found.end()).unwrap(),
+      )
+      .unwrap()
+  };
+  assert_eq!(
+    matches.literal.iter().map(source).collect::<Vec<_>>(),
+    ["分類（甲）", "Ａ—Ｂ"]
+  );
+  assert_eq!(
+    matches.regex.iter().map(source).collect::<Vec<_>>(),
+    ["＃1234", "receipt-1234"]
+  );
+}
+
+#[test]
 fn prepared_engine_adds_slash_house_number_address_context() {
   let prepared = PreparedEngine::new(prepared_config! {
     regex_patterns: vec![SearchPattern::Regex(String::from(r"\bPraha 2\b"))],

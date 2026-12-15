@@ -364,7 +364,7 @@ mod tests {
         .as_ref()
         .map_err(|error| TestCaseError::fail(error.to_string()))
         .and_then(|prepared| {
-          process_prepared_regex_matches(&matches, &full_text, prepared)
+          process_prepared_regex_matches(&matches, &full_text, prepared, crate::processors::RegexMatchText::Original)
             .map_err(|error| TestCaseError::fail(error.to_string()))
         })?;
       let actual = actual

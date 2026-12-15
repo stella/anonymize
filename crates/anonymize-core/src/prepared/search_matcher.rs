@@ -36,47 +36,69 @@ pub(super) fn timed_offset_index_matches(
   })
 }
 
+#[derive(Clone, Copy)]
+pub(super) struct SearchViews<'a> {
+  pub(super) primary: &'a NormalizedSearchText<'a>,
+  pub(super) additional: Option<&'a NormalizedSearchText<'a>>,
+}
+
 pub(super) fn normalized_index_matches(
   search: &SearchIndex,
-  normalized: &NormalizedSearchText,
+  views: SearchViews<'_>,
   diagnostics: Option<&mut StaticRedactionDiagnostics>,
   slot_stage: DiagnosticStage,
   input_bytes: usize,
   offset: u32,
 ) -> Result<Vec<SearchMatch>> {
-  find_index_matches(
+  let matches = find_index_matches(
     search,
-    normalized.as_str(),
+    views.primary.as_str(),
     diagnostics,
     slot_stage,
     input_bytes,
-  )?
-  .into_iter()
-  .map(|found| remap_normalized_match(normalized, found))
-  .map(|found| found.and_then(|value| offset_match(value, offset)))
-  .collect()
+  )?;
+  merge_search_views(search, views, matches, offset)
 }
 
 pub(super) fn timed_normalized_index_matches(
   search: &SearchIndex,
-  normalized: &NormalizedSearchText,
+  views: SearchViews<'_>,
   offset: u32,
   collect_stats: bool,
 ) -> Result<TimedMatches> {
   let start = Instant::now();
   let result =
-    find_index_matches_timed(search, normalized.as_str(), collect_stats)?;
-  result
-    .matches
-    .into_iter()
-    .map(|found| remap_normalized_match(normalized, found))
-    .map(|found| found.and_then(|value| offset_match(value, offset)))
-    .collect::<Result<Vec<_>>>()
-    .map(|matches| TimedMatches {
-      matches,
-      stats: result.stats,
-      elapsed_us: elapsed_us(start),
-    })
+    find_index_matches_timed(search, views.primary.as_str(), collect_stats)?;
+  let matches = merge_search_views(search, views, result.matches, offset)?;
+  Ok(TimedMatches {
+    matches,
+    stats: result.stats,
+    elapsed_us: elapsed_us(start),
+  })
+}
+
+fn merge_search_views(
+  search: &SearchIndex,
+  views: SearchViews<'_>,
+  matches: Vec<SearchMatch>,
+  offset: u32,
+) -> Result<Vec<SearchMatch>> {
+  let mut projected = if views.primary.changed() {
+    matches
+      .into_iter()
+      .map(|found| remap_normalized_match(views.primary, found))
+      .collect::<Result<Vec<_>>>()?
+  } else {
+    matches
+  };
+  if let Some(additional) = views.additional {
+    for found in search.find_iter(additional.as_str())? {
+      projected.push(remap_normalized_match(additional, found)?);
+    }
+    sort_matches(&mut projected);
+    projected.dedup();
+  }
+  offset_matches(projected, offset)
 }
 
 pub(super) fn combine_regex_matches(
@@ -203,7 +225,7 @@ fn sort_matches(matches: &mut [SearchMatch]) {
 }
 
 fn remap_normalized_match(
-  normalized: &NormalizedSearchText,
+  normalized: &NormalizedSearchText<'_>,
   found: SearchMatch,
 ) -> Result<SearchMatch> {
   let (start, end) = normalized.map_span(found.start(), found.end())?;

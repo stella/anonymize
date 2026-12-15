@@ -1,15 +1,30 @@
-const ID_SEPARATORS: [char; 3] = ['-', '/', '.'];
+use std::borrow::Cow;
 
 use crate::types::{Error, Result};
 
-pub(crate) struct NormalizedSearchText {
-  text: String,
+const ID_SEPARATORS: [char; 3] = ['-', '/', '.'];
+
+pub(crate) struct NormalizedSearchText<'a> {
+  text: Cow<'a, str>,
   byte_to_original: Option<Vec<u32>>,
+  skipped_ends: Vec<(u32, u32)>,
 }
 
-impl NormalizedSearchText {
+impl<'a> NormalizedSearchText<'a> {
+  pub(crate) const fn original(text: &'a str) -> Self {
+    Self {
+      text: Cow::Borrowed(text),
+      byte_to_original: None,
+      skipped_ends: Vec::new(),
+    }
+  }
+
   pub(crate) fn as_str(&self) -> &str {
     &self.text
+  }
+
+  pub(crate) const fn changed(&self) -> bool {
+    self.byte_to_original.is_some()
   }
 
   pub(crate) fn map_span(&self, start: u32, end: u32) -> Result<(u32, u32)> {
@@ -21,69 +36,97 @@ impl NormalizedSearchText {
       return Ok((start, end));
     };
 
-    Ok((
-      map_normalized_offset(byte_to_original, start)?,
-      map_normalized_offset(byte_to_original, end)?,
-    ))
+    let original_start = map_normalized_offset(byte_to_original, start)?;
+    // A deleted run can sit between two adjacent matches. A match starts
+    // after that run and ends before it. Runs inside a match remain covered.
+    let original_start = self
+      .skipped_ends
+      .binary_search_by_key(&start, |(offset, _)| *offset)
+      .ok()
+      .and_then(|index| self.skipped_ends.get(index))
+      .map_or(original_start, |(_, skipped_end)| *skipped_end);
+    let original_end = if start == end {
+      original_start
+    } else {
+      map_normalized_offset(byte_to_original, end)?
+    };
+    Ok((original_start, original_end))
   }
 }
 
 #[must_use]
 pub fn normalize_for_search(text: &str) -> String {
-  let mut has_replacement = false;
-  for ch in text.chars() {
-    if replacement_char(ch) != ch {
-      has_replacement = true;
-      break;
-    }
-  }
-  if !has_replacement {
-    return text.to_owned();
-  }
+  normalize_text(text, search_char).into_owned()
+}
 
-  let mut output = String::with_capacity(text.len());
-  for ch in text.chars() {
-    output.push(replacement_char(ch));
+pub(crate) fn normalize_for_detection(text: &str) -> Cow<'_, str> {
+  normalize_text(text, detection_char)
+}
+
+fn normalize_text(
+  text: &str,
+  fold: impl Fn(char) -> Option<char>,
+) -> Cow<'_, str> {
+  if text.is_ascii() || text.chars().all(|ch| fold(ch) == Some(ch)) {
+    return Cow::Borrowed(text);
   }
-  output
+  let mut output = String::with_capacity(text.len());
+  output.extend(text.chars().filter_map(fold));
+  Cow::Owned(output)
 }
 
 pub(crate) fn normalize_for_search_with_byte_map(
   text: &str,
-) -> Result<NormalizedSearchText> {
-  let mut has_replacement = false;
-  for ch in text.chars() {
-    if replacement_char(ch) != ch {
-      has_replacement = true;
-      break;
-    }
-  }
-  if !has_replacement {
-    return Ok(NormalizedSearchText {
-      text: text.to_owned(),
-      byte_to_original: None,
-    });
+) -> Result<NormalizedSearchText<'_>> {
+  normalize_with_byte_map(text, search_char)
+}
+
+pub(crate) fn normalize_search_punctuation_with_byte_map(
+  text: &str,
+) -> Result<NormalizedSearchText<'_>> {
+  normalize_with_byte_map(text, |ch| Some(search_punctuation(ch)))
+}
+
+pub(crate) fn normalize_for_detection_with_byte_map(
+  text: &str,
+) -> Result<NormalizedSearchText<'_>> {
+  normalize_with_byte_map(text, detection_char)
+}
+
+fn normalize_with_byte_map(
+  text: &str,
+  fold: impl Fn(char) -> Option<char>,
+) -> Result<NormalizedSearchText<'_>> {
+  if text.is_ascii() || text.chars().all(|ch| fold(ch) == Some(ch)) {
+    return Ok(NormalizedSearchText::original(text));
   }
 
   let mut output = String::with_capacity(text.len());
   let mut byte_to_original = vec![0_u32];
+  let mut skipped_ends = Vec::<(u32, u32)>::new();
   for (original_start, ch) in text.char_indices() {
-    set_boundary(
-      &mut byte_to_original,
-      output.len(),
-      checked_u32(original_start)?,
-    );
-    output.push(replacement_char(ch));
-    set_boundary(
-      &mut byte_to_original,
-      output.len(),
-      checked_u32(original_start.saturating_add(ch.len_utf8()))?,
-    );
+    let original_end =
+      checked_u32(original_start.saturating_add(ch.len_utf8()))?;
+    if let Some(replacement) = fold(ch) {
+      output.push(replacement);
+      set_boundary(&mut byte_to_original, output.len(), original_end);
+      continue;
+    }
+
+    let offset = checked_u32(output.len())?;
+    if let Some((last_offset, last_end)) = skipped_ends.last_mut()
+      && *last_offset == offset
+    {
+      *last_end = original_end;
+    } else {
+      skipped_ends.push((offset, original_end));
+    }
   }
 
   Ok(NormalizedSearchText {
-    text: output,
+    text: Cow::Owned(output),
     byte_to_original: Some(byte_to_original),
+    skipped_ends,
   })
 }
 
@@ -508,7 +551,24 @@ fn contains_word(text: &str, word: &str) -> bool {
   false
 }
 
-const fn replacement_char(ch: char) -> char {
+// Limit compatibility folding to the ASCII width variants. Script-specific
+// joiners and variation selectors affect spelling and stay in the search text.
+fn detection_char(ch: char) -> Option<char> {
+  match ch {
+    '\u{00ad}' | '\u{200b}' | '\u{2060}' | '\u{feff}' => None,
+    '\u{3000}' => Some(' '),
+    '\u{ff01}'..='\u{ff5e}' => {
+      char::from_u32(u32::from(ch).saturating_sub(0xfee0))
+    }
+    _ => Some(ch),
+  }
+}
+
+fn search_char(ch: char) -> Option<char> {
+  detection_char(ch).map(search_punctuation)
+}
+
+const fn search_punctuation(ch: char) -> char {
   match ch {
     '\u{00a0}' | '\u{2007}' | '\u{202f}' => ' ',
     '\u{2013}' | '\u{2014}' => '-',
