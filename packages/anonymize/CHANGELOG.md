@@ -1,5 +1,24 @@
 # Changelog
 
+## 4.1.0
+
+### Patch Changes
+
+- [#675](https://github.com/stella/anonymize/pull/675) [`284c4ed`](https://github.com/stella/anonymize/commit/284c4ed59b5c7ea7722b8cadab75d894d5df9864) Thanks [@dependabot](https://github.com/apps/dependabot)! - Refresh JavaScript runtime and tooling dependencies.
+
+- [#674](https://github.com/stella/anonymize/pull/674) [`ee6ef71`](https://github.com/stella/anonymize/commit/ee6ef71fbef9e93eb854a969d7dae47627669224) Thanks [@dependabot](https://github.com/apps/dependabot)! - Refresh Rust dependencies in Cargo.lock.
+
+- [#677](https://github.com/stella/anonymize/pull/677) [`07912f1`](https://github.com/stella/anonymize/commit/07912f17fbb010d748c7534757094d7288075b24) Thanks [@jan-kubica](https://github.com/jan-kubica)! - Detect values written with full-width ASCII characters and common invisible formatting characters. Report and redact the original source spans.
+
+- [#661](https://github.com/stella/anonymize/pull/661) [`bf49c98`](https://github.com/stella/anonymize/commit/bf49c98d332ee3ef3df65c8a49faf5ac60ea86ee) Thanks [@jan-kubica](https://github.com/jan-kubica)! - Raise the Rust crates' minimum supported Rust version to 1.100, use the standard `trim_prefix` and `trim_suffix` string helpers, and reject unused Cargo dependencies at build time.
+
+- [#658](https://github.com/stella/anonymize/pull/658) [`b8ccfa2`](https://github.com/stella/anonymize/commit/b8ccfa2c56dd38c3ca2c0c6088953cc68af84bcb) Thanks [@jan-kubica](https://github.com/jan-kubica)! - Build the native and WebAssembly runtimes with Rust 1.100.0.
+
+- [#676](https://github.com/stella/anonymize/pull/676) [`13eef47`](https://github.com/stella/anonymize/commit/13eef47804c387c5fe7e164722361357348596ff) Thanks [@jan-kubica](https://github.com/jan-kubica)! - Match spaced, hyphenated, and unspaced Czech and Slovak vehicle registration plates (including electric, district, diplomatic, and Slovak personalized plates) without capturing trailing prose or years.
+
+- [#677](https://github.com/stella/anonymize/pull/677) [`07912f1`](https://github.com/stella/anonymize/commit/07912f17fbb010d748c7534757094d7288075b24) Thanks [@jan-kubica](https://github.com/jan-kubica)! - Preserve the complete value when a trigger match wins over an overlapping structured regular expression.
+  Redact uncovered suffixes of overlapping replacement spans.
+
 ## 4.0.0
 
 ### Patch Changes
