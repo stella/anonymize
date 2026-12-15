@@ -515,6 +515,51 @@ proptest! {
   }
 
   #[test]
+  fn overlapping_redactions_cover_exactly_the_union_of_valid_spans(
+    text in text_fragment(32),
+    spans in collection::vec((any::<usize>(), any::<usize>()), 0..24),
+  ) {
+    let boundaries = text
+      .char_indices()
+      .map(|(index, _)| index)
+      .chain([text.len()])
+      .collect::<Vec<_>>();
+    let entities = spans
+      .into_iter()
+      .enumerate()
+      .filter_map(|(index, (a, b))| {
+        let a = boundaries[a % boundaries.len()];
+        let b = boundaries[b % boundaries.len()];
+        let (start, end) = (a.min(b), a.max(b));
+        (start < end).then(|| {
+          Entity::detected(
+            byte_len(&text[..start]),
+            byte_len(&text[..end]),
+            format!("generated label {index}"),
+            &text[start..end],
+          )
+        })
+      })
+      .collect::<Vec<_>>();
+
+    let result = redact_text(&text, &entities, &OperatorConfig::default())
+      .unwrap();
+    for (index, _) in text.char_indices() {
+      let offset = byte_len(&text[..index]);
+      let covered = entities.iter().any(|e| e.start <= offset && offset < e.end);
+      let replacements = result.replacements.iter().filter(|r| {
+        r.start <= offset && offset < r.end
+      }).count();
+      prop_assert_eq!(replacements, usize::from(covered));
+    }
+    prop_assert!(result.replacements.iter().all(|r| r.start < r.end));
+    prop_assert_eq!(
+      deanonymise(&result.redacted_text, &result.redaction_map),
+      text,
+    );
+  }
+
+  #[test]
   fn generated_redactions_skip_reserved_person_placeholders(
     (text, entities, reserved_count) in reserved_person_redaction_case(),
   ) {

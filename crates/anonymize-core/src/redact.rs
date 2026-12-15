@@ -4,7 +4,7 @@ use unicode_segmentation::UnicodeSegmentation;
 
 use crate::byte_offsets::ByteOffsets;
 use crate::normalize::placeholder_fallback;
-use crate::placeholders::build_placeholder_map;
+use crate::placeholders::build_placeholder_map_for_entities;
 use crate::session::{
   RedactionSession, SessionPlaceholderInput, SessionPlaceholderPlan,
   SessionTimestamp, SessionUpdate,
@@ -94,22 +94,13 @@ fn redact_text_inner(
   let mut sorted = redaction_spans(full_text, entities, &offsets)?;
   sorted.sort_by_key(|span| span.entity.start);
 
-  let mut kept = Vec::<RedactionSpan<'_>>::new();
-  let mut masked = Vec::<RedactionSpan<'_>>::new();
-  let mut redacted = Vec::<RedactionSpan<'_>>::new();
-  for span in sorted {
-    match operator_for(config, &span.entity.label) {
-      Operator::Keep => kept.push(span),
-      Operator::Mask(_) => masked.push(span),
-      Operator::Replace | Operator::Redact => redacted.push(span),
-    }
-  }
-  // Existing contract remains within each operator class: the first accepted
-  // span wins overlaps. Kept spans are resolved separately so they cannot
-  // suppress a nested span that must still be redacted.
-  let kept = non_overlapping_spans(kept);
-  let masked = non_overlapping_spans(masked);
-  let redacted = non_overlapping_spans(redacted);
+  let spans = spans_by_operator(sorted, config);
+  // The earlier replacement owns the intersection. Any uncovered suffix
+  // still needs its own replacement. Keep and Mask use their own selection
+  // because they apply to specific source text or graphemes.
+  let kept = non_overlapping_spans(spans.kept);
+  let masked = non_overlapping_spans(spans.masked);
+  let redacted = covering_redaction_spans(spans.redacted, &offsets)?;
   let mask_replacements = remove_redacted_mask_overlaps(
     mask_replacement_spans(&masked, config)?,
     &redacted,
@@ -127,7 +118,7 @@ fn redact_text_inner(
       let inputs = operator_spans
         .iter()
         .map(|span| SessionPlaceholderInput {
-          entity: span.entity,
+          entity: span.entity.as_ref(),
           original: redaction_original_text_ref(span),
           persist: operator_for(config, &span.entity.label)
             == &Operator::Replace,
@@ -146,15 +137,21 @@ fn redact_text_inner(
       session_update = Some(update);
       placeholder_map
     }
-    None => build_placeholder_map(entities, full_text),
+    None => document_placeholder_map(DocumentPlaceholderInputs {
+      full_text,
+      entities,
+      redacted: &redacted,
+    }),
   };
 
   let mut operator_map = Vec::<OperatorEntry>::new();
   for span in operator_spans {
-    let placeholder = placeholder_map.get_entity(span.entity).map_or_else(
-      || Cow::Owned(placeholder_fallback(&span.entity.label)),
-      Cow::Borrowed,
-    );
+    let placeholder = placeholder_map
+      .get_entity(span.entity.as_ref())
+      .map_or_else(
+        || Cow::Owned(placeholder_fallback(&span.entity.label)),
+        Cow::Borrowed,
+      );
     let operator = operator_for(config, &span.entity.label).operator_type();
     set_operator_entry(&mut operator_map, &placeholder, operator);
   }
@@ -180,6 +177,34 @@ fn redact_text_inner(
       .saturating_add(masked.len())
       .saturating_add(redacted.len()),
   })
+}
+
+#[derive(Clone, Copy)]
+struct DocumentPlaceholderInputs<'text, 'spans> {
+  full_text: &'text str,
+  entities: &'text [Entity],
+  redacted: &'spans [RedactionSpan<'text>],
+}
+
+fn document_placeholder_map(
+  inputs: DocumentPlaceholderInputs<'_, '_>,
+) -> PlaceholderMap {
+  let suffixes = inputs
+    .redacted
+    .iter()
+    .filter_map(|span| match &span.entity {
+      Cow::Borrowed(_) => None,
+      Cow::Owned(entity) => Some((span.input_index, entity)),
+    })
+    .collect::<BTreeMap<_, _>>();
+  build_placeholder_map_for_entities(
+    inputs
+      .entities
+      .iter()
+      .enumerate()
+      .map(|(index, entity)| suffixes.get(&index).copied().unwrap_or(entity)),
+    inputs.full_text,
+  )
 }
 
 #[derive(Clone, Copy)]
@@ -222,8 +247,31 @@ pub fn deanonymise(
 }
 
 struct RedactionSpan<'a> {
-  entity: &'a Entity,
+  entity: Cow<'a, Entity>,
   source_text: &'a str,
+  input_index: usize,
+}
+
+#[derive(Default)]
+struct OperatorSpans<'a> {
+  kept: Vec<RedactionSpan<'a>>,
+  masked: Vec<RedactionSpan<'a>>,
+  redacted: Vec<RedactionSpan<'a>>,
+}
+
+fn spans_by_operator<'a>(
+  spans: Vec<RedactionSpan<'a>>,
+  config: &OperatorConfig,
+) -> OperatorSpans<'a> {
+  let mut sorted = OperatorSpans::default();
+  for span in spans {
+    match operator_for(config, &span.entity.label) {
+      Operator::Keep => sorted.kept.push(span),
+      Operator::Mask(_) => sorted.masked.push(span),
+      Operator::Replace | Operator::Redact => sorted.redacted.push(span),
+    }
+  }
+  sorted
 }
 
 struct MaskReplacementSpan<'a> {
@@ -342,7 +390,7 @@ fn render_selected_spans(
         mask_index = mask_index.saturating_add(1);
       }
       NextSpan::Redacted(span) => {
-        let entity = span.entity;
+        let entity = span.entity.as_ref();
         let placeholder =
           options.placeholder_map.get_entity(entity).map_or_else(
             || Cow::Owned(placeholder_fallback(&entity.label)),
@@ -412,6 +460,34 @@ fn non_overlapping_spans(
   non_overlapping
 }
 
+fn covering_redaction_spans<'a>(
+  spans: Vec<RedactionSpan<'a>>,
+  offsets: &ByteOffsets<'a>,
+) -> Result<Vec<RedactionSpan<'a>>> {
+  let mut covering = Vec::with_capacity(spans.len());
+  let mut covered_end = 0;
+  for mut span in spans {
+    let end = span.entity.end;
+    if end <= covered_end {
+      continue;
+    }
+    if span.entity.start < covered_end {
+      span.source_text = offsets.slice_ref(covered_end, end)?;
+      // The fragment represents its own bytes. Reusing the whole entity's
+      // identity would let one placeholder stand for two different ranges.
+      span.entity = Cow::Owned(Entity::detected(
+        covered_end,
+        end,
+        span.entity.label.clone(),
+        span.source_text,
+      ));
+    }
+    covering.push(span);
+    covered_end = end;
+  }
+  Ok(covering)
+}
+
 fn redaction_spans<'a>(
   full_text: &'a str,
   entities: &'a [Entity],
@@ -419,7 +495,7 @@ fn redaction_spans<'a>(
 ) -> Result<Vec<RedactionSpan<'a>>> {
   let mut resolved = Vec::with_capacity(entities.len());
 
-  for entity in entities {
+  for (input_index, entity) in entities.iter().enumerate() {
     // Empty spans would insert without redacting.
     if entity.start >= entity.end {
       return Err(crate::types::Error::InvalidSpan {
@@ -429,8 +505,9 @@ fn redaction_spans<'a>(
     }
 
     resolved.push(RedactionSpan {
-      entity,
+      entity: Cow::Borrowed(entity),
       source_text: source_slice(full_text, offsets, entity.start, entity.end)?,
+      input_index,
     });
   }
 

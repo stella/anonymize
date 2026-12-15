@@ -543,6 +543,44 @@ fn overlapping_spans_keep_first_entity() {
 }
 
 #[test]
+fn crossing_spans_retain_each_uncovered_suffix() {
+  let text = "àààβββγγγ!";
+  let first_end = byte_len("ààà");
+  let middle_end = byte_len("àààβββ");
+  let last_end = byte_len("àààβββγγγ");
+  let entities = [
+    Entity::detected(0, first_end, "person", "ààà"),
+    Entity::detected(byte_len("à"), middle_end, "address", "ààβββ"),
+    Entity::detected(byte_len("àà"), last_end, "date", "àβββγγγ"),
+  ];
+  let mut config = OperatorConfig::default();
+  config
+    .operators
+    .insert("address".to_owned(), Operator::Redact);
+
+  let result = redact_text(text, &entities, &config).unwrap();
+
+  assert_eq!(result.entity_count, 3);
+  assert_eq!(
+    result.redacted_text,
+    format!("[PERSON_1]{}[DATE_1]!", config.redact_string)
+  );
+  assert_eq!(
+    result
+      .replacements
+      .iter()
+      .map(|r| (r.start, r.end))
+      .collect::<Vec<_>>(),
+    [
+      (0, first_end),
+      (first_end, middle_end),
+      (middle_end, last_end)
+    ]
+  );
+  assert_eq!(result.redaction_map[1].original, "γγγ");
+}
+
+#[test]
 fn equivalent_crypto_spellings_share_placeholders() {
   let text = concat!(
     "ETH wallet 0x742d35Cc6634C0532925a3b844Bc454e4438f44e.\n",
