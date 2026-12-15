@@ -45,7 +45,17 @@ const sourceName = nativeLibraryName(process.platform);
 
 execFileSync(
   "cargo",
-  ["build", "-p", "stella-anonymize-napi", "--release", "--locked"],
+  [
+    "build",
+    "-p",
+    "stella-anonymize-napi",
+    "--release",
+    "--locked",
+    // Keep the Windows sidecar within the native install budget.
+    ...(process.platform === "win32"
+      ? ["--config", 'profile.release.opt-level="s"']
+      : []),
+  ],
   {
     cwd: repoRoot,
     stdio: "inherit",
