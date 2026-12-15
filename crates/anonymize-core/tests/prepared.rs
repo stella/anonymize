@@ -742,7 +742,7 @@ fn prepared_engine_redacts_normalized_matches_at_original_offsets() {
     ("DE893704\u{2060}00440532013000", "[IBAN_1]"),
   ];
   for (source, placeholder) in cases {
-    for padding in ["".to_owned(), " ".repeat(32_768)] {
+    for padding in [String::new(), " ".repeat(0x8000)] {
       let text = format!("{padding}界 \u{feff}{source}\u{200b} 끝");
       let result = prepared
         .redact_static_entities(&text, &OperatorConfig::default())

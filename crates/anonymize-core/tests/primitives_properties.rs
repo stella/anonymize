@@ -533,10 +533,10 @@ proptest! {
         let (start, end) = (a.min(b), a.max(b));
         (start < end).then(|| {
           Entity::detected(
-            byte_len(&text[..start]),
-            byte_len(&text[..end]),
+            u32::try_from(start).expect("bounded start"),
+            u32::try_from(end).expect("bounded end"),
             format!("generated label {index}"),
-            &text[start..end],
+            text.get(start..end).expect("generated source boundaries"),
           )
         })
       })
@@ -545,7 +545,7 @@ proptest! {
     let result = redact_text(&text, &entities, &OperatorConfig::default())
       .unwrap();
     for (index, _) in text.char_indices() {
-      let offset = byte_len(&text[..index]);
+      let offset = u32::try_from(index).expect("bounded offset");
       let covered = entities.iter().any(|e| e.start <= offset && offset < e.end);
       let replacements = result.replacements.iter().filter(|r| {
         r.start <= offset && offset < r.end
