@@ -1,5 +1,21 @@
 # Changelog
 
+## 4.1.1
+
+### Patch Changes
+
+- [#700](https://github.com/stella/anonymize/pull/700) [`38c1285`](https://github.com/stella/anonymize/commit/38c12858118a6a4fdddeb3ec5c6b1ef5b57b5335) Thanks [@jan-kubica](https://github.com/jan-kubica)! - Build the native and WebAssembly engines with Rust 1.100.1 and refresh the N-API build tooling.
+
+- [#693](https://github.com/stella/anonymize/pull/693) [`84a4916`](https://github.com/stella/anonymize/commit/84a49169faf8b2b8f238575bb84af1f228518d3a) Thanks [@jan-kubica](https://github.com/jan-kubica)! - Emit JavaScript and declarations with Bun while preserving the native loaders, browser assets and lazy dictionary imports.
+
+- [#703](https://github.com/stella/anonymize/pull/703) [`8b2409e`](https://github.com/stella/anonymize/commit/8b2409e05cb2a33c0646f1c133aa2975a1a3030b) Thanks [@jan-kubica](https://github.com/jan-kubica)! - Plan DOCX replacements in document order and allocate output text only for affected runs.
+
+- [#706](https://github.com/stella/anonymize/pull/706) [`3465811`](https://github.com/stella/anonymize/commit/34658112e16e685da71e6c3454001dc85ecf3891) Thanks [@jan-kubica](https://github.com/jan-kubica)! - Restore original text literally in the JavaScript and WebAssembly SDKs and resolve independent numbered placeholders in a single pass.
+
+- [#708](https://github.com/stella/anonymize/pull/708) [`fdc6d41`](https://github.com/stella/anonymize/commit/fdc6d4180bda39852c06bfb1e2aaf237d7f8141b) Thanks [@jan-kubica](https://github.com/jan-kubica)! - Refresh identifier validation and text matching in the native and WebAssembly engines. Compress the bundled native and Python search packages with LZ4. Rebuild saved prepared packages with the updated engines.
+
+- [#699](https://github.com/stella/anonymize/pull/699) [`d67c3d8`](https://github.com/stella/anonymize/commit/d67c3d8de7907395ed32a0dae346a02897e806a5) Thanks [@jan-kubica](https://github.com/jan-kubica)! - Refresh native binding, serialization and Unicode segmentation dependencies.
+
 ## 4.1.0
 
 ### Patch Changes
