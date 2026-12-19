@@ -15,7 +15,7 @@
     "typecheck:built": "turbo run typecheck --only",
     "lint": "turbo run lint && bun run lint:oxlint && bun run check:brand-case && bun run check:vocab && bun run test:vocab",
     "lint:oxlint": "bun test oxlint.plugin.test.ts && bun run lint:prepare && bun --bun oxlint -c oxlint.config.ts --deny-warnings --type-aware .",
-    "lint:prepare": "STLL_PREPARE_LINT=1 bun run --cwd packages/anonymize build:js && STLL_PREPARE_LINT=1 bun run --cwd packages/document-docx build",
+    "lint:prepare": "bun scripts/prepare-lint.ts",
     "lint:fix": "bun run lint:prepare && bun --bun oxlint -c oxlint.config.ts --type-aware --fix .",
     "test": "turbo run test",
     "test:built": "turbo run test --only",
