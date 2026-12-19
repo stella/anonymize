@@ -40,13 +40,15 @@ jobs:
             crates/anonymize-napi/**
             crates/anonymize-pdf-core/**
             crates/anonymize-py/**
+            scripts/build-library.ts
+            packages/data/package.json
+            packages/data/tsconfig.json
             packages/anonymize/package.json
             packages/anonymize/index.cjs
             packages/anonymize/scripts/**
             packages/anonymize/src/**
             packages/anonymize/tsconfig.json
             packages/anonymize/tsconfig.wasm.json
-            packages/anonymize/tsdown.config.ts
             packages/anonymize/wasm/package.json
             packages/anonymize-darwin-arm64/package.json
             packages/anonymize-darwin-x64/package.json
@@ -56,20 +58,16 @@ jobs:
             packages/cli/package.json
             packages/cli/src/**
             packages/cli/tsconfig.json
-            packages/cli/tsdown.config.ts
             packages/document-docx/package.json
             packages/document-docx/src/**
             packages/document-docx/tsconfig.json
-            packages/document-docx/tsdown.config.ts
             packages/document-pdf/package.json
             packages/document-pdf/src/**
             packages/document-pdf/tsconfig.json
-            packages/document-pdf/tsdown.config.ts
             packages/mcp/package.json
             packages/mcp/scripts/**
             packages/mcp/src/**
             packages/mcp/tsconfig.json
-            packages/mcp/tsdown.config.ts
           generated-paths: |
             Cargo.lock
             Cargo.toml
@@ -198,6 +196,8 @@ jobs:
           repository-checks: "true"
       - name: Check shared toolchain
         run: bun run check:toolchain
+      - name: Check generated Rust policy
+        uses: stella/tooling/.github/actions/check-rust-policy@a0b23324941650f523dcba72738493975dd6062a
       - name: Typecheck workspace sources before any build
         run: |
           if compgen -G 'packages/*/dist' > /dev/null ||
@@ -211,7 +211,7 @@ jobs:
         # GHSA-fc5q-39xc-vjpf: picomatch <=4.0.7 backtracks on single-branch
         # repeated extglobs. 4.0.7 is the latest release and no patched
         # version exists. picomatch reaches the tree only through build and
-        # release tooling (tsdown and vite via tinyglobby, changesets, the
+        # release tooling (vite via tinyglobby, changesets, the
         # shared lint config); no published package depends on it, and no
         # code here matches untrusted glob patterns. The ignore lapses on
         # 2026-12-17; take the patched release as soon as one is published.

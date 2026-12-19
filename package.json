@@ -15,7 +15,7 @@
     "typecheck:built": "turbo run typecheck --only",
     "lint": "turbo run lint && bun run lint:oxlint && bun run check:brand-case && bun run check:vocab && bun run test:vocab",
     "lint:oxlint": "bun test oxlint.plugin.test.ts && bun run lint:prepare && bun --bun oxlint -c oxlint.config.ts --deny-warnings --type-aware .",
-    "lint:prepare": "bun x tsdown --config packages/anonymize/tsdown.config.ts --no-clean && bun x tsdown --config packages/document-docx/tsdown.config.ts --no-clean",
+    "lint:prepare": "bun scripts/prepare-lint.ts",
     "lint:fix": "bun run lint:prepare && bun --bun oxlint -c oxlint.config.ts --type-aware --fix .",
     "test": "turbo run test",
     "test:built": "turbo run test --only",
@@ -33,7 +33,7 @@
     "check:v1-native:full": "cd packages/anonymize && bun run check:v1-native:full",
     "sync:version": "node .github/tools/sync-runtime-version.mjs",
     "check:version": "node .github/tools/sync-runtime-version.mjs --check && node .github/tools/test-sync-runtime-version.mjs && node .github/tools/check-native-sidecars.mjs && node --test .github/tools/check-release-privilege-boundaries.test.mjs .github/tools/check-python-release-wheels.test.mjs && bun run check:licenses && node .github/tools/check-turbo-build-environment.mjs && bun test scripts/bun-lock-workspace-versions.test.ts",
-    "check:licenses": "node .github/tools/check-license-files.mjs",
+    "check:licenses": "bun .github/tools/check-license-files.mjs",
     "changeset": "changeset",
     "changeset:version": "changeset version && node scripts/sync-changeset-version.mjs && bun scripts/check-lockfile-workspace-versions.ts --write && bun install --frozen-lockfile",
     "check:exports": "bunx publint@0.3.25 packages/anonymize && bunx @arethetypeswrong/cli@0.18.5 --pack packages/anonymize --ignore-rules no-resolution cjs-resolves-to-esm && bunx publint@0.3.25 packages/document-docx && bunx @arethetypeswrong/cli@0.18.5 --pack packages/document-docx --ignore-rules no-resolution cjs-resolves-to-esm && bunx publint@0.3.25 packages/document-pdf && bunx @arethetypeswrong/cli@0.18.5 --pack packages/document-pdf --ignore-rules no-resolution cjs-resolves-to-esm && bunx publint@0.3.25 packages/mcp && bunx @arethetypeswrong/cli@0.18.5 --pack packages/mcp --ignore-rules no-resolution cjs-resolves-to-esm",
@@ -50,7 +50,7 @@
     "sync-ai:check": "bash scripts/sync-ai-skills.sh --check",
     "sync-ai:check:optional": "bash scripts/sync-ai-skills.sh --check --optional",
     "cloud:setup": "stll-cloud-setup",
-    "test:tooling": "bun test ./.github/tools/tooling-adoption.test.ts ./.github/tools/tooling-workflow.test.ts packages/anonymize/src/__test__/native-json-codec.test.ts ./.github/tools/eval-html-args.test.ts && node --test .github/tools/json-values.test.mjs"
+    "test:tooling": "bun test ./.github/tools/check-license-files.test.ts ./.github/tools/tooling-adoption.test.ts ./.github/tools/tooling-workflow.test.ts packages/anonymize/src/__test__/native-json-codec.test.ts ./.github/tools/eval-html-args.test.ts && node --test .github/tools/json-values.test.mjs"
   },
   "overrides": {
     "@emnapi/core": "1.11.3",
@@ -77,8 +77,7 @@
     "turbo": "^2.11.14",
     "@stll/oxlint-plugin": "0.8.0",
     "@types/node": "26.6.11",
-    "bun-types": "1.5.0",
-    "tsdown": "0.23.8"
+    "bun-types": "1.5.0"
   },
   "trustedDependencies": []
 }

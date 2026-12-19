@@ -1,5 +1,4 @@
 import { expect, setDefaultTimeout, test } from "bun:test";
-import { strToU8, zipSync } from "fflate";
 import { existsSync } from "node:fs";
 import {
   chmod,
@@ -44,30 +43,25 @@ const DOCUMENT_CONTENT_TYPE =
 const docxArchive = (
   body: string,
   documentRelationships: readonly string[] = [],
-): Uint8Array =>
-  zipSync({
-    "[Content_Types].xml": strToU8(
-      `<Types xmlns="${CONTENT_TYPES_NAMESPACE}"><Override PartName="/word/document.xml" ContentType="${DOCUMENT_CONTENT_TYPE}"/></Types>`,
-    ),
-    "_rels/.rels": strToU8(
-      `<Relationships xmlns="${PACKAGE_RELATIONSHIP_NAMESPACE}"><Relationship Id="rId1" Type="${RELATIONSHIP_NAMESPACE}/officeDocument" Target="word/document.xml"/></Relationships>`,
-    ),
-    "word/document.xml": strToU8(
-      `<w:document xmlns:w="${WORD_NAMESPACE}" xmlns:r="${RELATIONSHIP_NAMESPACE}"><w:body>${body}</w:body></w:document>`,
-    ),
-    ...(documentRelationships.length === 0
-      ? {}
-      : {
-          "word/_rels/document.xml.rels": strToU8(
-            `<Relationships xmlns="${PACKAGE_RELATIONSHIP_NAMESPACE}">${documentRelationships.join("")}</Relationships>`,
-          ),
-        }),
-  });
+) =>
+  new Bun.Archive(
+    {
+      "[Content_Types].xml": `<Types xmlns="${CONTENT_TYPES_NAMESPACE}"><Override PartName="/word/document.xml" ContentType="${DOCUMENT_CONTENT_TYPE}"/></Types>`,
+      "_rels/.rels": `<Relationships xmlns="${PACKAGE_RELATIONSHIP_NAMESPACE}"><Relationship Id="rId1" Type="${RELATIONSHIP_NAMESPACE}/officeDocument" Target="word/document.xml"/></Relationships>`,
+      "word/document.xml": `<w:document xmlns:w="${WORD_NAMESPACE}" xmlns:r="${RELATIONSHIP_NAMESPACE}"><w:body>${body}</w:body></w:document>`,
+      ...(documentRelationships.length === 0
+        ? {}
+        : {
+            "word/_rels/document.xml.rels": `<Relationships xmlns="${PACKAGE_RELATIONSHIP_NAMESPACE}">${documentRelationships.join("")}</Relationships>`,
+          }),
+    },
+    { format: "zip" },
+  ).bytes();
 
-const docx = (text: string): Uint8Array =>
+const docx = (text: string) =>
   docxArchive(`<w:p><w:r><w:t>${text}</w:t></w:r></w:p>`);
 
-const hyperlinkDocx = (text: string): Uint8Array =>
+const hyperlinkDocx = (text: string) =>
   docxArchive(
     `<w:p><w:hyperlink r:id="rId2"><w:r><w:t>${text}</w:t></w:r></w:hyperlink></w:p>`,
     [
@@ -614,7 +608,7 @@ test("DOCX encrypted-session workflow anonymizes and restores", async () => {
   const archivePath = join(dir, "session.stlasession");
   const keyPath = join(dir, "session.key");
   const originalText = "Contact person@example.test";
-  await writeFile(inputPath, docx(originalText));
+  await writeFile(inputPath, await docx(originalText));
   // Deterministic public fixture key; production keys must be random.
   await writeFile(keyPath, new Uint8Array(32).fill(7));
   await chmod(keyPath, 0o600);
@@ -658,7 +652,10 @@ test("DOCX encrypted-session workflow anonymizes and restores", async () => {
   const continuedArchivePath = join(dir, "continued-session.stlasession");
   const archiveBeforeLock = await readFile(archivePath);
   const lockPath = `${archivePath}.lock`;
-  await writeFile(continuedInputPath, docx("Contact second@example.test"));
+  await writeFile(
+    continuedInputPath,
+    await docx("Contact second@example.test"),
+  );
   await symlink(archivePath, continuedArchivePath);
   await writeFile(lockPath, "", { mode: 0o600 });
   const refusedContinuation = await run([
@@ -723,7 +720,7 @@ test("DOCX encrypted-session workflow anonymizes and restores", async () => {
   const refusedRestorePath = join(dir, "refused-restored.docx");
   await writeFile(
     partialInputPath,
-    hyperlinkDocx("Contact [EMAIL_ADDRESS_matter%5F1_1]"),
+    await hyperlinkDocx("Contact [EMAIL_ADDRESS_matter%5F1_1]"),
   );
   const refusedRestore = await run([
     "docx",
@@ -793,7 +790,7 @@ test("DOCX create mode refuses an existing session archive before runtime setup"
   const outputPath = join(dir, "output.docx");
   const archivePath = join(dir, "session.stlasession");
   const keyPath = join(dir, "session.key");
-  await writeFile(inputPath, docx("No sensitive text"));
+  await writeFile(inputPath, await docx("No sensitive text"));
   await writeFile(archivePath, "existing archive", "utf8");
   await writeFile(keyPath, new Uint8Array(32).fill(7));
   await chmod(keyPath, 0o600);

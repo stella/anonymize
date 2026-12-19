@@ -27,13 +27,13 @@ matching, plus throughput (chars/sec, cold and warm). See `src/metrics.ts`.
 
 The held-out suite uses public tools and credential-free public artifacts:
 
-| Runner         | Public source             | Parser                   | Pinned test artifact           |
-| -------------- | ------------------------- | ------------------------ | ------------------------------ |
-| TAB            | GitHub raw content        | built-in JSON            | repository commit plus SHA-256 |
-| RedactionBench | Hugging Face dataset file | `hyparquet`              | dataset commit plus SHA-256    |
-| MEDDOCAN       | Zenodo record API         | `fflate` and BRAT parser | archive SHA-256                |
-| MultiGraSCCo   | Zenodo record API         | `fflate` and strict JSON | archive SHA-256                |
-| German LER     | Hugging Face dataset file | `hyparquet`              | dataset commit plus SHA-256    |
+| Runner         | Public source             | Parser                        | Pinned test artifact           |
+| -------------- | ------------------------- | ----------------------------- | ------------------------------ |
+| TAB            | GitHub raw content        | built-in JSON                 | repository commit plus SHA-256 |
+| RedactionBench | Hugging Face dataset file | `hyparquet`                   | dataset commit plus SHA-256    |
+| MEDDOCAN       | Zenodo record API         | `Bun.Archive` and BRAT parser | archive SHA-256                |
+| MultiGraSCCo   | Zenodo record API         | `Bun.Archive` and strict JSON | archive SHA-256                |
+| German LER     | Hugging Face dataset file | `hyparquet`                   | dataset commit plus SHA-256    |
 
 From `packages/benchmark`, run all complete test splits or one corpus:
 

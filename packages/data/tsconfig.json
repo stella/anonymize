@@ -4,5 +4,5 @@
     "customConditions": ["@stll/anonymize-source"]
   },
   "exclude": ["node_modules"],
-  "include": ["dictionaries", "tsdown.config.ts"]
+  "include": ["dictionaries"]
 }

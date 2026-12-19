@@ -112,7 +112,7 @@ const PACKAGES = [
       "dist/vite.mjs",
       // Runtime wasm binding + wasm-bindgen ESM glue the entry loads
       // from its own `native/` asset directory. Missing any of these means
-      // build:wasm-assets did not run after tsdown wiped wasm/dist/native.
+      // build:wasm-assets did not run after the build cleaned wasm/dist/native.
       ...WASM_RUNTIME_ARTIFACTS.map((artifact) => artifact.packagePath),
       // Bundled default package plus the per-language compressed packages
       // (cs, de, en) that loadDefaultPipeline(language) resolves to.

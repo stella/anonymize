@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import process from "node:process";
 
-import { parseJsonObject } from "./json-values.mjs";
+import { isJsonObject, parseJsonObject } from "./json-values.mjs";
 
 const APACHE_LICENSE = "Apache-2.0";
 const LEGAL_FILES = ["LICENSE", "NOTICE"];
@@ -41,10 +41,10 @@ function assertRootLicense() {
     errors.push("LICENSE must contain the canonical Apache License 2.0 text");
   }
 
-  const workspaceManifest = readFileSync(join(root, "Cargo.toml"), "utf8");
-  assertIncludes(
-    workspaceManifest,
-    `license = "${APACHE_LICENSE}"`,
+  const workspace = readToml(join(root, "Cargo.toml"));
+  assertEqual(
+    tomlValue(workspace, "workspace", "package", "license"),
+    APACHE_LICENSE,
     "Cargo.toml workspace license",
   );
 }
@@ -77,16 +77,15 @@ function assertNpmPackages() {
 
 function assertPythonPackage() {
   const directory = join(root, "crates", "anonymize-py");
-  const manifest = readFileSync(join(directory, "pyproject.toml"), "utf8");
-  const projectSection = readTomlSection(manifest, "project");
-  assertIncludes(
-    projectSection,
-    `license = "${APACHE_LICENSE}"`,
+  const manifest = readToml(join(directory, "pyproject.toml"));
+  assertEqual(
+    tomlValue(manifest, "project", "license"),
+    APACHE_LICENSE,
     "crates/anonymize-py project license",
   );
-  assertIncludes(
-    projectSection,
-    'license-files = ["LICENSE", "NOTICE"]',
+  assertEqual(
+    tomlValue(manifest, "project", "license-files"),
+    LEGAL_FILES,
     "crates/anonymize-py project license files",
   );
   for (const [file, rootContents] of rootLegalFiles) {
@@ -97,10 +96,15 @@ function assertPythonPackage() {
 function assertRustPackages() {
   const manifests = findFiles(join(root, "crates"), "Cargo.toml");
   for (const manifest of manifests) {
-    const contents = readFileSync(manifest, "utf8");
+    const contents = readToml(manifest);
     const label = relative(root, manifest);
-    assertIncludes(contents, "license.workspace = true", `${label} license`);
-    assertIncludes(contents, "publish.workspace = true", `${label} publish`);
+    for (const field of ["license", "publish"]) {
+      assertEqual(
+        tomlValue(contents, "package", field, "workspace"),
+        true,
+        `${label} ${field}.workspace`,
+      );
+    }
   }
 }
 
@@ -124,19 +128,8 @@ function assertFileMatchesRoot(directory, file, rootContents, label) {
 }
 
 function assertEqual(actual, expected, label) {
-  if (actual !== expected) {
+  if (!Bun.deepEquals(actual, expected, true)) {
     errors.push(`${label} must be ${JSON.stringify(expected)}`);
-  }
-}
-
-/**
- * @param {string} contents
- * @param {string} expected
- * @param {string} label
- */
-function assertIncludes(contents, expected, label) {
-  if (!contents.includes(expected)) {
-    errors.push(`${label} must include ${JSON.stringify(expected)}`);
   }
 }
 
@@ -174,17 +167,19 @@ function readJson(path) {
   return parseJsonObject(readFileSync(path, "utf8"));
 }
 
+/** @param {string} path */
+function readToml(path) {
+  return Bun.TOML.parse(readFileSync(path, "utf8"));
+}
+
 /**
- * @param {string} contents
- * @param {string} section
+ * @param {unknown} value
+ * @param {...string} keys
  */
-function readTomlSection(contents, section) {
-  const lines = contents.split("\n");
-  const start = lines.indexOf(`[${section}]`);
-  if (start === -1) {
-    return "";
+function tomlValue(value, ...keys) {
+  for (const key of keys) {
+    if (!isJsonObject(value)) return undefined;
+    value = value[key];
   }
-  const rest = lines.slice(start + 1);
-  const length = rest.findIndex((line) => line.startsWith("["));
-  return rest.slice(0, length === -1 ? undefined : length).join("\n");
+  return value;
 }

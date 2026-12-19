@@ -1,5 +1,4 @@
 import { describe, expect, test } from "bun:test";
-import { strToU8, unzipSync, zipSync } from "fflate";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -12,6 +11,7 @@ import {
   extractDocxText,
   rewriteDocxText,
 } from "../index";
+import { readFixture, zipFixture } from "./archive";
 
 const CONTENT_TYPES_NAMESPACE =
   "http://schemas.openxmlformats.org/package/2006/content-types";
@@ -53,14 +53,14 @@ const runtimeParityFixture = JSON.parse(
 ) as RuntimeParityFixture; // SAFETY: This committed test fixture is owned and reviewed with the test schema.
 
 const docx = (body: string): Uint8Array =>
-  zipSync({
-    "[Content_Types].xml": strToU8(
+  zipFixture({
+    "[Content_Types].xml": Buffer.from(
       `<Types xmlns="${CONTENT_TYPES_NAMESPACE}"><Override PartName="/word/document.xml" ContentType="${DOCUMENT_CONTENT_TYPE}"/></Types>`,
     ),
-    "_rels/.rels": strToU8(
+    "_rels/.rels": Buffer.from(
       `<Relationships xmlns="${PACKAGE_RELATIONSHIP_NAMESPACE}"><Relationship Id="rId1" Type="${RELATIONSHIP_NAMESPACE}/officeDocument" Target="word/document.xml"/></Relationships>`,
     ),
-    "word/document.xml": strToU8(
+    "word/document.xml": Buffer.from(
       `<w:document xmlns:w="${WORD_NAMESPACE}"><w:body>${body}</w:body></w:document>`,
     ),
     "word/media/image.bin": new Uint8Array([0, 1, 2, 3, 255]),
@@ -69,7 +69,7 @@ const docx = (body: string): Uint8Array =>
 test("preserves extraction errors before rewriting", () => {
   let caught: unknown;
   try {
-    rewriteDocxText(strToU8("not a DOCX archive"), []);
+    rewriteDocxText(Buffer.from("not a DOCX archive"), []);
   } catch (error) {
     caught = error;
   }
@@ -175,7 +175,7 @@ describe("rewriteDocxText", () => {
     expect(extractDocxText(result.document).blocks.at(0)?.text).toBe(
       "Contact [PERSON_1]",
     );
-    const entries = unzipSync(result.document);
+    const entries = readFixture(result.document);
     expect(entries["word/media/image.bin"]).toEqual(
       new Uint8Array([0, 1, 2, 3, 255]),
     );
@@ -194,7 +194,7 @@ describe("rewriteDocxText", () => {
     expect(extractDocxText(result.document).blocks.at(0)?.text).toBe(
       replacement,
     );
-    const entries = unzipSync(result.document);
+    const entries = readFixture(result.document);
     const xml = new TextDecoder().decode(entries["word/document.xml"]);
     expect(xml).toContain(
       '<w:t xml:space="preserve"> &lt;redacted&gt;&amp; </w:t >',
@@ -406,10 +406,10 @@ describe("rewriteDocxText", () => {
 
   test("refuses to silently invalidate a package digital signature", () => {
     const archive = docx("<w:p><w:r><w:t>Alice</w:t></w:r></w:p>");
-    const entries = unzipSync(archive);
-    const signedArchive = zipSync({
+    const entries = readFixture(archive);
+    const signedArchive = zipFixture({
       ...entries,
-      "_XmlSignatures/sig1.xml": strToU8("<Signature/>"),
+      "_XmlSignatures/sig1.xml": Buffer.from("<Signature/>"),
     });
     expect(() =>
       rewriteDocxText(signedArchive, [

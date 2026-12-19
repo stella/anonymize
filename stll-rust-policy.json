@@ -1,0 +1,44 @@
+{
+  "kind": "workspace",
+  "exceptions": [
+    {
+      "file": "Cargo.toml",
+      "path": ["profile", "release", "panic"],
+      "value": "unwind",
+      "reason": "Keep panic unwinding available to native bindings in release builds."
+    },
+    {
+      "file": ".cargo/config.toml",
+      "path": ["alias", "ci-test"],
+      "value": "nextest run --workspace --all-features --locked --cargo-profile ci",
+      "reason": "Run isolated nextest cases with the CI profile. The separate ci-test-doc alias covers doctests."
+    },
+    {
+      "file": "clippy.toml",
+      "path": ["disallowed-methods"],
+      "mode": "append",
+      "value": [
+        {
+          "path": "std::time::SystemTime::now",
+          "reason": "wall-clock time is nondeterministic; inject timestamps from the caller"
+        },
+        {
+          "path": "rand::random",
+          "reason": "nondeterministic RNG has no place in a reproducible transform; seed explicitly if randomness is required",
+          "allow-invalid": true
+        },
+        {
+          "path": "rand::thread_rng",
+          "reason": "nondeterministic RNG has no place in a reproducible transform; seed explicitly if randomness is required",
+          "allow-invalid": true
+        },
+        {
+          "path": "rand::rng",
+          "reason": "nondeterministic RNG has no place in a reproducible transform; seed explicitly if randomness is required",
+          "allow-invalid": true
+        }
+      ],
+      "reason": "Keep transforms reproducible by requiring explicit time and randomness inputs."
+    }
+  ]
+}

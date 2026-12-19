@@ -1,6 +1,3 @@
 # Attribution
 
-This package includes the following runtime dependencies:
-
-- [fflate](https://github.com/101arrowz/fflate), MIT License: ZIP archive parsing
-  and decompression.
+DOCX archive processing uses [@stll/anonymize](https://github.com/stella/anonymize/tree/main/packages/anonymize), licensed under Apache-2.0.

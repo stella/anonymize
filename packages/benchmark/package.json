@@ -32,7 +32,6 @@
     "@openredaction/core": "1.1.5",
     "@stll/anonymize": "workspace:^",
     "@stll/anonymize-data": "^0.0.10",
-    "fflate": "0.8.4",
     "hyparquet": "1.34.3"
   },
   "devDependencies": {

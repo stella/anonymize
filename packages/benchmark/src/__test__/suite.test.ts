@@ -1,5 +1,4 @@
 import { describe, expect, test } from "bun:test";
-import { strToU8, zipSync } from "fflate";
 
 import type { NativePrediction } from "../adapters/types";
 import { parseGermanLerRows } from "../suite/german-ler";
@@ -68,6 +67,16 @@ describe("benchmark suite registry", () => {
 });
 
 describe("MultiGraSCCo normalization", () => {
+  test("requires both entries in an annotation pair", async () => {
+    const bytes = await new Bun.Archive(
+      { "MultiGraSCCo/Arabic_PHI.json": "[]" },
+      { format: "zip" },
+    ).bytes();
+    return expect(parseMultiGraSCCoArchive(bytes, 1)).rejects.toThrow(
+      "annotation pair",
+    );
+  });
+
   const languageNames = [
     "Arabic",
     "English",
@@ -81,8 +90,8 @@ describe("MultiGraSCCo normalization", () => {
     "Ukrainian",
   ];
 
-  const archive = (staleLanguage?: string): Uint8Array => {
-    const entries: Record<string, Uint8Array> = {};
+  const archive = (staleLanguage?: string) => {
+    const entries: Record<string, string> = {};
     for (const language of languageNames) {
       const text = "😀 Alice visited Rome";
       const directStart = language === staleLanguage ? 3 : 2;
@@ -104,25 +113,21 @@ describe("MultiGraSCCo normalization", () => {
           ],
         },
       ];
-      entries[`MultiGraSCCo/${language}_PHI.json`] = strToU8(
-        JSON.stringify(direct),
-      );
-      entries[`MultiGraSCCo/${language}_IPI.json`] = strToU8(
-        JSON.stringify(indirect),
-      );
+      entries[`MultiGraSCCo/${language}_PHI.json`] = JSON.stringify(direct);
+      entries[`MultiGraSCCo/${language}_IPI.json`] = JSON.stringify(indirect);
     }
-    return zipSync(entries);
+    return new Bun.Archive(entries, { format: "zip" }).bytes();
   };
 
-  test("converts Unicode code-point annotations to UTF-16 spans", () => {
-    const corpus = parseMultiGraSCCoArchive(archive(), 1);
+  test("converts Unicode code-point annotations to UTF-16 spans", async () => {
+    const corpus = await parseMultiGraSCCoArchive(await archive(), 1);
     expect(corpus.sourceDocuments).toBe(10);
     expect(corpus.excludedDocuments).toBe(0);
     expect(corpus.documents.at(0)?.directSpans).toEqual([{ start: 3, end: 8 }]);
   });
 
-  test("excludes a whole document instead of guessing a stale span", () => {
-    const corpus = parseMultiGraSCCoArchive(archive("English"), 1);
+  test("excludes a whole document instead of guessing a stale span", async () => {
+    const corpus = await parseMultiGraSCCoArchive(await archive("English"), 1);
     expect(corpus.documents).toHaveLength(9);
     expect(corpus.excludedDocuments).toBe(1);
   });
@@ -154,14 +159,26 @@ describe("German LER normalization", () => {
 });
 
 describe("MEDDOCAN normalization", () => {
-  test("loads paired BRAT text and annotations", () => {
-    const archive = zipSync({
-      "meddocan/test/brat/example.txt": strToU8("María"),
-      "meddocan/test/brat/example.ann": strToU8(
-        "T1\tNOMBRE_SUJETO_ASISTENCIA 0 5\tMaría\n",
-      ),
-    });
-    expect(parseMeddocanArchive(archive, 1)).toEqual([
+  test("requires both entries in an annotation pair", async () => {
+    const bytes = await new Bun.Archive(
+      { "meddocan/test/brat/example.txt": "[]" },
+      { format: "zip" },
+    ).bytes();
+    return expect(parseMeddocanArchive(bytes, 1)).rejects.toThrow(
+      "is missing its BRAT pair",
+    );
+  });
+
+  test("loads paired BRAT text and annotations", async () => {
+    const archive = await new Bun.Archive(
+      {
+        "meddocan/test/brat/example.txt": "María",
+        "meddocan/test/brat/example.ann":
+          "T1\tNOMBRE_SUJETO_ASISTENCIA 0 5\tMaría\n",
+      },
+      { format: "zip" },
+    ).bytes();
+    expect(await parseMeddocanArchive(archive, 1)).toEqual([
       {
         id: "example",
         text: "María",
