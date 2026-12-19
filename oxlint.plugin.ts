@@ -21,7 +21,7 @@ type RuleContext = {
   };
 };
 
-type AstNode = {
+export type AstNode = {
   type: string;
   callee?: AstNode;
   computed?: boolean;

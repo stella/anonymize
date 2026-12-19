@@ -155,12 +155,6 @@ const buildDetector = (): Detector => {
     // Emulate by masking matched ranges in a working copy between detectors;
     // masking preserves length, so recorded offsets stay in original space.
     let working = text;
-    const maskRange = (start: number, end: number): void => {
-      working =
-        working.slice(0, start) +
-        "\u0000".repeat(end - start) +
-        working.slice(end);
-    };
     for (const { label, regex } of compiled) {
       for (const match of working.matchAll(regex)) {
         const value = match[0];
@@ -173,7 +167,10 @@ const buildDetector = (): Detector => {
           label,
           text: text.slice(match.index, match.index + value.length),
         });
-        maskRange(match.index, match.index + value.length);
+        working =
+          working.slice(0, match.index) +
+          "\u0000".repeat(value.length) +
+          working.slice(match.index + value.length);
       }
     }
     for (const span of detectNames(working)) {

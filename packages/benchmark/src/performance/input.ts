@@ -65,7 +65,7 @@ const truncateUtf8 = (bytes: Uint8Array, targetBytes: number): string => {
   while (end > 0) {
     try {
       const prefix = decoder.decode(bytes.subarray(0, end));
-      return prefix + " ".repeat(targetBytes - end);
+      return prefix.padEnd(prefix.length + (targetBytes - end));
     } catch {
       end -= 1;
     }
