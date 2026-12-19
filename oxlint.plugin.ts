@@ -1,5 +1,5 @@
 /**
- * Repo-local oxlint rules, loaded through `jsPlugins` in
+ * Repo-local Bun lint rules, loaded through `jsPlugins` in
  * oxlint.config.ts (ESLint-compatible plugin shape).
  */
 

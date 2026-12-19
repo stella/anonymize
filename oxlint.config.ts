@@ -1,4 +1,4 @@
-import { library } from "@stll/oxlint-config";
+import { bunRules, bunTestRules, library } from "@stll/oxlint-config";
 import {
   portableSafetyPluginSpecifiers,
   portableSafetyRules,
@@ -9,10 +9,15 @@ export default library({
   ignorePatterns: ["packages/benchmark/vendor/"],
   jsPlugins: [...portableSafetyPluginSpecifiers, "./oxlint.plugin.ts"],
   rules: {
+    ...bunRules,
     ...portableSafetyRules,
     "stll/no-dynamic-import-specifier": "error",
   },
   overrides: [
+    {
+      files: ["**/*.{test,spec}.{ts,tsx,js,jsx,mts,cts,mjs,cjs}"],
+      rules: bunTestRules,
+    },
     {
       // These additional transport checks apply to shipped TypeScript;
       // malformed runtime fixtures retain the complete portable safety pack.
