@@ -1,5 +1,17 @@
 # @stll/anonymize-docx
 
+## 4.1.1
+
+### Patch Changes
+
+- [#703](https://github.com/stella/anonymize/pull/703) [`8b2409e`](https://github.com/stella/anonymize/commit/8b2409e05cb2a33c0646f1c133aa2975a1a3030b) Thanks [@jan-kubica](https://github.com/jan-kubica)! - Plan DOCX replacements in document order and allocate output text only for affected runs.
+
+- [#694](https://github.com/stella/anonymize/pull/694) [`4a226b6`](https://github.com/stella/anonymize/commit/4a226b683fac89dd9ea809ef11b62a5473160da3) Thanks [@jan-kubica](https://github.com/jan-kubica)! - Use the native DOCX engine as the sole runtime archive implementation and remove the separate ZIP dependency.
+
+- [#699](https://github.com/stella/anonymize/pull/699) [`d67c3d8`](https://github.com/stella/anonymize/commit/d67c3d8de7907395ed32a0dae346a02897e806a5) Thanks [@jan-kubica](https://github.com/jan-kubica)! - Update the DOCX kernel to 0.55.5.
+- Updated dependencies [[`38c1285`](https://github.com/stella/anonymize/commit/38c12858118a6a4fdddeb3ec5c6b1ef5b57b5335), [`84a4916`](https://github.com/stella/anonymize/commit/84a49169faf8b2b8f238575bb84af1f228518d3a), [`8b2409e`](https://github.com/stella/anonymize/commit/8b2409e05cb2a33c0646f1c133aa2975a1a3030b), [`3465811`](https://github.com/stella/anonymize/commit/34658112e16e685da71e6c3454001dc85ecf3891), [`fdc6d41`](https://github.com/stella/anonymize/commit/fdc6d4180bda39852c06bfb1e2aaf237d7f8141b), [`d67c3d8`](https://github.com/stella/anonymize/commit/d67c3d8de7907395ed32a0dae346a02897e806a5)]:
+  - @stll/anonymize@4.1.1
+
 ## 4.1.0
 
 ### Minor Changes
