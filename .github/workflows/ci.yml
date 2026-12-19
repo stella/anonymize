@@ -337,6 +337,8 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup-built-workspace
+      - name: Audit native lint coverage
+        run: bun lint --no-script --doctor -c oxlint.config.ts
       - name: Lint
         run: bun run lint
       - name: Verify data mirror

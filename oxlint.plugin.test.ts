@@ -1,21 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import plugin from "./oxlint.plugin";
-
-type TestNode = {
-  type: string;
-  callee?: TestNode;
-  computed?: boolean;
-  expression?: TestNode;
-  id?: TestNode;
-  init?: TestNode;
-  name?: string;
-  object?: TestNode;
-  parent?: TestNode;
-  property?: TestNode;
-  typeAnnotation?: TestNode;
-  value?: unknown;
-};
+import plugin, { type AstNode as TestNode } from "./oxlint.plugin";
 
 const identifier = (name: string): TestNode => ({ type: "Identifier", name });
 const member = (

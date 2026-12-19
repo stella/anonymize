@@ -184,9 +184,7 @@ function stripComments(text) {
     .split("\n")
     .map((line) => {
       const at = line.indexOf("//");
-      return at === -1
-        ? line
-        : line.slice(0, at) + " ".repeat(line.length - at);
+      return at === -1 ? line : line.slice(0, at).padEnd(line.length);
     })
     .join("\n");
 }

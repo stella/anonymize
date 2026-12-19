@@ -377,6 +377,9 @@ if (watchMode) {
           console.error(error);
         });
       }, 300);
+    }).on("error", (error) => {
+      console.error(`Cannot watch ${inputPath}`, error);
+      process.exit(1);
     });
   };
 

@@ -9,17 +9,13 @@
 import { readdir } from "node:fs/promises";
 import { join } from "node:path";
 
+import { parseJsonObject } from "../.github/tools/json-values.mjs";
 import { syncWorkspaceVersions } from "./lib/bun-lock-workspace-versions";
 
 const ROOT = join(import.meta.dirname, "..");
 
-const readJson = async (path: string): Promise<Record<string, unknown>> => {
-  const value: unknown = JSON.parse(await Bun.file(path).text());
-  if (typeof value !== "object" || value === null || Array.isArray(value)) {
-    throw new Error(`${path} must contain a JSON object`);
-  }
-  return value;
-};
+const readJson = async (path: string) =>
+  parseJsonObject(await Bun.file(path).text());
 
 const resolveWorkspaceDirs = async (globs: string[]): Promise<string[]> => {
   const dirs: string[] = [];
@@ -57,13 +53,16 @@ if (
 }
 const write = args[0] === "--write";
 
-const rootPackage = await readJson(join(ROOT, "package.json"));
-if (!Array.isArray(rootPackage.workspaces)) {
-  throw new Error("root package.json must declare a `workspaces` array");
+const { workspaces } = await readJson(join(ROOT, "package.json"));
+if (
+  !Array.isArray(workspaces) ||
+  !workspaces.every((path: unknown) => typeof path === "string")
+) {
+  throw new Error(
+    "root package.json must declare a `workspaces` array of strings",
+  );
 }
-const workspaceDirs = await resolveWorkspaceDirs(
-  rootPackage.workspaces as string[],
-);
+const workspaceDirs = await resolveWorkspaceDirs(workspaces);
 const expectedVersions = new Map<string, string>();
 const packageNames = new Map<string, string>();
 

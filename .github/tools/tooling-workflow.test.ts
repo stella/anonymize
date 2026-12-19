@@ -15,6 +15,7 @@ test("static checks probe the typecheck and run the shared tooling contract", ()
   expect(lint).toContain("-- bun run --cwd packages/data typecheck");
   expect(lint).not.toContain("typecheck-proof.ts");
   expect(lint).toContain("bun run test:tooling");
+  expect(lint).toContain("bun lint --no-script --doctor -c oxlint.config.ts");
   expect(lint).toContain("bun run lint");
   expect(lint).toContain("bun fmt --check");
 });
