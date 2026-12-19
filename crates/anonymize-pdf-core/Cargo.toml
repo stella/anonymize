@@ -28,7 +28,7 @@ sha2 = "0.11"
 thiserror = "2"
 
 [dependencies.lopdf]
-version = "0.47"
+version = "0.48"
 default-features = false
 
 [dependencies.serde]
