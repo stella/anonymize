@@ -1,5 +1,11 @@
 # Changelog
 
+## 4.1.2
+
+### Patch Changes
+
+- [#709](https://github.com/stella/anonymize/pull/709) [`28b19c1`](https://github.com/stella/anonymize/commit/28b19c17c91ae6bfeb5969d0321a4b9a2264e071) Thanks [@jan-kubica](https://github.com/jan-kubica)! - Restore independent numbered placeholders in one scan in the Rust and Python APIs while preserving replacement order for custom keys and cascading values.
+
 ## 4.1.1
 
 ### Patch Changes
