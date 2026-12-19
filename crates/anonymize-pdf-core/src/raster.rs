@@ -1323,7 +1323,7 @@ mod tests {
       inspection
         .pages
         .first()
-        .map(|page| (page.width_points, page.height_points))
+        .map(|parsed| (parsed.width_points, parsed.height_points))
     });
     assert_eq!(dimensions, Some((width, height)));
   }
