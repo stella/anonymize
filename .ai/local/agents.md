@@ -159,12 +159,6 @@ alias), and the Rust toolchain pinned in `rust-toolchain.toml` with the
 `bun install`; standard commands are in [Repository Specifics](#repository-specifics) above and in
 `package.json` scripts. Non-obvious caveats:
 
-- **Node version matters for the build.** `bun run build` invokes `tsdown`,
-  whose config loader needs a Node with native TypeScript support
-  (`process.features.typescript`), i.e. Node >= 22.18. The default nvm Node 22
-  satisfies this; on an older Node 22.x the data/CLI build fails with
-  `Failed to import module "unrun"`. If a fresh shell resolves an older node,
-  run `nvm use default`.
 - **WASM binding smoke tests cover Node, Bun, and browsers.** The generated
   wasm-bindgen module uses ordinary single-thread memory. Run
   `smoke:wasm-runtimes` after loader changes; run
@@ -190,4 +184,4 @@ alias), and the Rust toolchain pinned in `rust-toolchain.toml` with the
 
 ### TypeScript Tooling
 
-Use Bun for every TypeScript typecheck, including test and WASM configurations. Editors keep the TypeScript language service because Bun has no language server. tsdown emits declarations with its oxc generator, which reads no type information, so every exported value and function needs an explicit type (a `satisfies` clause on an export becomes a typed alias check). No manifest declares `typescript`, the root included.
+Use Bun for every TypeScript typecheck, including test and WASM configurations. Editors keep the TypeScript language service because Bun has no language server. Bun emits ESM bundles and declarations together through `scripts/build-library.ts`. No manifest declares `typescript`, the root included.

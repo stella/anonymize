@@ -15,7 +15,7 @@
     "typecheck:built": "turbo run typecheck --only",
     "lint": "turbo run lint && bun run lint:oxlint && bun run check:brand-case && bun run check:vocab && bun run test:vocab",
     "lint:oxlint": "bun test oxlint.plugin.test.ts && bun run lint:prepare && bun --bun oxlint -c oxlint.config.ts --deny-warnings --type-aware .",
-    "lint:prepare": "bun x tsdown --config packages/anonymize/tsdown.config.ts --no-clean && bun x tsdown --config packages/document-docx/tsdown.config.ts --no-clean",
+    "lint:prepare": "bun scripts/prepare-lint.ts",
     "lint:fix": "bun run lint:prepare && bun --bun oxlint -c oxlint.config.ts --type-aware --fix .",
     "test": "turbo run test",
     "test:built": "turbo run test --only",
@@ -77,8 +77,7 @@
     "turbo": "^2.11.14",
     "@stll/oxlint-plugin": "0.8.0",
     "@types/node": "26.6.11",
-    "bun-types": "1.5.0",
-    "tsdown": "0.23.8"
+    "bun-types": "1.5.0"
   },
   "trustedDependencies": []
 }

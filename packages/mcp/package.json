@@ -33,7 +33,7 @@
     "node": ">=22"
   },
   "scripts": {
-    "build": "tsdown",
+    "build": "bun ../../scripts/build-library.ts library src/index.ts src/server-entry.ts src/server.ts",
     "typecheck": "bun check -i --no-pretty --all --project=tsconfig.json && bun check -i --no-pretty --all --project=tsconfig.test.json",
     "test": "bun test src/__test__/local.test.ts src/__test__/server.test.ts src/__test__/instructions.test.ts && bun run test:node-runtime",
     "pretest:node-runtime": "test -f dist/server-entry.mjs || bun run build",
@@ -51,7 +51,6 @@
     "@types/node": "^26.6.11",
     "bun-types": "1.5.0",
     "fflate": "^0.8.4",
-    "tsdown": "0.23.8",
     "tsx": "^4.23.15",
     "@stll/typescript-config": "0.10.0"
   }

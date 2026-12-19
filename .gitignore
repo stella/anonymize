@@ -16,6 +16,8 @@ pipeline-language-scopes.json
 
 # Local scripts (corpus download, benchmarks)
 scripts/*
+!scripts/build-library.ts
+!scripts/prepare-lint.ts
 !scripts/check-ai-skill-sources.sh
 !scripts/bun-lock-workspace-versions.test.ts
 !scripts/check-lockfile-workspace-versions.ts

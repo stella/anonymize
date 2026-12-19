@@ -4,6 +4,6 @@
   "compilerOptions": {
     "customConditions": ["@stll/anonymize-source"]
   },
-  "include": ["src/**/*.ts", "src/**/*.d.ts", "tsdown.config.ts"],
+  "include": ["src/**/*.ts", "src/**/*.d.ts"],
   "exclude": ["node_modules", "src/**/__test__/**"]
 }
