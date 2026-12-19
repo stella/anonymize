@@ -45,6 +45,57 @@ describe("redactText / deanonymise round-trip", () => {
     expect(restored).toBe(text);
   });
 
+  test("originals are literal even when they contain replacement syntax", () => {
+    for (const literal of ["$$", "$&", "$`", "$'", "$1", "$<label>"]) {
+      const value = `東京 ${literal} 😀`;
+      const text = `Before ${value} after`;
+      const result = redactText(text, [at(text, "person", value)]);
+      expect(result.redactionMap.size).toBe(1);
+      expect(deanonymise(result.redactedText, result.redactionMap)).toBe(text);
+    }
+  });
+
+  test("numbered keys restore dense adjacent tokens and keep unknown tokens", () => {
+    const keys = new Map<string, string>();
+    for (let index = 1; index <= 1024; index += 1)
+      keys.set(`[名_会社_${index}]`, `$&-${index}😀`);
+    const input = Array.from(keys.keys()).join("");
+    const expected = Array.from(keys.values()).join("");
+    const repeated = `[1] ${input}[UNKNOWN_1]${input}`;
+    expect(deanonymise(repeated, keys)).toBe(
+      `[1] ${expected}[UNKNOWN_1]${expected}`,
+    );
+  });
+
+  test("custom, nested and cascading keys keep ordered literal semantics", () => {
+    const keys = new Map([
+      ["[B_1]", "1"],
+      ["[A_1]", "$&"],
+    ]);
+    expect(deanonymise("[A_[B_1]]", keys)).toBe("$&");
+    expect(deanonymise("[A_[B_1]]", new Map([...keys].reverse()))).toBe(
+      "[A_1]",
+    );
+    expect(
+      deanonymise(
+        "[B_1]",
+        new Map([
+          ["[B_1]", "[A_1]"],
+          ["[A_1]", "$$"],
+        ]),
+      ),
+    ).toBe("$$");
+    expect(
+      deanonymise(
+        "AAB",
+        new Map([
+          ["AA", "$&"],
+          ["B", "$$"],
+        ]),
+      ),
+    ).toBe("$&$$");
+  });
+
   test("repeated occurrences of the same value share one placeholder", () => {
     const value = "Alice Smith";
     const text = `${value} called. Later, ${value} left.`;

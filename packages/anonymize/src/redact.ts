@@ -439,6 +439,18 @@ export const exportRedactionKey = (
   return JSON.stringify({ entries }, null, 2);
 };
 
+const restoreInOrder = (
+  redactedText: string,
+  redactionMap: ReadonlyMap<string, string>,
+): string => {
+  let result = redactedText;
+  for (const [placeholder, original] of redactionMap) {
+    // A replacement string would interpret dollar sequences in the original.
+    result = result.replaceAll(placeholder, () => original);
+  }
+  return result;
+};
+
 /**
  * De-anonymise text using a redaction key.
  * Replaces placeholders back with original values.
@@ -448,11 +460,31 @@ export const deanonymise = (
   redactedText: string,
   redactionMap: Map<string, string>,
 ): string => {
-  let result = redactedText;
+  if (redactionMap.size < 2) return restoreInOrder(redactedText, redactionMap);
 
-  for (const [placeholder, original] of redactionMap) {
-    result = result.replaceAll(placeholder, original);
+  // Numbered tokens cannot overlap. Custom keys and originals that can
+  // introduce another token must retain the map's replacement order.
+  for (const [key, original] of redactionMap) {
+    if (
+      original.includes("[") ||
+      key.match(PLACEHOLDER_TOKEN_RE)?.at(0) !== key
+    )
+      return restoreInOrder(redactedText, redactionMap);
   }
 
-  return result;
+  const parts: string[] = [];
+  let cursor = 0;
+  for (const { 0: token, index } of redactedText.matchAll(
+    PLACEHOLDER_TOKEN_RE,
+  )) {
+    const unchanged = redactedText.slice(cursor, index);
+    // Replacing an inner token can complete a later key, e.g. [A_[B_1]].
+    if (unchanged.lastIndexOf("[") > unchanged.lastIndexOf("]"))
+      return restoreInOrder(redactedText, redactionMap);
+    parts.push(unchanged, redactionMap.get(token) ?? token);
+    cursor = index + token.length;
+  }
+  if (cursor === 0) return redactedText;
+  parts.push(redactedText.slice(cursor));
+  return parts.join("");
 };
