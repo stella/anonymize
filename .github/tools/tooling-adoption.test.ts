@@ -218,6 +218,58 @@ test("declares runtime-only generated cloud setup with Rust checks", () => {
   expect(property(settings["hooks"], "SessionStart")).toHaveLength(1);
 });
 
+test("fuzz and runtime lock the same external Rust engines", () => {
+  // Detached fuzzing has its own lockfile. Local package versions can differ
+  // on a release PR, but the engine sources under test must be identical.
+  const isEngine = (name: string) =>
+    name.startsWith("stella-") && name.endsWith("-core");
+  const engines = (file: string) => {
+    const packages = property(Bun.TOML.parse(read(file)), "package");
+    if (!Array.isArray(packages))
+      throw new TypeError(`Missing packages in ${file}`);
+    const locked = new Map<
+      string,
+      { version: string; source: string; checksum: unknown }
+    >();
+    for (const entry of packages) {
+      const { name, version, source, checksum } = object(entry);
+      if (typeof name !== "string" || !isEngine(name) || source === undefined)
+        continue;
+      if (typeof version !== "string" || typeof source !== "string")
+        throw new TypeError(`Invalid engine resolution for ${name} in ${file}`);
+      expect(
+        locked.has(name),
+        `Multiple resolutions of ${name} in ${file}`,
+      ).toBe(false);
+      locked.set(name, { version, source, checksum });
+    }
+    return locked;
+  };
+
+  const runtime = engines("Cargo.lock");
+  const fuzz = engines("fuzz/Cargo.lock");
+  expect(runtime.size).toBeGreaterThan(0);
+  expect(fuzz).toEqual(runtime);
+  const manifest = object(
+    Bun.TOML.parse(read("crates/anonymize-core/Cargo.toml")),
+  );
+  for (const [name, dependency] of Object.entries(
+    object(manifest["dependencies"]),
+  )) {
+    if (!isEngine(name)) continue;
+    const { git, tag, version } = object(dependency);
+    if (typeof git !== "string" || typeof version !== "string")
+      throw new TypeError(`Missing Git source or version for ${name}`);
+    expect(tag, name).toBe(`v${version}`);
+    const resolved = runtime.get(name);
+    expect(resolved?.version, name).toBe(version);
+    expect(resolved?.source.split("#").at(0), name).toBe(
+      `git+${git}?tag=v${version}`,
+    );
+    expect(resolved?.source, name).toMatch(/#[a-f0-9]{40}$/u);
+  }
+});
+
 test("workspaces importing Node modules declare their own Node types", () => {
   const owners = new Set<string>();
   for (const file of new Bun.Glob(
