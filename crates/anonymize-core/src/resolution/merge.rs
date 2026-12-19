@@ -836,6 +836,26 @@ mod tests {
   use crate::resolution::common::byte_len;
 
   #[test]
+  fn trigger_wins_equal_organization_spans_in_both_orders() -> Result<()> {
+    let text = "Example Agency";
+    let document = ResolutionDocument::new(text);
+    let end = u32::try_from(text.len()).expect("fixture length fits");
+    let detection = |score, source| {
+      PipelineEntity::detected(0, end, "organization", text, score, source)
+    };
+    let trigger = detection(0.8, DetectionSource::Trigger);
+    let dictionary = detection(1.0, DetectionSource::DenyList);
+    for pair in [
+      [trigger.clone(), dictionary.clone()],
+      [dictionary, trigger.clone()],
+    ] {
+      let merged = merge_and_dedup_with_document(&pair, &document)?;
+      assert_eq!(merged.as_slice(), std::slice::from_ref(&trigger));
+    }
+    Ok(())
+  }
+
+  #[test]
   fn document_merge_filters_punctuation_only_detector_text() -> Result<()> {
     let source_text = "..........\tExample suffix";
     let entity = PipelineEntity::detected(
