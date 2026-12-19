@@ -29,7 +29,7 @@ jobs:
           persist-credentials: false
 
       - name: Enforce release intent
-        uses: stella/.github/.github/actions/changeset-policy@236608d4710fe41905de84202f21f50ca496a3e3
+        uses: stella/.github/.github/actions/changeset-policy@42219c64320be8892db2d5d9a2426eb720ed855c
         with:
           release-paths: |
             Cargo.lock
