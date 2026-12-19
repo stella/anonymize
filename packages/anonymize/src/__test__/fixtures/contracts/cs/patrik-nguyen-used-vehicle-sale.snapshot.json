@@ -155,7 +155,7 @@
       "end": 7101,
       "label": "organization",
       "text": "Ministerstvo spravedlnosti ČR, Ministerstvo financí ČR",
-      "source": "deny-list"
+      "source": "trigger"
     },
     {
       "start": 7828,
