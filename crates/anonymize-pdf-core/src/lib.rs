@@ -920,6 +920,12 @@ fn effective_page(
   }
   let width = (visible_box[2] - visible_box[0]) * user_unit;
   let height = (visible_box[3] - visible_box[1]) * user_unit;
+  if !width.is_finite() || !height.is_finite() || width <= 0.0 || height <= 0.0
+  {
+    return Err(invalid_document(
+      "PDF effective page dimensions must be finite and positive",
+    ));
+  }
   let (width_points, height_points) =
     if geometry.rotate == 90 || geometry.rotate == 270 {
       (height, width)
@@ -3354,6 +3360,28 @@ mod tests {
       geometry_error.code(),
       PdfInspectionErrorCode::InvalidObservation
     );
+  }
+
+  #[test]
+  fn rejects_unrepresentable_effective_page_dimensions() {
+    let document = Document::new();
+    for (media_box, unit) in [
+      ([-f64::MAX, 0.0, f64::MAX, 1.0], 1.0),
+      ([0.0, 0.0, 1.0, f64::MAX], 2.0),
+      ([0.0, 0.0, f64::MIN_POSITIVE, 1.0], f64::MIN_POSITIVE),
+    ] {
+      let geometry = InheritedPageGeometry {
+        media_box: Some(media_box),
+        crop_box: None,
+        rotate: 0,
+      };
+      let page = dictionary! { "UserUnit" => Object::Real(unit) };
+      let result = effective_page((1, 0), &page, &document, &geometry);
+      assert_eq!(
+        result.err().map(|error| error.code()),
+        Some(PdfInspectionErrorCode::InvalidDocument)
+      );
+    }
   }
 
   #[test]
