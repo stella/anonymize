@@ -1,18 +1,7 @@
 {
   "kind": "workspace",
+  "testRunner": "nextest",
   "exceptions": [
-    {
-      "file": "Cargo.toml",
-      "path": ["profile", "release", "panic"],
-      "value": "unwind",
-      "reason": "Keep panic unwinding available to native bindings in release builds."
-    },
-    {
-      "file": ".cargo/config.toml",
-      "path": ["alias", "ci-test"],
-      "value": "nextest run --workspace --all-features --locked --cargo-profile ci",
-      "reason": "Run isolated nextest cases with the CI profile. The separate ci-test-doc alias covers doctests."
-    },
     {
       "file": "clippy.toml",
       "path": ["disallowed-methods"],
