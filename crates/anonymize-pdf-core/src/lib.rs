@@ -882,7 +882,7 @@ fn pdf_number(value: &Object) -> Result<f64, PdfInspectionError> {
     Object::Integer(value) => value.to_string().parse::<f64>().map_err(|_| {
       invalid_document("PDF page box integer coordinate is out of range")
     }),
-    Object::Real(value) => Ok(f64::from(*value)),
+    Object::Real(value) => Ok(*value),
     _ => Err(invalid_document("PDF page box coordinates must be numbers")),
   }
 }

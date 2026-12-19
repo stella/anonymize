@@ -187,15 +187,6 @@ fn checked_pixel_length(page: &PdfRasterPage) -> Result<usize, PdfRasterError> {
     })
 }
 
-fn point_object(value: f64) -> Result<Object, PdfRasterError> {
-  value.to_f32().map(Object::Real).ok_or_else(|| {
-    error(
-      PdfRasterErrorCode::InvalidContract,
-      "PDF page point dimension cannot be represented",
-    )
-  })
-}
-
 #[derive(Clone, Copy, Eq, Ord, PartialEq, PartialOrd)]
 struct PixelRect {
   left: usize,
@@ -616,10 +607,10 @@ fn content_bytes(width: f64, height: f64) -> Result<Vec<u8>, PdfRasterError> {
       Operation::new(
         "cm",
         vec![
-          point_object(width)?,
+          Object::Real(width),
           Object::Integer(0),
           Object::Integer(0),
-          point_object(height)?,
+          Object::Real(height),
           Object::Integer(0),
           Object::Integer(0),
         ],
@@ -644,7 +635,7 @@ fn verification_failure(message: impl Into<String>) -> PdfRasterError {
 fn exact_pdf_number(object: &Object) -> Option<f64> {
   match object {
     Object::Integer(value) => value.to_f64(),
-    Object::Real(value) => Some(f64::from(*value)),
+    Object::Real(value) => Some(*value),
     _ => None,
   }
 }
@@ -668,14 +659,8 @@ fn verify_page_graph(
       .map_err(|_| {
         verification_failure("PDF raster output MediaBox is invalid")
       })?;
-  let expected_width =
-    f64::from(expected.observation.width_points.to_f32().ok_or_else(|| {
-      verification_failure("PDF raster expected page width is invalid")
-    })?);
-  let expected_height =
-    f64::from(expected.observation.height_points.to_f32().ok_or_else(
-      || verification_failure("PDF raster expected page height is invalid"),
-    )?);
+  let expected_width = expected.observation.width_points;
+  let expected_height = expected.observation.height_points;
   let exact_geometry = media_box.len() == 4
     && media_box.first().and_then(exact_pdf_number) == Some(0.0)
     && media_box.get(1).and_then(exact_pdf_number) == Some(0.0)
@@ -1071,7 +1056,7 @@ fn add_raster_page(
   ));
   let output_page_id = document.add_object(dictionary! {
     "Type" => "Page", "Parent" => page_tree_id,
-    "MediaBox" => vec![Object::Integer(0), Object::Integer(0), point_object(page.observation.width_points)?, point_object(page.observation.height_points)?],
+    "MediaBox" => vec![Object::Integer(0), Object::Integer(0), Object::Real(page.observation.width_points), Object::Real(page.observation.height_points)],
     "Resources" => dictionary! { "XObject" => dictionary! { "Im0" => image_id } },
     "Contents" => content_id,
   });
@@ -1315,6 +1300,32 @@ mod tests {
     assert_eq!(inspection.risks.metadata_stream_count, 0);
     assert_eq!(inspection.risks.embedded_file_count, 0);
     assert_eq!(inspection.risks.annotation_count, 0);
+  }
+
+  #[test]
+  fn preserves_sub_f32_page_dimensions() {
+    let pixels = vec![255; 17 * 22 * 3];
+    let mut contract = request(&pixels);
+    let Some(page) = contract.pages.first_mut() else {
+      return;
+    };
+    let width = 612.000_01;
+    let height = 792.000_01;
+    page.observation.width_points = width;
+    page.observation.height_points = height;
+    let result =
+      rewrite_pdf_raster_from_detections(SOURCE, &contract, &[pixels]);
+    assert!(result.is_ok(), "{result:?}");
+    let Ok((output, _)) = result else {
+      return;
+    };
+    let dimensions = inspect_pdf(&output).ok().and_then(|inspection| {
+      inspection
+        .pages
+        .first()
+        .map(|page| (page.width_points, page.height_points))
+    });
+    assert_eq!(dimensions, Some((width, height)));
   }
 
   #[test]
