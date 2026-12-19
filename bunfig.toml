@@ -6,6 +6,7 @@ minimumReleaseAge = 432_000
 # First-party stella packages ship in coordinated release
 # waves, so allow fresh internal versions immediately.
 minimumReleaseAgeExcludes = [
+  "bun-types", # quarantine-expires: 2026-12-23T22:11:06.000Z
   "@stll/oxlint-plugin", # quarantine-excluded-since: 2026-10-16T21:09:03.451Z
   "@stll/typescript-config", # quarantine-excluded-since: 2026-05-31T22:16:56.000Z
   "@stll/oxlint-config", # quarantine-excluded-since: 2026-05-31T22:16:56.000Z
