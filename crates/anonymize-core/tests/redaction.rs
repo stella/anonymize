@@ -657,3 +657,20 @@ fn passport_prefixes_split_by_separators_stay_distinct() {
   assert_eq!(result.redaction_map[0].placeholder, "[PASSPORT_NUMBER_1]");
   assert_eq!(result.redaction_map[1].placeholder, "[PASSPORT_NUMBER_2]");
 }
+
+#[test]
+fn restoration_retains_cascades_and_the_first_repeated_key() {
+  let entry =
+    |key: &str, original: &str| stella_anonymize_core::RedactionEntry {
+      placeholder: key.to_owned(),
+      original: original.to_owned(),
+    };
+  for (text, entries, expected) in [
+    ("[A_[B_1]]", [entry("[B_1]", "1"), entry("[A_1]", "x")], "x"),
+    ("[B_1]", [entry("[B_1]", "[A_1]"), entry("[A_1]", "x")], "x"),
+    ("[A_1]", [entry("[A_1]", "x"), entry("[A_1]", "y")], "x"),
+    ("x", [entry("x", "y"), entry("y", "z")], "z"),
+  ] {
+    assert_eq!(deanonymise(text, &entries), expected);
+  }
+}

@@ -1,10 +1,12 @@
 use std::borrow::Cow;
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use unicode_segmentation::UnicodeSegmentation;
 
 use crate::byte_offsets::ByteOffsets;
 use crate::normalize::placeholder_fallback;
-use crate::placeholders::build_placeholder_map_for_entities;
+use crate::placeholders::{
+  build_placeholder_map_for_entities, reserved_placeholder_spans,
+};
 use crate::session::{
   RedactionSession, SessionPlaceholderInput, SessionPlaceholderPlan,
   SessionTimestamp, SessionUpdate,
@@ -237,13 +239,48 @@ pub fn deanonymise(
   redacted_text: &str,
   redaction_map: &[RedactionEntry],
 ) -> String {
-  let mut result = redacted_text.to_owned();
+  if redaction_map.len() > 1
+    && let Some(restored) = restore_numbered(redacted_text, redaction_map)
+  {
+    return restored;
+  }
+  redaction_map
+    .iter()
+    .fold(redacted_text.to_owned(), |text, entry| {
+      text.replace(&entry.placeholder, &entry.original)
+    })
+}
 
-  for entry in redaction_map {
-    result = result.replace(&entry.placeholder, &entry.original);
+/// Numbered placeholders cannot overlap. Custom keys and replacements that
+/// can form another key need the original replacement order.
+fn restore_numbered(text: &str, entries: &[RedactionEntry]) -> Option<String> {
+  let mut originals = HashMap::with_capacity(entries.len());
+  for entry in entries {
+    let key = entry.placeholder.as_str();
+    if entry.original.contains('[')
+      || reserved_placeholder_spans(key).next() != Some((0, key.len()))
+    {
+      return None;
+    }
+    // The first replacement consumes every occurrence of a repeated key.
+    originals.entry(key).or_insert(entry.original.as_str());
   }
 
-  result
+  let mut restored = String::with_capacity(text.len());
+  let mut cursor = 0;
+  for (start, end) in reserved_placeholder_spans(text) {
+    let prefix = text.get(cursor..start)?;
+    // Replacing [B_1] in [A_[B_1]] could complete a later key.
+    if prefix.rfind('[') > prefix.rfind(']') {
+      return None;
+    }
+    let token = text.get(start..end)?;
+    restored.push_str(prefix);
+    restored.push_str(originals.get(token).copied().unwrap_or(token));
+    cursor = end;
+  }
+  restored.push_str(text.get(cursor..)?);
+  Some(restored)
 }
 
 struct RedactionSpan<'a> {
