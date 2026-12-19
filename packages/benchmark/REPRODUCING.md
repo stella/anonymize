@@ -408,12 +408,13 @@ the default regex engine.
   the separate performance and assisted-adapter paths. This replaces the older
   benchmark-only neutral-dictionary assembly path, so stella quality and timing
   are not directly comparable with reports generated before this change.
-- **OpenRedaction** runs the pinned package's local configuration with all 579
-  built-in regex patterns plus its heuristic context processing. Its
-  working-directory learning store is disabled so local state cannot change
-  predictions. Its optional NER path is also disabled: it requires an
-  undeclared English-only dependency and is not reproducible across the
-  benchmark's languages. Native positions are already UTF-16 offsets.
+- **OpenRedaction** uses the standard profile with context rules enabled.
+  The default detector set in 2.x is smaller than in 1.x. Industry and
+  international ID patterns are now opt-in, so results from these versions
+  are not directly comparable. Learning is disabled to isolate local state, and
+  optional English-only NER is disabled across all benchmark languages.
+  The adapter reports the active pattern count with each run. Native positions
+  are UTF-16 offsets.
 - **Presidio** is configured multilingually with the language-agnostic pattern
   recognizers enabled for all three languages (`python/presidio_adapter.py`).
 - **scrubadub** runs its default `Scrubber()`; the active detector set is
@@ -440,7 +441,7 @@ into the per-document loop. What counts as init for each adapter:
 | Library       | Counted as init (one-time)                                                    | Per document (cold/warm)       |
 | ------------- | ----------------------------------------------------------------------------- | ------------------------------ |
 | stella        | load native binding; read and decode one trusted shipped package per language | `redactText` per doc           |
-| OpenRedaction | construct a stateless local detector and compile its 579 built-in patterns    | `detect` per doc               |
+| OpenRedaction | construct a stateless local detector and compile its built-in patterns        | `detect` per doc               |
 | Presidio      | load the three spaCy models and build the analyzer/recognizer registry        | `analyzer.analyze` per doc     |
 | scrubadub     | construct `Scrubber()` (instantiates its detectors)                           | `iter_filth` per doc           |
 | DataFog       | no explicit pipeline; first-use regex compilation remains in the cold pass    | `scan(..., engine="regex")`    |
