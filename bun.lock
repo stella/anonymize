@@ -84,7 +84,7 @@
       "name": "@stll/anonymize-benchmark",
       "version": "0.0.0",
       "dependencies": {
-        "@openredaction/core": "1.1.5",
+        "@openredaction/core": "2.0.4",
         "@stll/anonymize": "workspace:^",
         "@stll/anonymize-data": "^0.0.10",
         "hyparquet": "1.35.1",
@@ -462,7 +462,7 @@
 
     "@octokit/types": ["@octokit/types@18.0.0", "", { "dependencies": { "@octokit/openapi-types": "^29.0.1" } }, "sha512-l6bAF43PNxkJp6g+W4PjoUSSkxHomXw2nOum5CTftJz1NlV3vu93NImgOYtLf6CbBUb5j+fiuzW0PPQ5JTSvZA=="],
 
-    "@openredaction/core": ["@openredaction/core@1.1.5", "", { "peerDependencies": { "mammoth": "^1.6.0", "pdf-parse": "^1.1.1", "tesseract.js": "^5.0.0" }, "optionalPeers": ["mammoth", "pdf-parse", "tesseract.js"] }, "sha512-SpQTBhVV4p3rmge818NH6iJiL/fvwFlDvhGaejoL0wbzY7jRHIhU5vEf3KzNARsIZmpCJV1eHdiavIjQyN1hXQ=="],
+    "@openredaction/core": ["@openredaction/core@2.0.4", "", { "peerDependencies": { "better-sqlite3": ">=11.0.0", "compromise": "^14.0.0", "mammoth": "^1.6.0", "pdf-parse": "^1.1.1", "tesseract.js": "^5.0.0 || ^6.0.0 || ^7.0.0", "xlsx": "^0.18.0" }, "optionalPeers": ["better-sqlite3", "compromise", "mammoth", "pdf-parse", "tesseract.js", "xlsx"] }, "sha512-EIqEBWRSngB9Rb5aNJ01iFxG2EKXEraHF0fBI2X196A+dm0Whf1dMMkDz8j0VkEiLNSnNQY0lWHcEmb7HGpN+g=="],
 
     "@oxc-parser/binding-android-arm-eabi": ["@oxc-parser/binding-android-arm-eabi@0.161.0", "", { "os": "android", "cpu": "arm" }, "sha512-7rZxHs0ZndC5wp8OAooueAJp+qMjycAvhGerKMg8Kc3y2x7pdvqJ6m9YxIwZ/cao0/w9R5/HL63zRMWrL7+PYQ=="],
 

@@ -1,5 +1,6 @@
 import type { OpenRedaction as OpenRedactionDetector } from "@openredaction/core";
 
+import manifest from "../../package.json" with { type: "json" };
 import type { GroundTruthDocument } from "../ground-truth";
 import {
   type Adapter,
@@ -7,22 +8,17 @@ import {
   totalUtf16CodeUnits,
 } from "./types";
 
-const OPENREDACTION_VERSION = "1.1.5";
+export const OPENREDACTION_VERSION =
+  manifest.dependencies["@openredaction/core"];
 
-type OpenRedactionConstructor = new (options: {
-  readonly enableLearning: false;
-  readonly enableNER: false;
-}) => OpenRedactionDetector;
-
-const OPENREDACTION_BENCHMARK_OPTIONS = {
-  enableLearning: false,
-  enableNER: false,
-} as const;
-
-/** Disable the package's working-directory learning store for reproducible runs. */
+/** Keep context rules but exclude local learning state and optional NLP peers. */
 export const createStatelessOpenRedaction = (
-  Detector: OpenRedactionConstructor,
-): OpenRedactionDetector => new Detector(OPENREDACTION_BENCHMARK_OPTIONS);
+  Detector: typeof OpenRedactionDetector,
+) =>
+  new Detector({
+    profile: "standard",
+    features: { learning: false, ner: false },
+  });
 
 const detectDocument = async (
   detector: OpenRedactionDetector,
@@ -49,11 +45,6 @@ export const createOpenRedactionAdapter = (): Adapter => ({
   version: OPENREDACTION_VERSION,
   run: async (docs: readonly GroundTruthDocument[]) => {
     const initStart = performance.now();
-    // Use the pinned package's local regex detector with heuristic context
-    // processing. Its disk-backed learning store is disabled explicitly so
-    // local files cannot alter development or sealed predictions.
-    // Optional NER is deliberately not enabled: it requires an undeclared,
-    // English-only dependency and would not be reproducible across languages.
     const { OpenRedaction } = await import("@openredaction/core");
     const detector = createStatelessOpenRedaction(OpenRedaction);
     const patternCount = detector.getPatterns().length;

@@ -1,7 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
 
-import { createBenchmarkAdapters } from "../adapters";
 import {
   createOpenRedactionAdapter,
   createStatelessOpenRedaction,
@@ -21,19 +20,27 @@ type StablePrediction = readonly [
 
 describe("OpenRedaction benchmark adapter", () => {
   test("disables the working-directory learning store", async () => {
-    const { OpenRedaction } = await import("@openredaction/core");
+    const { OpenRedaction, defaultPatterns } =
+      await import("@openredaction/core");
     const detector = createStatelessOpenRedaction(OpenRedaction);
 
+    expect(
+      detector
+        .getPatterns()
+        .map((pattern) => pattern.type)
+        .toSorted(),
+    ).toEqual(defaultPatterns.map((pattern) => pattern.type).toSorted());
     expect(detector.getLearningStore()).toBeUndefined();
     expect(detector.getLearningStats()).toBeNull();
   });
 
-  test("is registered in every sealed runner", () => {
+  test("is registered in every sealed runner", async () => {
+    const { createBenchmarkAdapters } = await import("../adapters");
     const adapter = createBenchmarkAdapters().find(
       ({ name }) => name === "openredaction",
     );
 
-    expect(adapter?.version).toBe("1.1.5");
+    expect(adapter?.version).toBe("2.0.4");
   });
 
   test("maps the default engine's common-taxonomy labels", () => {
@@ -53,7 +60,7 @@ describe("OpenRedaction benchmark adapter", () => {
     expect(OPENREDACTION_MAPPING["ORGANIZATION"]).toBeUndefined();
   });
 
-  test("preserves the pinned 1.1.5 predictions", async () => {
+  test("preserves the pinned development predictions", async () => {
     const outcome = await createOpenRedactionAdapter().run(
       await loadGroundTruth(),
     );
