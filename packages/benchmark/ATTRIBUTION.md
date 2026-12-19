@@ -71,8 +71,8 @@ redistributed here.
 
 - Project: OpenRedaction
 - Source: https://github.com/sam247/openredaction
-- Version: `@openredaction/core` 1.1.5
-- Published source commit: `3c11cf570ae4f9e6206a5f8321e8fb8d60cb9c04`
+- Version: `@openredaction/core` 2.0.4
+- Published source commit: `9c7b06c2eb67f91ff0910d3db48d219645719b23`
 - License: MIT (see the upstream repository for the canonical license text)
 - Configuration: stateless local regex engine; learning and optional NER disabled
 

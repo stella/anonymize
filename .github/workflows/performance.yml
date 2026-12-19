@@ -37,14 +37,14 @@ jobs:
     runs-on: [self-hosted, anonymize-perf-v1]
     timeout-minutes: 120
     env:
-      RUSTUP_TOOLCHAIN: 1.100.0
+      RUSTUP_TOOLCHAIN: 1.100.1
       UV_VERSION: 0.13.7
       PYTHON_VERSION: 3.11.12
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup Bun
-        uses: stella/.github/actions/setup-bun-cached@236608d4710fe41905de84202f21f50ca496a3e3
+        uses: stella/.github/actions/setup-bun-cached@42219c64320be8892db2d5d9a2426eb720ed855c
         with:
           bun-version-file: "package.json"
 
@@ -55,7 +55,7 @@ jobs:
 
       - name: Setup Rust
         run: |
-          rustup toolchain install 1.100.0 --profile minimal --target wasm32-unknown-unknown
+          rustup toolchain install 1.100.1 --profile minimal --target wasm32-unknown-unknown
 
       - name: Setup browser WebAssembly tools
         uses: ./.github/actions/setup-browser-wasm

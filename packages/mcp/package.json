@@ -48,10 +48,10 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "bun-types": "1.5.0",
     "fflate": "^0.8.4",
-    "tsx": "^4.23.15",
+    "tsx": "^4.23.16",
     "@stll/typescript-config": "0.10.0"
   }
 }

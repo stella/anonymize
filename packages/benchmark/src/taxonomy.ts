@@ -153,10 +153,10 @@ export const DATAFOG_MAPPING: NativeMapping = {
 };
 
 /**
- * OpenRedaction 1.1.5 stateless local regex engine. Its generic personal and
+ * OpenRedaction stateless local regex engine. Its generic personal and
  * contact patterns map directly. Mapped financial and government identifiers
  * share the benchmark's deliberately coarse `id-number` category. The package
- * also runs hundreds of industry-specific detectors; their native labels remain
+ * also offers opt-in industry-specific detectors; their native labels remain
  * out of scope for this eight-label development taxonomy, while sealed
  * label-agnostic tasks still evaluate every returned span.
  */

@@ -1,6 +1,7 @@
-import { createRequire } from "node:module";
-
-import { createStatelessOpenRedaction } from "../../adapters/openredaction";
+import {
+  createStatelessOpenRedaction,
+  OPENREDACTION_VERSION,
+} from "../../adapters/openredaction";
 import { assertProviderEntities, outputIdentity } from "./identity";
 import { assertProviderInputIdentity } from "./input-identity";
 import type { ProviderSample } from "./types";
@@ -51,16 +52,10 @@ if (
   throw new Error("OpenRedaction first-call and second-call outputs differ");
 }
 
-const require = createRequire(import.meta.url);
-const providerVersion = (
-  require("@openredaction/core/package.json") as {
-    readonly version: string;
-  }
-).version;
 const processCpuUsage = process.cpuUsage();
 const sample: ProviderSample = {
   provider: PROVIDER,
-  providerVersion,
+  providerVersion: OPENREDACTION_VERSION,
   runtimeVersion: `Bun ${Bun.version}`,
   scope: "base-install",
   inputBytes,
