@@ -1,6 +1,6 @@
 {
   "name": "@stll/anonymize-mcp",
-  "version": "4.1.1",
+  "version": "4.1.2",
   "description": "Path-only local MCP server for stella PII anonymization",
   "type": "module",
   "bin": {
@@ -41,9 +41,9 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
-    "@stll/anonymize": "4.1.1",
-    "@stll/anonymize-docx": "^4.1.1",
-    "@stll/anonymize-pdf": "4.1.1",
+    "@stll/anonymize": "4.1.2",
+    "@stll/anonymize-docx": "^4.1.2",
+    "@stll/anonymize-pdf": "4.1.2",
     "fs-native-extensions": "^1.6.0",
     "zod": "^4.6.7"
   },

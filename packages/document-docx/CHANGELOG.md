@@ -1,5 +1,12 @@
 # @stll/anonymize-docx
 
+## 4.1.2
+
+### Patch Changes
+
+- Updated dependencies [[`28b19c1`](https://github.com/stella/anonymize/commit/28b19c17c91ae6bfeb5969d0321a4b9a2264e071)]:
+  - @stll/anonymize@4.1.2
+
 ## 4.1.1
 
 ### Patch Changes
