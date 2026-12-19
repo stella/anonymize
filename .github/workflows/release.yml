@@ -280,25 +280,7 @@ jobs:
           pack_dir="$RUNNER_TEMP/npm-tarballs"
           mkdir -p "$pack_dir"
 
-          pack_json="$(npm pack --json --ignore-scripts --pack-destination "$pack_dir")"
-          # shellcheck disable=SC2016  # ${...} is a JS template literal, not a shell expansion
-          node -e '
-            const pack = JSON.parse(process.argv[1])[0];
-            const files = new Set(pack.files.map((file) => file.path));
-            for (const required of ["index.cjs", "stella_anonymize_napi.node"]) {
-              if (!files.has(required)) {
-                console.error(`::error::${pack.name} tarball is missing ${required}`);
-                process.exit(1);
-              }
-            }
-          ' "$pack_json"
-          filename="$(
-            node -e '
-              const pack = JSON.parse(process.argv[1]);
-              console.log(pack[0].filename);
-            ' "$pack_json"
-          )"
-
+          filename="$(npm pack --json --ignore-scripts --pack-destination "$pack_dir" | bun "$GITHUB_WORKSPACE/.github/tools/packed-filename.mjs" native)"
           echo "tarball=${pack_dir}/${filename}" >> "$GITHUB_OUTPUT"
 
       - name: Upload package tarball
@@ -388,14 +370,7 @@ jobs:
           pack_dir="$RUNNER_TEMP/npm-tarballs"
           mkdir -p "$pack_dir"
 
-          pack_json="$(npm pack --json --ignore-scripts --pack-destination "$pack_dir")"
-          filename="$(
-            node -e '
-              const pack = JSON.parse(process.argv[1]);
-              console.log(pack[0].filename);
-            ' "$pack_json"
-          )"
-
+          filename="$(npm pack --json --ignore-scripts --pack-destination "$pack_dir" | bun "$GITHUB_WORKSPACE/.github/tools/packed-filename.mjs" runtime)"
           echo "tarball=${pack_dir}/${filename}" >> "$GITHUB_OUTPUT"
 
       - name: Upload package tarball
@@ -474,19 +449,7 @@ jobs:
           set -euo pipefail
           pack_dir="$RUNNER_TEMP/npm-tarballs"
           mkdir -p "$pack_dir"
-          pack_json="$(npm pack --json --ignore-scripts --pack-destination "$pack_dir")"
-          # shellcheck disable=SC2016  # ${...} is a JS template literal, not a shell expansion
-          filename="$(node -e '
-            const pack = JSON.parse(process.argv[1]);
-            if (pack.length !== 1) throw new Error(`Expected one packed package, got ${pack.length}`);
-            if (pack[0].name !== "@stll/anonymize-data") {
-              throw new Error(`Unexpected package name: ${pack[0].name}`);
-            }
-            if (pack[0].version !== process.env.EXPECTED_VERSION) {
-              throw new Error(`Unexpected package version: ${pack[0].version}`);
-            }
-            console.log(pack[0].filename);
-          ' "$pack_json")"
+          filename="$(npm pack --json --ignore-scripts --pack-destination "$pack_dir" | bun "$GITHUB_WORKSPACE/.github/tools/packed-filename.mjs" data)"
           tarball="${pack_dir}/${filename}"
           echo "tarball=$tarball" >> "$GITHUB_OUTPUT"
 
@@ -506,7 +469,7 @@ jobs:
         && needs.pack-data.result == 'success'
         && (github.event_name == 'push'
             || inputs.publish_to_npm == true))
-    uses: stella/.github/.github/workflows/npm-artifact-publish.yml@42219c64320be8892db2d5d9a2426eb720ed855c
+    uses: stella/.github/.github/workflows/npm-artifact-publish.yml@a4f213c17b1859653b66b5cecb061c02bc8ea656
     with:
       artifact-name: data-package-stll-anonymize-data
       package-name: "@stll/anonymize-data"
@@ -662,7 +625,7 @@ jobs:
       id-token: write # Required only for PyPI trusted publishing.
     steps:
       - name: Prepare exact Python wheel set
-        uses: stella/.github/.github/actions/pypi-publish-hardened@42219c64320be8892db2d5d9a2426eb720ed855c
+        uses: stella/.github/.github/actions/pypi-publish-hardened@a4f213c17b1859653b66b5cecb061c02bc8ea656
         with:
           expected-version: ${{ needs.verify.outputs.version }}
           project-name: stella-anonymize-core
@@ -675,7 +638,7 @@ jobs:
           packages-dir: dist
           skip-existing: true
       - name: Verify published PyPI files
-        uses: stella/.github/.github/actions/pypi-publish-hardened/verify@42219c64320be8892db2d5d9a2426eb720ed855c
+        uses: stella/.github/.github/actions/pypi-publish-hardened/verify@a4f213c17b1859653b66b5cecb061c02bc8ea656
         with:
           expected-version: ${{ needs.verify.outputs.version }}
           project-name: stella-anonymize-core
@@ -691,7 +654,7 @@ jobs:
         && needs.publish-pypi.result == 'success'
         && (github.event_name == 'push'
             || inputs.publish_to_npm == true))
-    uses: stella/.github/.github/workflows/npm-version-finalize.yml@42219c64320be8892db2d5d9a2426eb720ed855c
+    uses: stella/.github/.github/workflows/npm-version-finalize.yml@a4f213c17b1859653b66b5cecb061c02bc8ea656
     with:
       package-files: |
         packages/anonymize/package.json
