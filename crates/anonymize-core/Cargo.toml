@@ -49,14 +49,14 @@ version = "1.15.2"
 features = ["serde", "const_generics", "union"]
 
 [dependencies.stella-stdnum-core]
-version = "2.3.2"
+version = "2.3.3"
 git = "https://github.com/stella/stdnum"
-tag = "v2.3.2"
+tag = "v2.3.3"
 
 [dependencies.stella-text-search-core]
-version = "2.0.1"
+version = "2.0.2"
 git = "https://github.com/stella/text-search"
-tag = "v2.0.1"
+tag = "v2.0.2"
 
 [dependencies.unicode-normalization]
 version = "0.1.25"
