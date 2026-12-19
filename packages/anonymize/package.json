@@ -92,7 +92,7 @@
     "node": ">=20"
   },
   "scripts": {
-    "build": "bun run build:native-wasm && tsdown && bun scripts/build-native-node.mjs && bun run build:wasm-assets",
+    "build": "bun run build:native-wasm && bun run build:js && bun scripts/build-native-node.mjs && bun run build:wasm-assets",
     "prepublishOnly": "bun run build",
     "typecheck": "bun check -i --no-pretty --all --project=tsconfig.json && bun check -i --no-pretty --all --project=tsconfig.test.json && bun check -i --no-pretty --all --project=tsconfig.wasm.json",
     "test": "bun test --timeout 15000",
@@ -111,7 +111,8 @@
     "smoke:wasm-package": "node scripts/smoke-wasm-package.mjs",
     "smoke:wasm-runtimes": "node scripts/smoke-wasm-runtimes.mjs",
     "smoke:wasm-compiled": "node scripts/smoke-wasm-compiled.mjs",
-    "smoke:wasm-browser": "node scripts/smoke-wasm-browser.mjs && node scripts/smoke-wasm-vite.mjs"
+    "smoke:wasm-browser": "node scripts/smoke-wasm-browser.mjs && node scripts/smoke-wasm-vite.mjs",
+    "build:js": "bun ../../scripts/build-library.ts native src/index.ts src/agent-surface.ts src/build-native-package.ts src/capabilities.ts src/constants.ts src/feedback.ts src/feedback-sanitize.ts src/native.ts src/native-node.ts src/native-runtime.ts && bun ../../scripts/build-library.ts browser src/wasm.ts src/capabilities.ts src/constants.ts src/vite.ts"
   },
   "dependencies": {
     "@stll/anonymize-data": "^0.0.10"
@@ -129,7 +130,6 @@
     "fast-check": "^4.11.0",
     "fflate": "^0.8.4",
     "puppeteer-core": "25.17.0",
-    "tsdown": "0.23.8",
     "vite": "^8.4.1",
     "@stll/typescript-config": "0.10.0",
     "@types/node": "26.6.11"
