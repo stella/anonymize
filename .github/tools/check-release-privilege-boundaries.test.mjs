@@ -52,10 +52,11 @@ void test("release packages stream inventories larger than a command argument", 
   assert.ok(input.length > 131072);
   for (const mode of ["native", "runtime", "data"]) {
     const job = jobs[`pack-${mode}`];
+    assert.ok(typeof job === "string");
     const command = job.match(
       /npm pack --json [^|\n]+\| bun "\$GITHUB_WORKSPACE\/(\.github\/tools\/[\w-]+\.mjs)" (\w+)/u,
     );
-    assert.ok(command);
+    assert.ok(command !== null);
     assert.equal(command[2], mode);
     const script = fileURLToPath(
       new URL(`../../${command[1]}`, import.meta.url),
