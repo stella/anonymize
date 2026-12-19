@@ -1,5 +1,4 @@
 import { describe, expect, test } from "bun:test";
-import { strToU8, zipSync } from "fflate";
 
 import { CALLER_DETECTION_MAX_COUNT } from "@stll/anonymize";
 
@@ -12,6 +11,7 @@ import {
   extractDocxText,
   restoreDocxText,
 } from "../index";
+import { zipFixture } from "./archive";
 
 const CONTENT_TYPES_NAMESPACE =
   "http://schemas.openxmlformats.org/package/2006/content-types";
@@ -28,20 +28,20 @@ const docx = (
   body: string,
   documentRelationships: readonly string[] = [],
 ): Uint8Array =>
-  zipSync({
-    "[Content_Types].xml": strToU8(
+  zipFixture({
+    "[Content_Types].xml": Buffer.from(
       `<Types xmlns="${CONTENT_TYPES_NAMESPACE}"><Override PartName="/word/document.xml" ContentType="${DOCUMENT_CONTENT_TYPE}"/></Types>`,
     ),
-    "_rels/.rels": strToU8(
+    "_rels/.rels": Buffer.from(
       `<Relationships xmlns="${PACKAGE_RELATIONSHIP_NAMESPACE}"><Relationship Id="rId1" Type="${RELATIONSHIP_NAMESPACE}/officeDocument" Target="word/document.xml"/></Relationships>`,
     ),
-    "word/document.xml": strToU8(
+    "word/document.xml": Buffer.from(
       `<w:document xmlns:w="${WORD_NAMESPACE}" xmlns:r="${RELATIONSHIP_NAMESPACE}"><w:body>${body}</w:body></w:document>`,
     ),
     ...(documentRelationships.length === 0
       ? {}
       : {
-          "word/_rels/document.xml.rels": strToU8(
+          "word/_rels/document.xml.rels": Buffer.from(
             `<Relationships xmlns="${PACKAGE_RELATIONSHIP_NAMESPACE}">${documentRelationships.join("")}</Relationships>`,
           ),
         }),

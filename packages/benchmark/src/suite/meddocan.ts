@@ -1,4 +1,3 @@
-import { unzipSync } from "fflate";
 import { createHash } from "node:crypto";
 import { mkdir, readFile, rename, rm } from "node:fs/promises";
 import { dirname, join } from "node:path";
@@ -66,26 +65,30 @@ const parseAnnotations = (
       return { label: match[1] ?? "", start, end };
     });
 
-export const parseMeddocanArchive = (
+export const parseMeddocanArchive = async (
   bytes: Uint8Array,
   expectedDocuments = 250,
-): MeddocanDocument[] => {
-  const archive = unzipSync(bytes);
+): Promise<MeddocanDocument[]> => {
+  const archive = await new Bun.Archive(bytes).files();
   const prefix = "meddocan/test/brat/";
   const documents: MeddocanDocument[] = [];
-  for (const path of Object.keys(archive).sort()) {
+  for (const path of [...archive.keys()].sort()) {
     if (!path.startsWith(prefix) || !path.endsWith(".txt")) continue;
     const id = path.slice(prefix.length, -4);
-    const textBytes = archive[path];
-    const annotationBytes = archive[`${prefix}${id}.ann`];
-    if (textBytes === undefined || annotationBytes === undefined) {
+    const textFile = archive.get(path);
+    const annotationFile = archive.get(`${prefix}${id}.ann`);
+    if (textFile === undefined || annotationFile === undefined) {
       throw new Error(`MEDDOCAN document ${id} is missing its BRAT pair`);
     }
-    const text = documentDecoder.decode(textBytes);
+    const text = documentDecoder.decode(await textFile.bytes());
     documents.push({
       id,
       text,
-      spans: parseAnnotations(decoder.decode(annotationBytes), text, id),
+      spans: parseAnnotations(
+        decoder.decode(await annotationFile.bytes()),
+        text,
+        id,
+      ),
     });
   }
   if (documents.length !== expectedDocuments) {

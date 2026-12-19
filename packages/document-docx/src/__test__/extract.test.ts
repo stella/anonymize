@@ -1,5 +1,4 @@
 import { describe, expect, test } from "bun:test";
-import { strToU8, zipSync } from "fflate";
 
 import {
   DOCX_ENTRY_MAX_BYTES,
@@ -7,6 +6,7 @@ import {
   DocxExtractionError,
   extractDocxText,
 } from "../index";
+import { zipFixture } from "./archive";
 
 const CONTENT_TYPES_NAMESPACE =
   "http://schemas.openxmlformats.org/package/2006/content-types";
@@ -35,14 +35,16 @@ const docx = (
         `<Override PartName="/${path}" ContentType="${CONTENT_TYPE_PREFIX}${contentTypeSuffix}"/>`,
     )
     .join("");
-  return zipSync({
-    "[Content_Types].xml": strToU8(
+  return zipFixture({
+    "[Content_Types].xml": Buffer.from(
       `<Types xmlns="${CONTENT_TYPES_NAMESPACE}">${overrides}</Types>`,
     ),
-    "_rels/.rels": strToU8(
+    "_rels/.rels": Buffer.from(
       `<Relationships xmlns="${PACKAGE_RELATIONSHIP_NAMESPACE}"><Relationship Id="rId1" Type="${relationshipType}" Target="word/document.xml"/></Relationships>`,
     ),
-    ...Object.fromEntries(parts.map(({ path, xml }) => [path, strToU8(xml)])),
+    ...Object.fromEntries(
+      parts.map(({ path, xml }) => [path, Buffer.from(xml)]),
+    ),
   });
 };
 
@@ -163,7 +165,7 @@ describe("extractDocxText", () => {
   });
 
   test("rejects packages without exactly one declared main document", () => {
-    expect(() => extractDocxText(zipSync({}))).toThrow(DocxExtractionError);
+    expect(() => extractDocxText(zipFixture({}))).toThrow(DocxExtractionError);
     expect(() =>
       extractDocxText(
         docx([
@@ -248,12 +250,12 @@ describe("extractDocxText", () => {
   });
 
   test("rejects unsafe entry paths and oversized expanded parts before extraction", () => {
-    const unsafe = zipSync({
-      "../word/document.xml": strToU8("unsafe"),
+    const unsafe = zipFixture({
+      "../word/document.xml": Buffer.from("unsafe"),
     });
     expect(() => extractDocxText(unsafe)).toThrow("unsafe entry path");
 
-    const oversized = zipSync({
+    const oversized = zipFixture({
       "word/document.xml": new Uint8Array(DOCX_ENTRY_MAX_BYTES + 1),
     });
     expect(() => extractDocxText(oversized)).toThrow(
@@ -267,17 +269,17 @@ describe("extractDocxText", () => {
     // hyperlink context and hyperlinkTextSegmentCount stays 0. Without
     // reading word/_rels/document.xml.rels, coverage would never see the
     // mailto: target and would incorrectly report full coverage.
-    const archive = zipSync({
-      "[Content_Types].xml": strToU8(
+    const archive = zipFixture({
+      "[Content_Types].xml": Buffer.from(
         `<Types xmlns="${CONTENT_TYPES_NAMESPACE}"><Override PartName="/word/document.xml" ContentType="${CONTENT_TYPE_PREFIX}document.main+xml"/></Types>`,
       ),
-      "_rels/.rels": strToU8(
+      "_rels/.rels": Buffer.from(
         `<Relationships xmlns="${PACKAGE_RELATIONSHIP_NAMESPACE}"><Relationship Id="rId1" Type="${RELATIONSHIP_NAMESPACE}/officeDocument" Target="word/document.xml"/></Relationships>`,
       ),
-      "word/document.xml": strToU8(
+      "word/document.xml": Buffer.from(
         wordDocument("<w:p><w:r><w:t>Contact us</w:t></w:r></w:p>"),
       ),
-      "word/_rels/document.xml.rels": strToU8(
+      "word/_rels/document.xml.rels": Buffer.from(
         `<Relationships xmlns="${PACKAGE_RELATIONSHIP_NAMESPACE}"><Relationship Id="rId5" Type="${RELATIONSHIP_NAMESPACE}/hyperlink" Target="mailto:alice@example.test" TargetMode="External"/></Relationships>`,
       ),
     });
@@ -299,14 +301,14 @@ describe("extractDocxText", () => {
     // scan restricted to WordprocessingML-part relationships would miss an
     // extra mailto:/tel: relationship placed there and report full coverage
     // while the rewritten archive retained the target.
-    const archive = zipSync({
-      "[Content_Types].xml": strToU8(
+    const archive = zipFixture({
+      "[Content_Types].xml": Buffer.from(
         `<Types xmlns="${CONTENT_TYPES_NAMESPACE}"><Override PartName="/word/document.xml" ContentType="${CONTENT_TYPE_PREFIX}document.main+xml"/></Types>`,
       ),
-      "_rels/.rels": strToU8(
+      "_rels/.rels": Buffer.from(
         `<Relationships xmlns="${PACKAGE_RELATIONSHIP_NAMESPACE}"><Relationship Id="rId1" Type="${RELATIONSHIP_NAMESPACE}/officeDocument" Target="word/document.xml"/><Relationship Id="rId9" Type="${RELATIONSHIP_NAMESPACE}/hyperlink" Target="mailto:alice@example.test" TargetMode="External"/></Relationships>`,
       ),
-      "word/document.xml": strToU8(
+      "word/document.xml": Buffer.from(
         wordDocument("<w:p><w:r><w:t>No PII in the body</w:t></w:r></w:p>"),
       ),
     });
@@ -327,17 +329,17 @@ describe("extractDocxText", () => {
     // ordinary web URL (userinfo, path, query, fragment) with no visible
     // display text; the target is preserved verbatim by the rewrite, so
     // every external target is uncovered.
-    const archive = zipSync({
-      "[Content_Types].xml": strToU8(
+    const archive = zipFixture({
+      "[Content_Types].xml": Buffer.from(
         `<Types xmlns="${CONTENT_TYPES_NAMESPACE}"><Override PartName="/word/document.xml" ContentType="${CONTENT_TYPE_PREFIX}document.main+xml"/></Types>`,
       ),
-      "_rels/.rels": strToU8(
+      "_rels/.rels": Buffer.from(
         `<Relationships xmlns="${PACKAGE_RELATIONSHIP_NAMESPACE}"><Relationship Id="rId1" Type="${RELATIONSHIP_NAMESPACE}/officeDocument" Target="word/document.xml"/></Relationships>`,
       ),
-      "word/document.xml": strToU8(
+      "word/document.xml": Buffer.from(
         wordDocument("<w:p><w:r><w:t>Contact us</w:t></w:r></w:p>"),
       ),
-      "word/_rels/document.xml.rels": strToU8(
+      "word/_rels/document.xml.rels": Buffer.from(
         `<Relationships xmlns="${PACKAGE_RELATIONSHIP_NAMESPACE}"><Relationship Id="rId7" Type="${RELATIONSHIP_NAMESPACE}/hyperlink" Target="https://example.test/?email=alice@example.test" TargetMode="External"/></Relationships>`,
       ),
     });
@@ -358,14 +360,14 @@ describe("extractDocxText", () => {
     // internal, but "alice@example.test" resolves to no package entry: the
     // PII-bearing string survives verbatim in the retained .rels XML, so
     // it must surface as uncovered instead of letting require-full pass.
-    const archive = zipSync({
-      "[Content_Types].xml": strToU8(
+    const archive = zipFixture({
+      "[Content_Types].xml": Buffer.from(
         `<Types xmlns="${CONTENT_TYPES_NAMESPACE}"><Override PartName="/word/document.xml" ContentType="${CONTENT_TYPE_PREFIX}document.main+xml"/></Types>`,
       ),
-      "_rels/.rels": strToU8(
+      "_rels/.rels": Buffer.from(
         `<Relationships xmlns="${PACKAGE_RELATIONSHIP_NAMESPACE}"><Relationship Id="rId1" Type="${RELATIONSHIP_NAMESPACE}/officeDocument" Target="word/document.xml"/><Relationship Id="rId8" Type="${RELATIONSHIP_NAMESPACE}/hyperlink" Target="alice@example.test"/></Relationships>`,
       ),
-      "word/document.xml": strToU8(
+      "word/document.xml": Buffer.from(
         wordDocument("<w:p><w:r><w:t>No PII in the body</w:t></w:r></w:p>"),
       ),
     });
@@ -385,17 +387,17 @@ describe("extractDocxText", () => {
     // Relative, package-absolute, and percent-encoded internal targets
     // that resolve to real archive entries are covered by the parts they
     // address; the relationships part itself must not be flagged.
-    const archive = zipSync({
-      "[Content_Types].xml": strToU8(
+    const archive = zipFixture({
+      "[Content_Types].xml": Buffer.from(
         `<Types xmlns="${CONTENT_TYPES_NAMESPACE}"><Override PartName="/word/document.xml" ContentType="${CONTENT_TYPE_PREFIX}document.main+xml"/></Types>`,
       ),
-      "_rels/.rels": strToU8(
+      "_rels/.rels": Buffer.from(
         `<Relationships xmlns="${PACKAGE_RELATIONSHIP_NAMESPACE}"><Relationship Id="rId1" Type="${RELATIONSHIP_NAMESPACE}/officeDocument" Target="/word/document.xml"/></Relationships>`,
       ),
-      "word/document.xml": strToU8(
+      "word/document.xml": Buffer.from(
         wordDocument("<w:p><w:r><w:t>No PII in the body</w:t></w:r></w:p>"),
       ),
-      "word/_rels/document.xml.rels": strToU8(
+      "word/_rels/document.xml.rels": Buffer.from(
         `<Relationships xmlns="${PACKAGE_RELATIONSHIP_NAMESPACE}"><Relationship Id="rId2" Type="${RELATIONSHIP_NAMESPACE}/image" Target="media/image%201.png"/><Relationship Id="rId3" Type="${RELATIONSHIP_NAMESPACE}/settings" Target="../word/document.xml"/></Relationships>`,
       ),
       "word/media/image 1.png": new Uint8Array([137, 80, 78, 71]),
@@ -417,14 +419,14 @@ describe("extractDocxText", () => {
     // Internal targets address parts inside the package; those parts get
     // their own coverage entries, so the relationship itself is not
     // flagged and a minimal internal-only package stays fully covered.
-    const archive = zipSync({
-      "[Content_Types].xml": strToU8(
+    const archive = zipFixture({
+      "[Content_Types].xml": Buffer.from(
         `<Types xmlns="${CONTENT_TYPES_NAMESPACE}"><Override PartName="/word/document.xml" ContentType="${CONTENT_TYPE_PREFIX}document.main+xml"/></Types>`,
       ),
-      "_rels/.rels": strToU8(
+      "_rels/.rels": Buffer.from(
         `<Relationships xmlns="${PACKAGE_RELATIONSHIP_NAMESPACE}"><Relationship Id="rId1" Type="${RELATIONSHIP_NAMESPACE}/officeDocument" Target="word/document.xml"/></Relationships>`,
       ),
-      "word/document.xml": strToU8(
+      "word/document.xml": Buffer.from(
         wordDocument("<w:p><w:r><w:t>No links here</w:t></w:r></w:p>"),
       ),
     });
@@ -440,17 +442,17 @@ describe("extractDocxText", () => {
     // A properties relationship may address docProps/custom2.xml rather
     // than a conventional core/app/custom filename; the part must still be
     // retained and flagged instead of silently surviving the rewrite.
-    const archive = zipSync({
-      "[Content_Types].xml": strToU8(
+    const archive = zipFixture({
+      "[Content_Types].xml": Buffer.from(
         `<Types xmlns="${CONTENT_TYPES_NAMESPACE}"><Override PartName="/word/document.xml" ContentType="${CONTENT_TYPE_PREFIX}document.main+xml"/></Types>`,
       ),
-      "_rels/.rels": strToU8(
+      "_rels/.rels": Buffer.from(
         `<Relationships xmlns="${PACKAGE_RELATIONSHIP_NAMESPACE}"><Relationship Id="rId1" Type="${RELATIONSHIP_NAMESPACE}/officeDocument" Target="word/document.xml"/></Relationships>`,
       ),
-      "word/document.xml": strToU8(
+      "word/document.xml": Buffer.from(
         wordDocument("<w:p><w:r><w:t>No PII in the body</w:t></w:r></w:p>"),
       ),
-      "docProps/custom2.xml": strToU8(
+      "docProps/custom2.xml": Buffer.from(
         '<Properties><property name="owner">Alice Example</property></Properties>',
       ),
     });
@@ -468,17 +470,17 @@ describe("extractDocxText", () => {
   test("flags a metadata content type declared at a non-docProps path", () => {
     // Coverage keys on the declared properties content type too, so a
     // custom-properties part relocated outside docProps/ is still flagged.
-    const archive = zipSync({
-      "[Content_Types].xml": strToU8(
+    const archive = zipFixture({
+      "[Content_Types].xml": Buffer.from(
         `<Types xmlns="${CONTENT_TYPES_NAMESPACE}"><Override PartName="/word/document.xml" ContentType="${CONTENT_TYPE_PREFIX}document.main+xml"/><Override PartName="/meta/props.xml" ContentType="application/vnd.openxmlformats-officedocument.custom-properties+xml"/></Types>`,
       ),
-      "_rels/.rels": strToU8(
+      "_rels/.rels": Buffer.from(
         `<Relationships xmlns="${PACKAGE_RELATIONSHIP_NAMESPACE}"><Relationship Id="rId1" Type="${RELATIONSHIP_NAMESPACE}/officeDocument" Target="word/document.xml"/></Relationships>`,
       ),
-      "word/document.xml": strToU8(
+      "word/document.xml": Buffer.from(
         wordDocument("<w:p><w:r><w:t>No PII in the body</w:t></w:r></w:p>"),
       ),
-      "meta/props.xml": strToU8(
+      "meta/props.xml": Buffer.from(
         '<Properties><property name="owner">Alice Example</property></Properties>',
       ),
     });
@@ -498,18 +500,18 @@ describe("extractDocxText", () => {
     // Entries the retention filter drops (media, arbitrary extra files)
     // are preserved verbatim by the rewrite; the coverage inventory must
     // surface them instead of letting require-full report full.
-    const archive = zipSync({
-      "[Content_Types].xml": strToU8(
+    const archive = zipFixture({
+      "[Content_Types].xml": Buffer.from(
         `<Types xmlns="${CONTENT_TYPES_NAMESPACE}"><Override PartName="/word/document.xml" ContentType="${CONTENT_TYPE_PREFIX}document.main+xml"/></Types>`,
       ),
-      "_rels/.rels": strToU8(
+      "_rels/.rels": Buffer.from(
         `<Relationships xmlns="${PACKAGE_RELATIONSHIP_NAMESPACE}"><Relationship Id="rId1" Type="${RELATIONSHIP_NAMESPACE}/officeDocument" Target="word/document.xml"/></Relationships>`,
       ),
-      "word/document.xml": strToU8(
+      "word/document.xml": Buffer.from(
         wordDocument("<w:p><w:r><w:t>No PII in the body</w:t></w:r></w:p>"),
       ),
       "word/media/image1.png": new Uint8Array([137, 80, 78, 71]),
-      "extra/notes.txt": strToU8("Call Alice at 604 123 456"),
+      "extra/notes.txt": Buffer.from("Call Alice at 604 123 456"),
     });
 
     const result = extractDocxText(archive);
@@ -532,17 +534,17 @@ describe("extractDocxText", () => {
     // Charts, diagrams, and embedded objects carry document text but are
     // not extracted; a declared part of any unhandled content type is
     // flagged rather than silently preserved.
-    const archive = zipSync({
-      "[Content_Types].xml": strToU8(
+    const archive = zipFixture({
+      "[Content_Types].xml": Buffer.from(
         `<Types xmlns="${CONTENT_TYPES_NAMESPACE}"><Override PartName="/word/document.xml" ContentType="${CONTENT_TYPE_PREFIX}document.main+xml"/><Override PartName="/word/charts/chart1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawingml.chart+xml"/></Types>`,
       ),
-      "_rels/.rels": strToU8(
+      "_rels/.rels": Buffer.from(
         `<Relationships xmlns="${PACKAGE_RELATIONSHIP_NAMESPACE}"><Relationship Id="rId1" Type="${RELATIONSHIP_NAMESPACE}/officeDocument" Target="word/document.xml"/></Relationships>`,
       ),
-      "word/document.xml": strToU8(
+      "word/document.xml": Buffer.from(
         wordDocument("<w:p><w:r><w:t>No PII in the body</w:t></w:r></w:p>"),
       ),
-      "word/charts/chart1.xml": strToU8("<chart>Alice revenue</chart>"),
+      "word/charts/chart1.xml": Buffer.from("<chart>Alice revenue</chart>"),
     });
 
     const result = extractDocxText(archive);
@@ -557,17 +559,17 @@ describe("extractDocxText", () => {
   });
 
   test("flags docProps/core.xml as unsupported instead of silently treating metadata as fully covered", () => {
-    const archive = zipSync({
-      "[Content_Types].xml": strToU8(
+    const archive = zipFixture({
+      "[Content_Types].xml": Buffer.from(
         `<Types xmlns="${CONTENT_TYPES_NAMESPACE}"><Override PartName="/word/document.xml" ContentType="${CONTENT_TYPE_PREFIX}document.main+xml"/></Types>`,
       ),
-      "_rels/.rels": strToU8(
+      "_rels/.rels": Buffer.from(
         `<Relationships xmlns="${PACKAGE_RELATIONSHIP_NAMESPACE}"><Relationship Id="rId1" Type="${RELATIONSHIP_NAMESPACE}/officeDocument" Target="word/document.xml"/></Relationships>`,
       ),
-      "word/document.xml": strToU8(
+      "word/document.xml": Buffer.from(
         wordDocument("<w:p><w:r><w:t>No PII in the body</w:t></w:r></w:p>"),
       ),
-      "docProps/core.xml": strToU8(
+      "docProps/core.xml": Buffer.from(
         '<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:creator>Alice Example</dc:creator></cp:coreProperties>',
       ),
     });

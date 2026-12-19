@@ -1,4 +1,3 @@
-import { unzipSync } from "fflate";
 import { createHash } from "node:crypto";
 import { mkdir, readFile, rename, rm } from "node:fs/promises";
 import { dirname, join } from "node:path";
@@ -168,21 +167,21 @@ const validatedSpans = (
   return spans;
 };
 
-export const parseMultiGraSCCoArchive = (
+export const parseMultiGraSCCoArchive = async (
   bytes: Uint8Array,
   expectedDocumentsPerLanguage = EXPECTED_DOCUMENTS_PER_LANGUAGE,
-): MultiGraSCCoCorpus => {
+): Promise<MultiGraSCCoCorpus> => {
   if (
     !Number.isSafeInteger(expectedDocumentsPerLanguage) ||
     expectedDocumentsPerLanguage <= 0
   ) {
     throw new Error("expected MultiGraSCCo document count must be positive");
   }
-  const archive = unzipSync(bytes);
+  const archive = await new Bun.Archive(bytes).files();
   let expandedBytes = 0;
-  for (const [path, entry] of Object.entries(archive)) {
+  for (const [path, entry] of archive) {
     if (!path.startsWith("__MACOSX/") && !path.endsWith("/")) {
-      expandedBytes += entry.byteLength;
+      expandedBytes += entry.size;
     }
   }
   if (expandedBytes > MAX_EXPANDED_BYTES) {
@@ -193,20 +192,20 @@ export const parseMultiGraSCCoArchive = (
   for (const [languageName, language] of Object.entries(LANGUAGES)) {
     const directPath = `MultiGraSCCo/${languageName}_PHI.json`;
     const indirectPath = `MultiGraSCCo/${languageName}_IPI.json`;
-    const directBytes = archive[directPath];
-    const indirectBytes = archive[indirectPath];
-    if (directBytes === undefined || indirectBytes === undefined) {
+    const directFile = archive.get(directPath);
+    const indirectFile = archive.get(indirectPath);
+    if (directFile === undefined || indirectFile === undefined) {
       throw new Error(
         `MultiGraSCCo is missing the ${languageName} annotation pair`,
       );
     }
     const direct = indexRows(
-      parseRows(directBytes, directPath),
+      parseRows(await directFile.bytes(), directPath),
       directPath,
       expectedDocumentsPerLanguage,
     );
     const indirect = indexRows(
-      parseRows(indirectBytes, indirectPath),
+      parseRows(await indirectFile.bytes(), indirectPath),
       indirectPath,
       expectedDocumentsPerLanguage,
     );

@@ -87,7 +87,6 @@
         "@openredaction/core": "1.1.5",
         "@stll/anonymize": "workspace:^",
         "@stll/anonymize-data": "^0.0.10",
-        "fflate": "0.8.4",
         "hyparquet": "1.34.3",
       },
       "devDependencies": {
@@ -112,7 +111,6 @@
         "@stll/typescript-config": "0.10.0",
         "@types/node": "^26.6.11",
         "bun-types": "1.5.0",
-        "fflate": "^0.8.4",
       },
     },
     "packages/corpus": {
@@ -143,13 +141,11 @@
       "version": "4.1.0",
       "dependencies": {
         "@stll/anonymize": "^4.1.0",
-        "fflate": "^0.8.4",
       },
       "devDependencies": {
         "@stll/typescript-config": "0.10.0",
         "@types/node": "^26.6.11",
         "bun-types": "1.5.0",
-        "fflate": "^0.8.4",
       },
     },
     "packages/document-pdf": {
