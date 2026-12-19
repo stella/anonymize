@@ -126,7 +126,7 @@ describe("ExternalDetectionBatch v1", () => {
     });
 
     expect(staleBinding.normalizeForSearch("Alice")).toBe("Alice");
-    expect(
+    await expect(
       convertWasmExternalDetectionBatch(document, fakeProviderBatch(), {
         binding: staleBinding,
       }),
