@@ -196,6 +196,8 @@ jobs:
           repository-checks: "true"
       - name: Check shared toolchain
         run: bun run check:toolchain
+      - name: Check generated Rust policy
+        uses: stella/tooling/.github/actions/check-rust-policy@a0b23324941650f523dcba72738493975dd6062a
       - name: Typecheck workspace sources before any build
         run: |
           if compgen -G 'packages/*/dist' > /dev/null ||
