@@ -39,7 +39,9 @@
   "files": [
     "LICENSE",
     "NOTICE",
-    "dist",
+    "dist/**/*.mjs",
+    "dist/**/*.mjs.map",
+    "dist/**/*.d.mts",
     "ATTRIBUTION.md",
     "CHANGELOG.md",
     "config",
