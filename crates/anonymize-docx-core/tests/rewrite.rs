@@ -91,6 +91,53 @@ fn rewrites_across_runs_and_preserves_untouched_parts()
 }
 
 #[test]
+fn dense_rewrites_preserve_the_runs_owning_each_start()
+-> Result<(), Box<dyn std::error::Error>> {
+  let count = 512_usize;
+  let runs =
+    "<w:r><w:t>😀A</w:t></w:r><w:r><w:t>東京B</w:t></w:r>".repeat(count);
+  let source = docx(&format!(
+    "<w:document xmlns:w=\"{WORD_NAMESPACE}\"><w:body><w:p>{runs}</w:p></w:body></w:document>"
+  ))?;
+  let extraction = extract_docx_text(&source)?;
+  let block = extraction.blocks.first().ok_or("missing block")?;
+  let replacements = (0..count)
+    .rev()
+    .flat_map(|index| {
+      let base = index.saturating_mul(6);
+      [
+        DocxTextReplacement {
+          start: base.saturating_add(5),
+          end: base.saturating_add(6),
+          replacement: "🌐".to_owned(),
+        },
+        DocxTextReplacement {
+          start: base.saturating_add(2),
+          end: base.saturating_add(5),
+          replacement: "[A]".to_owned(),
+        },
+      ]
+    })
+    .collect();
+  let result = rewrite_docx_text(
+    &source,
+    &[DocxBlockRewrite {
+      location: block.location.clone(),
+      expected_text: block.text.clone(),
+      replacements,
+    }],
+  )?;
+  let rewritten = extract_docx_text(&result.document)?;
+  let output = rewritten.blocks.first().ok_or("missing rewritten block")?;
+  assert_eq!(output.text, "😀[A]🌐".repeat(count));
+  assert_eq!(output.segments.len(), block.segments.len());
+  let xml = String::from_utf8(part(&result.document, "word/document.xml")?)?;
+  assert_eq!(xml.matches(">😀[A]</w:t>").count(), count);
+  assert_eq!(xml.matches(">🌐</w:t>").count(), count);
+  Ok(())
+}
+
+#[test]
 fn preserves_greater_than_characters_inside_text_node_attributes()
 -> Result<(), Box<dyn std::error::Error>> {
   let source = docx(&format!(
