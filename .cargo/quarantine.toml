@@ -1,4 +1,7 @@
 # Crate versions admitted before the five-day quarantine.
 excludes = [
   "serde_json@1.0.157", # quarantine-expires: 2026-12-12T03:08:16.000Z
+  "stella-aho-corasick-core", # quarantine-excluded-since: 2026-12-19T17:50:46.000Z
+  "stella-fuzzy-search-core", # quarantine-excluded-since: 2026-12-19T17:50:46.000Z
+  "stella-regex-set-core", # quarantine-excluded-since: 2026-12-19T17:50:46.000Z
 ]

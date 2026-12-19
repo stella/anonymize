@@ -109,6 +109,7 @@ function buildNativePipelinePackage(args) {
     process.execPath,
     [
       join(packageRoot, "scripts", "build-native-pipeline-package.mjs"),
+      "--compressed",
       ...args,
     ],
     {
