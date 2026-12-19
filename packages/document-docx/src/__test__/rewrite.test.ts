@@ -244,6 +244,62 @@ describe("rewriteDocxText", () => {
     ).toThrow(DocxRewriteError);
   });
 
+  test("adjacent UTF-16 rewrites match flat text at every run split", () => {
+    const prefix = "😀:";
+    const first = "e\u0301𐐀";
+    const second = "東京";
+    const suffix = ":🧩";
+    const text = prefix + first + second + suffix;
+    const middle = prefix.length + first.length;
+    const end = middle + second.length;
+    const scalars = Array.from(text);
+    const partitions = [
+      [text],
+      scalars,
+      ...scalars
+        .slice(1)
+        .map((_, index) => [
+          scalars.slice(0, index + 1).join(""),
+          scalars.slice(index + 1).join(""),
+        ]),
+    ];
+    const replacements = [
+      { start: middle, end, replacement: "🌐!" },
+      { start: prefix.length, end: middle, replacement: "[A]" },
+    ];
+    const expected = replacements.reduce(
+      (value, edit) =>
+        value.slice(0, edit.start) + edit.replacement + value.slice(edit.end),
+      text,
+    );
+    for (const partition of partitions) {
+      const runs = partition
+        .map((run) => `<w:r><w:t>${run}</w:t></w:r>`)
+        .join("");
+      const archive = docx(`<w:p>${runs}</w:p>`);
+      const plan = rewriteForFirstBlock(archive, replacements);
+      expect(plan.expectedText).toBe(text);
+      const result = rewriteDocxText(archive, [plan]);
+      expect(extractDocxText(result.document).blocks.at(0)?.text).toBe(
+        expected,
+      );
+
+      const overlapping = rewriteForFirstBlock(archive, [
+        { start: middle, end, replacement: "🌐!" },
+        { start: prefix.length, end: middle + 1, replacement: "[A]" },
+      ]);
+      expect(() => rewriteDocxText(archive, [overlapping])).toThrow(
+        "must not overlap",
+      );
+      const brokenPair = rewriteForFirstBlock(archive, [
+        { start: middle - 1, end, replacement: "[A]" },
+      ]);
+      expect(() => rewriteDocxText(archive, [brokenPair])).toThrow(
+        "UTF-16 boundaries",
+      );
+    }
+  });
+
   test("rejects offsets that split a UTF-16 surrogate pair", () => {
     const archive = docx("<w:p><w:r><w:t>😀 Alice</w:t></w:r></w:p>");
     expect(() =>
