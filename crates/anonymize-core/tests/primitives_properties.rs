@@ -15,9 +15,10 @@ use proptest::{
 };
 use stella_anonymize_core::{
   DetectionSource, Entity, Error, LiteralSearchOptions, OperatorConfig,
-  PipelineEntity, RedactionReplacement, RegexSearchOptions, SearchIndex,
-  SearchIndexArtifacts, SearchMatch, SearchOptions, SearchPattern, deanonymise,
-  merge_and_dedup, normalize_for_search, redact_text, sanitize_entities,
+  PipelineEntity, RedactionEntry, RedactionReplacement, RegexSearchOptions,
+  SearchIndex, SearchIndexArtifacts, SearchMatch, SearchOptions, SearchPattern,
+  deanonymise, merge_and_dedup, normalize_for_search, redact_text,
+  sanitize_entities,
 };
 
 const PROPERTY_CASES: u32 = 128;
@@ -498,6 +499,25 @@ proptest! {
     cases: PROPERTY_CASES,
     ..ProptestConfig::default()
   })]
+
+  #[test]
+  fn placeholder_restoration_matches_ordered_replacement(
+    parts in collection::vec(sample::select(vec!["[A_1]", "[B_2]", "[č_3]", "[unknown_4]", "[A_", "]", "字", " "]), 0..32),
+    replacements in collection::vec((
+      sample::select(vec!["[A_1]", "[B_2]", "[č_3]"]),
+      sample::select(vec!["", "1", "α", "🙂", "$&", "]"]),
+    ), 2..12),
+  ) {
+    let text = parts.concat();
+    let entries = replacements.into_iter().map(|(key, value)| RedactionEntry {
+      placeholder: key.to_owned(),
+      original: value.to_owned(),
+    }).collect::<Vec<_>>();
+    let expected = entries.iter().fold(text.clone(), |current, entry| {
+      current.replace(&entry.placeholder, &entry.original)
+    });
+    prop_assert_eq!(deanonymise(&text, &entries), expected);
+  }
 
   #[test]
   fn generated_redactions_round_trip_on_utf8_boundaries(
