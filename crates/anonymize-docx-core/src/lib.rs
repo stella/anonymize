@@ -609,15 +609,16 @@ fn validate_replacement(
   replacement: &DocxTextReplacement,
   cursor: &mut Utf16Cursor<'_>,
 ) -> Result<(), DocxRewriteError> {
-  if replacement.start < replacement.end && replacement.start < cursor.offset {
+  let DocxTextReplacement { start, end, .. } = *replacement;
+  if start < end && start < cursor.offset {
     return Err(rewrite_error(
       DocxRewriteErrorCode::InvalidReplacement,
       "DOCX replacement spans must not overlap",
     ));
   }
-  if replacement.start >= replacement.end
-    || cursor.take_until(replacement.start).is_none()
-    || cursor.take_until(replacement.end).is_none()
+  if start >= end
+    || cursor.take_until(start).is_none()
+    || cursor.take_until(end).is_none()
   {
     return Err(rewrite_error(
       DocxRewriteErrorCode::InvalidReplacement,
@@ -679,7 +680,8 @@ fn plan_block_updates(
   let mut updates = Vec::new();
   for segment in &block.segments {
     let Some(next) = edits.peek() else { break };
-    if segment.start > text.offset && next.start < segment.start {
+    let first_uncovered = next.start.max(text.offset);
+    if first_uncovered < segment.start {
       return Err(unsupported_span());
     }
     text.take_until(segment.start).ok_or_else(stale_segment)?;
