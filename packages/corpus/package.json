@@ -6,7 +6,7 @@
   "type": "module",
   "license": "Apache-2.0",
   "scripts": {
-    "typecheck": "bun check --no-pretty --all --project=tsconfig.json && bun check --no-pretty --all --project=tsconfig.test.json",
+    "typecheck": "bun check -i --no-pretty --all --project=tsconfig.json && bun check -i --no-pretty --all --project=tsconfig.test.json",
     "test": "bun test"
   },
   "dependencies": {
