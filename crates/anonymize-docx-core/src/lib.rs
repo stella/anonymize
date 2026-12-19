@@ -548,21 +548,28 @@ fn map_extraction_error(source: &DocxError) -> DocxRewriteError {
   rewrite_error(code, source.to_string())
 }
 
-fn utf16_byte_index(value: &str, offset: usize) -> Option<usize> {
-  if offset == 0 {
-    return Some(0);
-  }
-  let mut utf16_offset = 0_usize;
-  for (byte_index, character) in value.char_indices() {
-    if utf16_offset == offset {
-      return Some(byte_index);
+// Each cursor owns only the unconsumed suffix, so looking up ordered
+// UTF-16 boundaries cannot rescan the paragraph from the start.
+struct Utf16Cursor<'a> {
+  remaining: &'a str,
+  offset: usize,
+}
+
+impl<'a> Utf16Cursor<'a> {
+  fn take_until(&mut self, end: usize) -> Option<&'a str> {
+    let mut units = end.checked_sub(self.offset)?;
+    let mut chars = self.remaining.chars();
+    while units > 0 {
+      units = units.checked_sub(chars.next()?.len_utf16())?;
     }
-    utf16_offset = utf16_offset.checked_add(character.len_utf16())?;
-    if utf16_offset > offset {
-      return None;
-    }
+    let rest = chars.as_str();
+    let prefix = self
+      .remaining
+      .get(..self.remaining.len().checked_sub(rest.len())?)?;
+    self.remaining = rest;
+    self.offset = end;
+    Some(prefix)
   }
-  (utf16_offset == offset).then_some(value.len())
 }
 
 fn is_valid_xml_text(value: &str) -> bool {
@@ -600,11 +607,18 @@ fn escape_xml_text(value: &str) -> String {
 
 fn validate_replacement(
   replacement: &DocxTextReplacement,
-  block_text: &str,
+  cursor: &mut Utf16Cursor<'_>,
 ) -> Result<(), DocxRewriteError> {
-  if replacement.start >= replacement.end
-    || utf16_byte_index(block_text, replacement.start).is_none()
-    || utf16_byte_index(block_text, replacement.end).is_none()
+  let DocxTextReplacement { start, end, .. } = *replacement;
+  if start < end && start < cursor.offset {
+    return Err(rewrite_error(
+      DocxRewriteErrorCode::InvalidReplacement,
+      "DOCX replacement spans must not overlap",
+    ));
+  }
+  if start >= end
+    || cursor.take_until(start).is_none()
+    || cursor.take_until(end).is_none()
   {
     return Err(rewrite_error(
       DocxRewriteErrorCode::InvalidReplacement,
@@ -630,213 +644,95 @@ fn validate_replacement(
   Ok(())
 }
 
-fn covered_text_segments<'a>(
-  block: &'a DocxTextBlock,
-  replacement: &DocxTextReplacement,
-) -> Result<Vec<&'a DocxTextSegment>, DocxRewriteError> {
-  let segments = block
-    .segments
-    .iter()
-    .filter(|segment| {
-      segment.start < replacement.end && segment.end > replacement.start
-    })
-    .collect::<Vec<_>>();
-  let mut cursor = replacement.start;
-  for segment in &segments {
-    if segment.source != DocxSegmentSource::Text
-      || segment.start > cursor
-      || segment
-        .contexts
-        .iter()
-        .any(|context| matches!(context, DocxInlineContext::Revision { .. }))
-    {
-      return Err(rewrite_error(
-        DocxRewriteErrorCode::UnsupportedReplacement,
-        "DOCX replacements must stay within contiguous non-revision text segments",
-      ));
-    }
-    cursor = replacement.end.min(segment.end);
-  }
-  if segments.is_empty() || cursor != replacement.end {
-    return Err(rewrite_error(
-      DocxRewriteErrorCode::UnsupportedReplacement,
-      "DOCX replacements must stay within contiguous non-revision text segments",
-    ));
-  }
-  Ok(segments)
+fn unsupported_span() -> DocxRewriteError {
+  rewrite_error(
+    DocxRewriteErrorCode::UnsupportedReplacement,
+    "DOCX replacements must stay within contiguous non-revision text segments",
+  )
 }
 
-fn replace_utf16_range(
-  value: &str,
-  start: usize,
-  end: usize,
-  replacement: &str,
-) -> Result<String, DocxRewriteError> {
-  let start_byte = utf16_byte_index(value, start).ok_or_else(|| {
-    rewrite_error(
-      DocxRewriteErrorCode::InvalidReplacement,
-      "DOCX replacement start is not a UTF-16 boundary",
-    )
-  })?;
-  let end_byte = utf16_byte_index(value, end).ok_or_else(|| {
-    rewrite_error(
-      DocxRewriteErrorCode::InvalidReplacement,
-      "DOCX replacement end is not a UTF-16 boundary",
-    )
-  })?;
-  let mut updated = String::with_capacity(
-    value
-      .len()
-      .saturating_sub(end_byte.saturating_sub(start_byte))
-      .saturating_add(replacement.len()),
-  );
-  updated.push_str(value.get(..start_byte).ok_or_else(|| {
-    rewrite_error(
-      DocxRewriteErrorCode::InvalidReplacement,
-      "DOCX replacement start is unavailable",
-    )
-  })?);
-  updated.push_str(replacement);
-  updated.push_str(value.get(end_byte..).ok_or_else(|| {
-    rewrite_error(
-      DocxRewriteErrorCode::InvalidReplacement,
-      "DOCX replacement end is unavailable",
-    )
-  })?);
-  Ok(updated)
+fn stale_segment() -> DocxRewriteError {
+  rewrite_error(
+    DocxRewriteErrorCode::StaleExtraction,
+    "DOCX text segment is unavailable",
+  )
 }
 
-#[allow(clippy::too_many_lines)]
 fn plan_block_updates(
   block: &DocxTextBlock,
   rewrite: &DocxBlockRewrite,
 ) -> Result<Vec<TextNodeUpdate>, DocxRewriteError> {
   let mut replacements = rewrite.replacements.iter().collect::<Vec<_>>();
   replacements.sort_by_key(|replacement| replacement.start);
-  for (index, replacement) in replacements.iter().enumerate() {
-    validate_replacement(replacement, &block.text)?;
-    if index > 0
-      && replacements
-        .get(index.saturating_sub(1))
-        .is_some_and(|previous| previous.end > replacement.start)
-    {
-      return Err(rewrite_error(
-        DocxRewriteErrorCode::InvalidReplacement,
-        "DOCX replacement spans must not overlap",
-      ));
-    }
+  let mut validation = Utf16Cursor {
+    remaining: &block.text,
+    offset: 0,
+  };
+  for replacement in &replacements {
+    validate_replacement(replacement, &mut validation)?;
   }
 
-  let mut values = HashMap::<Vec<usize>, TextNodeUpdate>::new();
-  let mut originals = HashMap::<Vec<usize>, String>::new();
+  let mut edits = replacements.into_iter().peekable();
+  let mut text = Utf16Cursor {
+    remaining: &block.text,
+    offset: 0,
+  };
+  let mut updates = Vec::new();
   for segment in &block.segments {
-    if segment.source != DocxSegmentSource::Text {
+    let Some(next) = edits.peek() else { break };
+    let first_uncovered = next.start.max(text.offset);
+    if first_uncovered < segment.start {
+      return Err(unsupported_span());
+    }
+    text.take_until(segment.start).ok_or_else(stale_segment)?;
+    let original = text.take_until(segment.end).ok_or_else(stale_segment)?;
+    if next.start >= segment.end {
       continue;
     }
-    let start =
-      utf16_byte_index(&block.text, segment.start).ok_or_else(|| {
-        rewrite_error(
-          DocxRewriteErrorCode::StaleExtraction,
-          "DOCX text segment start is unavailable",
-        )
-      })?;
-    let end = utf16_byte_index(&block.text, segment.end).ok_or_else(|| {
-      rewrite_error(
-        DocxRewriteErrorCode::StaleExtraction,
-        "DOCX text segment end is unavailable",
-      )
-    })?;
-    let original = block
-      .text
-      .get(start..end)
-      .ok_or_else(|| {
-        rewrite_error(
-          DocxRewriteErrorCode::StaleExtraction,
-          "DOCX text segment is unavailable",
-        )
-      })?
-      .to_owned();
-    values.insert(
-      segment.xml_path.clone(),
-      TextNodeUpdate {
+    if segment.source != DocxSegmentSource::Text
+      || segment
+        .contexts
+        .iter()
+        .any(|context| matches!(context, DocxInlineContext::Revision { .. }))
+    {
+      return Err(unsupported_span());
+    }
+    let mut run = Utf16Cursor {
+      remaining: original,
+      offset: segment.start,
+    };
+    let mut value = String::new();
+    while let Some(edit) = edits.peek() {
+      if edit.start >= segment.end {
+        break;
+      }
+      // A spanning edit writes its replacement in the first run only.
+      // Keep it pending until the run containing its end.
+      if edit.start >= segment.start {
+        value.push_str(run.take_until(edit.start).ok_or_else(stale_segment)?);
+        value.push_str(&edit.replacement);
+      }
+      run
+        .take_until(edit.end.min(segment.end))
+        .ok_or_else(stale_segment)?;
+      if edit.end > segment.end {
+        break;
+      }
+      let _ = edits.next();
+    }
+    value.push_str(run.remaining);
+    if value != original {
+      updates.push(TextNodeUpdate {
         path: segment.xml_path.clone(),
         original_byte_length: original.len(),
-        value: original.clone(),
-      },
-    );
-    originals.insert(segment.xml_path.clone(), original);
-  }
-
-  for replacement in replacements.into_iter().rev() {
-    let segments = covered_text_segments(block, replacement)?;
-    let first = segments.first().ok_or_else(|| {
-      rewrite_error(
-        DocxRewriteErrorCode::UnsupportedReplacement,
-        "DOCX replacement text segments are unavailable",
-      )
-    })?;
-    let last = segments.last().ok_or_else(|| {
-      rewrite_error(
-        DocxRewriteErrorCode::UnsupportedReplacement,
-        "DOCX replacement text segments are unavailable",
-      )
-    })?;
-    let first_start = replacement.start.saturating_sub(first.start);
-    let last_end = replacement.end.saturating_sub(last.start);
-    if first.xml_path == last.xml_path {
-      let update = values.get_mut(&first.xml_path).ok_or_else(|| {
-        rewrite_error(
-          DocxRewriteErrorCode::UnsupportedReplacement,
-          "DOCX replacement text nodes are unavailable",
-        )
-      })?;
-      update.value = replace_utf16_range(
-        &update.value,
-        first_start,
-        last_end,
-        &replacement.replacement,
-      )?;
-      continue;
+        value,
+      });
     }
-    let first_update = values.get_mut(&first.xml_path).ok_or_else(|| {
-      rewrite_error(
-        DocxRewriteErrorCode::UnsupportedReplacement,
-        "DOCX replacement text nodes are unavailable",
-      )
-    })?;
-    let first_length = utf16_len(&first_update.value);
-    first_update.value = replace_utf16_range(
-      &first_update.value,
-      first_start,
-      first_length,
-      &replacement.replacement,
-    )?;
-    for segment in segments
-      .iter()
-      .skip(1)
-      .take(segments.len().saturating_sub(2))
-    {
-      if let Some(update) = values.get_mut(&segment.xml_path) {
-        update.value.clear();
-      }
-    }
-    let last_update = values.get_mut(&last.xml_path).ok_or_else(|| {
-      rewrite_error(
-        DocxRewriteErrorCode::UnsupportedReplacement,
-        "DOCX replacement text nodes are unavailable",
-      )
-    })?;
-    last_update.value =
-      replace_utf16_range(&last_update.value, 0, last_end, "")?;
   }
-  Ok(
-    values
-      .into_iter()
-      .filter_map(|(path, update)| {
-        (originals.get(&path) != Some(&update.value)).then_some(update)
-      })
-      .collect(),
-  )
+  if edits.next().is_some() {
+    return Err(unsupported_span());
+  }
+  Ok(updates)
 }
 
 fn node_at_path<'tree, 'input>(
@@ -1391,6 +1287,7 @@ fn suppressed_by_markup_compatibility(node: Node<'_, '_>) -> bool {
   })
 }
 
+#[cfg(test)]
 fn utf16_len(value: &str) -> usize {
   value.encode_utf16().count()
 }
