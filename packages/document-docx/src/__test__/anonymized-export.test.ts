@@ -1,5 +1,4 @@
 import { describe, expect, test } from "bun:test";
-import { strToU8, unzipSync, zipSync } from "fflate";
 
 import {
   loadNativeAnonymizeBinding,
@@ -11,6 +10,7 @@ import {
   rewriteDocxForAnonymizedExport,
 } from "../index";
 import type { DocxExtraction } from "../types";
+import { readFixture, zipFixture } from "./archive";
 
 const CONTENT_TYPES =
   "http://schemas.openxmlformats.org/package/2006/content-types";
@@ -23,17 +23,17 @@ const WORD_CONTENT =
   "application/vnd.openxmlformats-officedocument.wordprocessingml.";
 
 const documentWithMetadata = (extraEntries: Record<string, Uint8Array> = {}) =>
-  zipSync({
-    "[Content_Types].xml": strToU8(
+  zipFixture({
+    "[Content_Types].xml": Buffer.from(
       `<Types xmlns="${CONTENT_TYPES}"><Override PartName="/word/document.xml" ContentType="${WORD_CONTENT}document.main+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>`,
     ),
-    "_rels/.rels": strToU8(
+    "_rels/.rels": Buffer.from(
       `<Relationships xmlns="${PACKAGE_RELS}"><Relationship Id="rId1" Type="${OFFICE_RELS}/officeDocument" Target="word/document.xml"/><Relationship Id="rId2" Type="${PACKAGE_RELS}/metadata/core-properties" Target="docProps/core.xml"/></Relationships>`,
     ),
-    "word/document.xml": strToU8(
+    "word/document.xml": Buffer.from(
       `<w:document xmlns:w="${WORD}"><w:body><w:p w:rsidR="00112233"><w:bookmarkStart w:id="1" w:name="Private Bookmark"/><w:r><w:t>Alice signed.</w:t></w:r></w:p></w:body></w:document>`,
     ),
-    "docProps/core.xml": strToU8(
+    "docProps/core.xml": Buffer.from(
       '<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties"><cp:keywords>Private metadata</cp:keywords></cp:coreProperties>',
     ),
     ...extraEntries,
@@ -86,7 +86,7 @@ describe("rewriteDocxForAnonymizedExport", () => {
       },
     });
 
-    const entries = unzipSync(result.document);
+    const entries = readFixture(result.document);
     expect(entries["docProps/core.xml"]).toBeUndefined();
     const documentXml = new TextDecoder().decode(entries["word/document.xml"]);
     expect(documentXml).toContain("█████ signed.");
@@ -158,7 +158,7 @@ describe("rewriteDocxForAnonymizedExport", () => {
       throw new Error("finalization must receive the rewritten document");
     }
     const documentXml = new TextDecoder().decode(
-      unzipSync(rewritten)["word/document.xml"],
+      readFixture(rewritten)["word/document.xml"],
     );
     expect(documentXml).toContain("█████ signed.");
   });

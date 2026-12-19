@@ -1,5 +1,4 @@
 import { describe, expect, test } from "bun:test";
-import { strToU8, unzipSync, zipSync } from "fflate";
 
 import {
   DocxRestorationError,
@@ -7,6 +6,7 @@ import {
   extractDocxText,
   restoreDocxText,
 } from "../index";
+import { readFixture, zipFixture } from "./archive";
 
 const CONTENT_TYPES_NAMESPACE =
   "http://schemas.openxmlformats.org/package/2006/content-types";
@@ -20,14 +20,14 @@ const DOCUMENT_CONTENT_TYPE =
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml";
 
 const docx = (body: string): Uint8Array =>
-  zipSync({
-    "[Content_Types].xml": strToU8(
+  zipFixture({
+    "[Content_Types].xml": Buffer.from(
       `<Types xmlns="${CONTENT_TYPES_NAMESPACE}"><Override PartName="/word/document.xml" ContentType="${DOCUMENT_CONTENT_TYPE}"/></Types>`,
     ),
-    "_rels/.rels": strToU8(
+    "_rels/.rels": Buffer.from(
       `<Relationships xmlns="${PACKAGE_RELATIONSHIP_NAMESPACE}"><Relationship Id="rId1" Type="${RELATIONSHIP_NAMESPACE}/officeDocument" Target="word/document.xml"/></Relationships>`,
     ),
-    "word/document.xml": strToU8(
+    "word/document.xml": Buffer.from(
       `<w:document xmlns:w="${WORD_NAMESPACE}"><w:body>${body}</w:body></w:document>`,
     ),
     "word/media/image.bin": new Uint8Array([0, 1, 2, 3, 255]),
@@ -96,11 +96,11 @@ describe("restoreDocxText", () => {
       "Contact Alice and Alice.",
     );
     expect(restoredInputs).toEqual(["", "[PERSON_matter%5F1_1]", ""]);
-    expect(unzipSync(result.document)["word/media/image.bin"]).toEqual(
+    expect(readFixture(result.document)["word/media/image.bin"]).toEqual(
       new Uint8Array([0, 1, 2, 3, 255]),
     );
     const xml = new TextDecoder().decode(
-      unzipSync(result.document)["word/document.xml"],
+      readFixture(result.document)["word/document.xml"],
     );
     expect(xml).toContain("<w:rPr><w:b/></w:rPr>");
   });
@@ -256,12 +256,12 @@ describe("restoreDocxText", () => {
       }),
     ).toThrow("contiguous non-revision text segments");
 
-    const entries = unzipSync(
+    const entries = readFixture(
       docx("<w:p><w:r><w:t>[PERSON_matter%5F1_1]</w:t></w:r></w:p>"),
     );
-    const signed = zipSync({
+    const signed = zipFixture({
       ...entries,
-      "_XmlSignatures/sig1.xml": strToU8("<Signature/>"),
+      "_XmlSignatures/sig1.xml": Buffer.from("<Signature/>"),
     });
     expect(() =>
       restoreDocxText({
