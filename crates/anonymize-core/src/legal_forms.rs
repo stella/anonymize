@@ -495,6 +495,11 @@ pub(crate) fn process_legal_form_matches(
   for candidate in candidates {
     process_candidate(&mut entities, full_text, &candidate, data);
   }
+  retain_longest_per_start(&mut entities);
+  Ok(entities)
+}
+
+fn retain_longest_per_start(entities: &mut Vec<PipelineEntity>) {
   let mut seen_spans = HashSet::new();
   entities.retain(|entity| seen_spans.insert((entity.start, entity.end)));
   let emitted_spans = entities
@@ -506,7 +511,6 @@ pub(crate) fn process_legal_form_matches(
       .iter()
       .any(|&(start, end)| start == entity.start && end > entity.end)
   });
-  Ok(entities)
 }
 
 const MAX_INSTITUTIONAL_COMPLEMENT_TOKENS: usize = 12;
