@@ -66,6 +66,8 @@
       "dowód osobisty nr",
       "dowodem osobistym nr",
       "dowodem osobistym serii",
+      "dowód osobisty serii",
+      "dowodu osobistego serii",
       "nr dowodu",
       "numer dowodu osobistego",
       "nr dowodu osobistego",
@@ -283,7 +285,7 @@
     "label": "land parcel",
     "strategy": {
       "type": "match-pattern",
-      "pattern": "^[0-9]{1,6}(?:/[0-9]{1,5})?\\b"
+      "pattern": "^[0-9]{1,6}(?:/[0-9]{1,5})?\\b(?!/)"
     },
     "triggers": [
       "działka nr",
@@ -299,7 +301,7 @@
     "label": "land parcel",
     "strategy": {
       "type": "match-pattern",
-      "pattern": "^[0-9]{6}_[0-9]\\.[0-9]{4}\\.[0-9]+(?:/[0-9]+)?\\b"
+      "pattern": "^[0-9]{6}_[0-9]\\.[0-9]{4}\\.[0-9]+(?:/[0-9]+)?\\b(?!/)"
     },
     "triggers": ["identyfikator działki", "identyfikator działki ewidencyjnej"],
     "extensions": ["add-colon"]
@@ -316,6 +318,8 @@
       "KW",
       "księga wieczysta",
       "księga wieczysta nr",
+      "księgi wieczystej",
+      "księdze wieczystej",
       "księgi wieczystej nr",
       "księdze wieczystej nr",
       "numer księgi wieczystej",

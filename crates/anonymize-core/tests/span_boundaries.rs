@@ -1124,14 +1124,30 @@ fn polish_legal_identifiers_preserve_labels_and_surrounding_prose() {
       prepared_search_config_from_binding(binding).unwrap(),
     )
     .unwrap();
-    for &(family, prefix, value, suffix) in &cases {
+    for text in [
+      "działka nr 123/456789",
+      "działka nr 123/abc",
+      "działka nr 123/4/5",
+      "identyfikator działki 146501_1.0001.123/abc",
+    ] {
+      assert_eq!(redact(&engine, text), text);
+    }
+    for &(family, prefix, value, suffix) in cases.iter().chain(&[
+      ("id", "dowód osobisty serii ", "ABL 575412", "."),
+      ("id", "dowodu osobistego serii ", "ABL575412", "."),
+      ("kw", "w księdze wieczystej ", "WA1M/00987654/5", "."),
+      ("kw", "z księgi wieczystej ", "WA1M/00987654/5", "."),
+    ]) {
       let text = format!("{prefix}{value}{suffix}");
       let result = engine
         .redact_static_entities(&text, &OperatorConfig::default())
         .unwrap();
       if language == "en" {
         // International regexes can independently match numeric IDs.
-        if matches!(family, "id" | "passport" | "court" | "kw") {
+        if matches!(
+          family,
+          "id" | "passport" | "court" | "kw" | "residence" | "parcel"
+        ) {
           assert!(
             !result.resolved_entities.iter().any(|e| {
               e.text == value

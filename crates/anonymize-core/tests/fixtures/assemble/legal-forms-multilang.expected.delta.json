@@ -2246,32 +2246,32 @@
         {
           "type": "copy",
           "start": 2505,
-          "end": 2751
+          "end": 2759
         },
         {
           "type": "copy",
-          "start": 3174,
-          "end": 3215
+          "start": 3182,
+          "end": 3223
         },
         {
           "type": "copy",
-          "start": 3222,
+          "start": 3230,
+          "end": 3234
+        },
+        {
+          "type": "copy",
+          "start": 3235,
+          "end": 3237
+        },
+        {
+          "type": "copy",
+          "start": 3223,
           "end": 3226
         },
         {
           "type": "copy",
-          "start": 3227,
-          "end": 3229
-        },
-        {
-          "type": "copy",
-          "start": 3215,
-          "end": 3218
-        },
-        {
-          "type": "copy",
-          "start": 3232,
-          "end": 3234
+          "start": 3240,
+          "end": 3242
         }
       ]
     },
@@ -2511,7 +2511,7 @@
         "triggers",
         "end"
       ],
-      "value": 2030
+      "value": 2038
     },
     {
       "type": "set",
@@ -2691,32 +2691,32 @@
         {
           "type": "copy",
           "start": 1098,
-          "end": 1344
+          "end": 1352
         },
         {
           "type": "copy",
-          "start": 1767,
-          "end": 1808
+          "start": 1775,
+          "end": 1816
         },
         {
           "type": "copy",
-          "start": 1815,
+          "start": 1823,
+          "end": 1827
+        },
+        {
+          "type": "copy",
+          "start": 1828,
+          "end": 1830
+        },
+        {
+          "type": "copy",
+          "start": 1816,
           "end": 1819
         },
         {
           "type": "copy",
-          "start": 1820,
-          "end": 1822
-        },
-        {
-          "type": "copy",
-          "start": 1808,
-          "end": 1811
-        },
-        {
-          "type": "copy",
-          "start": 1825,
-          "end": 1827
+          "start": 1833,
+          "end": 1835
         }
       ]
     },

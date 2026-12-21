@@ -453,14 +453,25 @@ pub(crate) fn process_legal_form_matches(
     }
 
     // A docket such as "II SA/Wa 123/24" can look like a company
-    // ending in SA. A number is not needed to disambiguate its prefix.
+    // ending in SA. Require a short court code followed by a number so
+    // names ending in a Roman numeral before a branch still qualify.
     if full_text
       .get(suffix_end..)
       .and_then(|tail| tail.strip_prefix('/'))
-      .is_some_and(starts_upper)
+      .and_then(|tail| tail.get(..tail.floor_char_boundary(16)))
+      .and_then(|tail| tail.split_once(char::is_whitespace))
+      .is_some_and(|(code, number)| {
+        starts_upper(code)
+          && code.chars().all(char::is_alphabetic)
+          && (2..=4).contains(&code.chars().count())
+          && number
+            .trim_start()
+            .starts_with(|ch: char| ch.is_ascii_digit())
+      })
       && full_text
         .get(candidate_start..effective_suffix_start)
-        .is_some_and(|name| is_roman_numeral(name.trim_end()))
+        .and_then(|name| name.split_whitespace().next_back())
+        .is_some_and(is_roman_numeral)
     {
       continue;
     }
@@ -4266,7 +4277,11 @@ mod tests {
 
   #[test]
   fn roman_docket_prefixes_are_not_organization_names() {
-    for text in ["II SA/Wa 123/24", "IV SA/Łd 17/2025"] {
+    for text in [
+      "II SA/Wa 123/24",
+      "IV SA/Łd 17/2025",
+      "Wyrok II SA/Wa 123/24",
+    ] {
       assert!(legal_form_entities(text, &["SA"], &[]).is_empty());
     }
     assert_eq!(

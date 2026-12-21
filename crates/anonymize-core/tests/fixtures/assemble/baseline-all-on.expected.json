@@ -29077,6 +29077,16 @@
     },
     {
       "kind": "literal-with-options",
+      "pattern": "dowód osobisty serii",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "dowodu osobistego serii",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
       "pattern": "nr dowodu",
       "case_insensitive": true
     },
@@ -29118,6 +29128,16 @@
     {
       "kind": "literal-with-options",
       "pattern": "dowodem osobistym serii:",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "dowód osobisty serii:",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "dowodu osobistego serii:",
       "case_insensitive": true
     },
     {
@@ -29917,6 +29937,16 @@
     },
     {
       "kind": "literal-with-options",
+      "pattern": "księgi wieczystej",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "księdze wieczystej",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
       "pattern": "księgi wieczystej nr",
       "case_insensitive": true
     },
@@ -29953,6 +29983,16 @@
     {
       "kind": "literal-with-options",
       "pattern": "księga wieczysta nr:",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "księgi wieczystej:",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "księdze wieczystej:",
       "case_insensitive": true
     },
     {
@@ -47651,6 +47691,26 @@
         "include_trigger": false
       },
       {
+        "trigger": "dowód osobisty serii",
+        "label": "identity card number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[A-Z]{3}[ \\u00a0]?[0-9]{6}\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "dowodu osobistego serii",
+        "label": "identity card number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[A-Z]{3}[ \\u00a0]?[0-9]{6}\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
         "trigger": "nr dowodu",
         "label": "identity card number",
         "strategy": {
@@ -47732,6 +47792,26 @@
       },
       {
         "trigger": "dowodem osobistym serii:",
+        "label": "identity card number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[A-Z]{3}[ \\u00a0]?[0-9]{6}\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "dowód osobisty serii:",
+        "label": "identity card number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[A-Z]{3}[ \\u00a0]?[0-9]{6}\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "dowodu osobistego serii:",
         "label": "identity card number",
         "strategy": {
           "type": "match-pattern",
@@ -49811,7 +49891,7 @@
         "label": "land parcel",
         "strategy": {
           "type": "match-pattern",
-          "pattern": "^[0-9]{1,6}(?:/[0-9]{1,5})?\\b"
+          "pattern": "^[0-9]{1,6}(?:/[0-9]{1,5})?\\b(?!/)"
         },
         "validations": [],
         "include_trigger": false
@@ -49821,7 +49901,7 @@
         "label": "land parcel",
         "strategy": {
           "type": "match-pattern",
-          "pattern": "^[0-9]{1,6}(?:/[0-9]{1,5})?\\b"
+          "pattern": "^[0-9]{1,6}(?:/[0-9]{1,5})?\\b(?!/)"
         },
         "validations": [],
         "include_trigger": false
@@ -49831,7 +49911,7 @@
         "label": "land parcel",
         "strategy": {
           "type": "match-pattern",
-          "pattern": "^[0-9]{1,6}(?:/[0-9]{1,5})?\\b"
+          "pattern": "^[0-9]{1,6}(?:/[0-9]{1,5})?\\b(?!/)"
         },
         "validations": [],
         "include_trigger": false
@@ -49841,7 +49921,7 @@
         "label": "land parcel",
         "strategy": {
           "type": "match-pattern",
-          "pattern": "^[0-9]{1,6}(?:/[0-9]{1,5})?\\b"
+          "pattern": "^[0-9]{1,6}(?:/[0-9]{1,5})?\\b(?!/)"
         },
         "validations": [],
         "include_trigger": false
@@ -49851,7 +49931,7 @@
         "label": "land parcel",
         "strategy": {
           "type": "match-pattern",
-          "pattern": "^[0-9]{1,6}(?:/[0-9]{1,5})?\\b"
+          "pattern": "^[0-9]{1,6}(?:/[0-9]{1,5})?\\b(?!/)"
         },
         "validations": [],
         "include_trigger": false
@@ -49861,7 +49941,7 @@
         "label": "land parcel",
         "strategy": {
           "type": "match-pattern",
-          "pattern": "^[0-9]{1,6}(?:/[0-9]{1,5})?\\b"
+          "pattern": "^[0-9]{1,6}(?:/[0-9]{1,5})?\\b(?!/)"
         },
         "validations": [],
         "include_trigger": false
@@ -49871,7 +49951,7 @@
         "label": "land parcel",
         "strategy": {
           "type": "match-pattern",
-          "pattern": "^[0-9]{1,6}(?:/[0-9]{1,5})?\\b"
+          "pattern": "^[0-9]{1,6}(?:/[0-9]{1,5})?\\b(?!/)"
         },
         "validations": [],
         "include_trigger": false
@@ -49881,7 +49961,7 @@
         "label": "land parcel",
         "strategy": {
           "type": "match-pattern",
-          "pattern": "^[0-9]{1,6}(?:/[0-9]{1,5})?\\b"
+          "pattern": "^[0-9]{1,6}(?:/[0-9]{1,5})?\\b(?!/)"
         },
         "validations": [],
         "include_trigger": false
@@ -49891,7 +49971,7 @@
         "label": "land parcel",
         "strategy": {
           "type": "match-pattern",
-          "pattern": "^[0-9]{1,6}(?:/[0-9]{1,5})?\\b"
+          "pattern": "^[0-9]{1,6}(?:/[0-9]{1,5})?\\b(?!/)"
         },
         "validations": [],
         "include_trigger": false
@@ -49901,7 +49981,7 @@
         "label": "land parcel",
         "strategy": {
           "type": "match-pattern",
-          "pattern": "^[0-9]{1,6}(?:/[0-9]{1,5})?\\b"
+          "pattern": "^[0-9]{1,6}(?:/[0-9]{1,5})?\\b(?!/)"
         },
         "validations": [],
         "include_trigger": false
@@ -49911,7 +49991,7 @@
         "label": "land parcel",
         "strategy": {
           "type": "match-pattern",
-          "pattern": "^[0-9]{6}_[0-9]\\.[0-9]{4}\\.[0-9]+(?:/[0-9]+)?\\b"
+          "pattern": "^[0-9]{6}_[0-9]\\.[0-9]{4}\\.[0-9]+(?:/[0-9]+)?\\b(?!/)"
         },
         "validations": [],
         "include_trigger": false
@@ -49921,7 +50001,7 @@
         "label": "land parcel",
         "strategy": {
           "type": "match-pattern",
-          "pattern": "^[0-9]{6}_[0-9]\\.[0-9]{4}\\.[0-9]+(?:/[0-9]+)?\\b"
+          "pattern": "^[0-9]{6}_[0-9]\\.[0-9]{4}\\.[0-9]+(?:/[0-9]+)?\\b(?!/)"
         },
         "validations": [],
         "include_trigger": false
@@ -49931,7 +50011,7 @@
         "label": "land parcel",
         "strategy": {
           "type": "match-pattern",
-          "pattern": "^[0-9]{6}_[0-9]\\.[0-9]{4}\\.[0-9]+(?:/[0-9]+)?\\b"
+          "pattern": "^[0-9]{6}_[0-9]\\.[0-9]{4}\\.[0-9]+(?:/[0-9]+)?\\b(?!/)"
         },
         "validations": [],
         "include_trigger": false
@@ -49941,7 +50021,7 @@
         "label": "land parcel",
         "strategy": {
           "type": "match-pattern",
-          "pattern": "^[0-9]{6}_[0-9]\\.[0-9]{4}\\.[0-9]+(?:/[0-9]+)?\\b"
+          "pattern": "^[0-9]{6}_[0-9]\\.[0-9]{4}\\.[0-9]+(?:/[0-9]+)?\\b(?!/)"
         },
         "validations": [],
         "include_trigger": false
@@ -49978,6 +50058,26 @@
       },
       {
         "trigger": "księga wieczysta nr",
+        "label": "land parcel",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[A-Z]{2}[0-9][A-Z][ \\u00a0]?/[ \\u00a0]?[0-9]{8}[ \\u00a0]?/[ \\u00a0]?[0-9]\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "księgi wieczystej",
+        "label": "land parcel",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[A-Z]{2}[0-9][A-Z][ \\u00a0]?/[ \\u00a0]?[0-9]{8}[ \\u00a0]?/[ \\u00a0]?[0-9]\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "księdze wieczystej",
         "label": "land parcel",
         "strategy": {
           "type": "match-pattern",
@@ -50058,6 +50158,26 @@
       },
       {
         "trigger": "księga wieczysta nr:",
+        "label": "land parcel",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[A-Z]{2}[0-9][A-Z][ \\u00a0]?/[ \\u00a0]?[0-9]{8}[ \\u00a0]?/[ \\u00a0]?[0-9]\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "księgi wieczystej:",
+        "label": "land parcel",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[A-Z]{2}[0-9][A-Z][ \\u00a0]?/[ \\u00a0]?[0-9]{8}[ \\u00a0]?/[ \\u00a0]?[0-9]\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "księdze wieczystej:",
         "label": "land parcel",
         "strategy": {
           "type": "match-pattern",
@@ -121111,7 +121231,7 @@
     },
     "triggers": {
       "start": 1407,
-      "end": 3241
+      "end": 3249
     },
     "deny_list": {
       "start": 0,
