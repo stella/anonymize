@@ -36,6 +36,16 @@
     "validations": [{ "type": "starts-uppercase" }]
   },
   {
+    "id": "it-counsel",
+    "label": "person",
+    "strategy": {
+      "type": "match-pattern",
+      "pattern": "^\\p{Lu}\\p{Ll}+(?:[^\\S\\n]+(?:\\p{Lu}['’])?\\p{Lu}\\p{Ll}+){1,3}\\b",
+      "flags": "u"
+    },
+    "triggers": ["avv."]
+  },
+  {
     "id": "it-tax-id",
     "label": "tax identification number",
     "strategy": { "type": "company-id-value" },
