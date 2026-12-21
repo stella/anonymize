@@ -112,6 +112,26 @@ fn sanitized_text_range(
     break;
   }
 
+  // Address triggers and street patterns can both span into a following
+  // numbered section. Require a sentence boundary so ordinary unit and
+  // house numbers remain part of the address.
+  if entity.label == crate::labels::ADDRESS_LABEL
+    && matches!(
+      entity.source,
+      DetectionSource::Trigger | DetectionSource::Regex
+    )
+    && let Some(marker) = raw_text.find('§')
+    && let Some(prefix) = raw_text.get(start_byte..marker)
+    && prefix.ends_with(char::is_whitespace)
+    && prefix.chars().any(|ch| ch.is_ascii_digit())
+    && prefix.trim_end().ends_with('.')
+    && crate::false_positives::is_marked_section_number(
+      raw_text.get(marker..end_byte)?,
+    )
+  {
+    end_byte = start_byte.saturating_add(prefix.trim_end().len());
+  }
+
   if should_strip_period(entity, raw_text, start_byte, end_byte) {
     end_byte = end_byte.saturating_sub('.'.len_utf8());
   }
@@ -369,6 +389,30 @@ fn last_char(text: &str) -> Option<(char, usize)> {
 #[cfg(test)]
 mod tests {
   use super::*;
+
+  #[test]
+  fn section_boundaries_preserve_units_and_explicit_spans() {
+    for (text, detail) in [
+      ("18 Art Street § 12", None),
+      ("18 Art Street. 12", None),
+      ("18 Art Street. § 12-A", None),
+      ("18 Art Street. § 12 north", None),
+      ("Art Street. § 12", None),
+      ("18 Art Street. § 12", Some(SourceDetail::CustomRegex)),
+    ] {
+      let mut entity = PipelineEntity::detected(
+        0,
+        byte_len(text),
+        crate::labels::ADDRESS_LABEL,
+        text,
+        0.9,
+        DetectionSource::Regex,
+      );
+      entity.source_detail = detail;
+      let original = std::slice::from_ref(&entity);
+      assert_eq!(sanitize_entities(original), original);
+    }
+  }
 
   #[test]
   fn document_sanitization_reuses_unchanged_text_allocation() -> Result<()> {

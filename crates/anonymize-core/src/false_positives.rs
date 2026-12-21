@@ -483,20 +483,22 @@ fn is_section_number(text: &str) -> bool {
   regex_is_match(&SECTION_NUMBER_RE, text.trim())
 }
 
+pub(crate) fn is_marked_section_number(text: &str) -> bool {
+  text.strip_prefix('§').is_some_and(|section| {
+    let section = section.trim();
+    section.starts_with(|ch: char| ch.is_ascii_digit())
+      && section.chars().all(|ch| ch.is_ascii_digit() || ch == '.')
+  })
+}
+
 fn is_explicit_address_section(
   document: &ResolutionDocument<'_>,
   offsets: &ByteOffsets<'_>,
   entity: &PipelineEntity,
 ) -> Result<bool> {
   let trimmed = entity.text.trim();
-  if let Some(section) = trimmed.strip_prefix('§') {
-    return Ok(
-      !section.trim().is_empty()
-        && section
-          .trim()
-          .chars()
-          .all(|ch| ch.is_ascii_digit() || ch == '.'),
-    );
+  if is_marked_section_number(trimmed) {
+    return Ok(true);
   }
   if !is_section_number(trimmed) {
     return Ok(false);
