@@ -17792,7 +17792,7 @@
     },
     {
       "kind": "regex",
-      "pattern": "(?<!\\w)RCCMNL[\\s\\-./]?[A-Z0-9]{11,16}(?!\\w)"
+      "pattern": "(?<!\\w)(?i:[A-Z]{6}[ -]?[0-9LMNPQRSTUV]{2}[ABCDEHLMPRST][0-9LMNPQRSTUV]{2}[ -]?[A-Z][0-9LMNPQRSTUV]{3}[A-Z])(?!\\w)"
     },
     {
       "kind": "regex",

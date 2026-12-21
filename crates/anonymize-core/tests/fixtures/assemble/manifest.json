@@ -9,13 +9,13 @@
   "fixtures": [
     {
       "name": "baseline-all-on",
-      "packageDigest": "0a09aa62ac0cba3ee943b89281dd1d76e428f1c1bf5782c511ce6dcfafe5d67c",
+      "packageDigest": "53095de45568b514dbf38b033c23c899eb9f459233bb28f0fa543d392201512b",
       "hasDictionaries": false,
       "gazetteerCount": 0
     },
     {
       "name": "toggle-off-enableTriggerPhrases",
-      "packageDigest": "a1181b358a6ffb0153b4947ac2495579284a2293bdf5604307931ce2048f7021",
+      "packageDigest": "dc63c084150c6321f8b3b6c2b3bf7b1658bf9921146603e9cb9f811853d32fed",
       "hasDictionaries": false,
       "gazetteerCount": 0
     },
@@ -27,61 +27,61 @@
     },
     {
       "name": "toggle-off-enableLegalForms",
-      "packageDigest": "f11990716d26b6d7c0d386cea71021496bbabd033c1c5578bd0593ba21508e6f",
+      "packageDigest": "c716cb0532e8cf5496fa791e5a078c14153ad91db456d03e2dc91369ae188344",
       "hasDictionaries": false,
       "gazetteerCount": 0
     },
     {
       "name": "toggle-off-enableNameCorpus",
-      "packageDigest": "5cf93d4463e636efd2dbaed0145771f58e6263401fb231862ad963833db0e81e",
+      "packageDigest": "1f5e976177d1fe054cdb02571ffafa7e30376921e353b28d0e1cee19bd100d96",
       "hasDictionaries": false,
       "gazetteerCount": 0
     },
     {
       "name": "toggle-off-enableDenyList",
-      "packageDigest": "20a02efd4f8409f1843349a847cb2a5957c98b2b5d846f84cf786923670919a3",
+      "packageDigest": "0b00b811bdbf0e78bb96a6fd1d43bb597fbf8e600e5f705fc1a7e830fb210ad8",
       "hasDictionaries": false,
       "gazetteerCount": 0
     },
     {
       "name": "toggle-off-enableGazetteer",
-      "packageDigest": "0a09aa62ac0cba3ee943b89281dd1d76e428f1c1bf5782c511ce6dcfafe5d67c",
+      "packageDigest": "53095de45568b514dbf38b033c23c899eb9f459233bb28f0fa543d392201512b",
       "hasDictionaries": false,
       "gazetteerCount": 0
     },
     {
       "name": "toggle-off-enableCountries",
-      "packageDigest": "d0323591577e3efca3e3d3e4f3182993dcad2bcd827d6d6c6723b5ca24ec9a54",
+      "packageDigest": "4267393447030bbb9df62a81981cad5791a101f72e0cb66123b861ccf9f70896",
       "hasDictionaries": false,
       "gazetteerCount": 0
     },
     {
       "name": "toggle-off-enableNer",
-      "packageDigest": "0a09aa62ac0cba3ee943b89281dd1d76e428f1c1bf5782c511ce6dcfafe5d67c",
+      "packageDigest": "53095de45568b514dbf38b033c23c899eb9f459233bb28f0fa543d392201512b",
       "hasDictionaries": false,
       "gazetteerCount": 0
     },
     {
       "name": "toggle-off-enableConfidenceBoost",
-      "packageDigest": "853153afca9e55c078bc3f035281e18fc21561edbfef71c8e150f55f73caf975",
+      "packageDigest": "3d707fd4f905984609e2672e184f33776d6f4053748eb1f1f9a86a27757e30bb",
       "hasDictionaries": false,
       "gazetteerCount": 0
     },
     {
       "name": "toggle-off-enableCoreference",
-      "packageDigest": "ee81ef8aa5e3ce6796af3107f7e9bccaa1f8e5c1be878e11c290d81370a3ff48",
+      "packageDigest": "7a102ee7f68dbb5d815f7d534cdba7e1bff9afd42e271b5841c7c79661460ddc",
       "hasDictionaries": false,
       "gazetteerCount": 0
     },
     {
       "name": "toggle-off-enableZoneClassification",
-      "packageDigest": "3ff8fac6096309622c07f402a9c7ab000876041333ed1c06633fbaa2119b455e",
+      "packageDigest": "13d1c3cdd39ae511be453fc52a90692bea3d44975573beb9977b346395ec4db5",
       "hasDictionaries": false,
       "gazetteerCount": 0
     },
     {
       "name": "toggle-off-enableHotwordRules",
-      "packageDigest": "785b35a26eb92044719b92752cc36c384d13715e5ee3029e6ce3fe9baa9f1d97",
+      "packageDigest": "ca09317838f887daee087341e0abb9aab7df5ead71e0f2f08c4d562895139fe2",
       "hasDictionaries": false,
       "gazetteerCount": 0
     },
@@ -93,7 +93,7 @@
     },
     {
       "name": "isolate-enableRegex",
-      "packageDigest": "0daad30f0cad0a8628657b07b589dabb9c50559fde309fd29e73ac90bf61f725",
+      "packageDigest": "ac20b172d4c089b68d8f7e27a46e00f0645503507129e874f4be6f6dc168106c",
       "hasDictionaries": false,
       "gazetteerCount": 0
     },
@@ -135,55 +135,55 @@
     },
     {
       "name": "language-all",
-      "packageDigest": "0a09aa62ac0cba3ee943b89281dd1d76e428f1c1bf5782c511ce6dcfafe5d67c",
+      "packageDigest": "53095de45568b514dbf38b033c23c899eb9f459233bb28f0fa543d392201512b",
       "hasDictionaries": false,
       "gazetteerCount": 0
     },
     {
       "name": "language-cs",
-      "packageDigest": "2c60865b2920e5b029e86bacb532542131e76235e1fc9e758219bf572888da13",
+      "packageDigest": "5be6bc929a050adde6efa3fafe4c44a8c8b6e1839b76f68b694409c2892d7600",
       "hasDictionaries": false,
       "gazetteerCount": 0
     },
     {
       "name": "language-de",
-      "packageDigest": "04e7c7403ea07f1e22bbb64e32ccf7934a390c6ffc29b013a350aaae32316631",
+      "packageDigest": "48af5cb5db17c17f5ccc2aa58f42038d84ccfdb35ba0304e7973a24fff6dc5de",
       "hasDictionaries": false,
       "gazetteerCount": 0
     },
     {
       "name": "language-en",
-      "packageDigest": "10c4bc142e4249bbe97f135ee816a4c8459e70c41bdefd9ac8edfebf285f944c",
+      "packageDigest": "54e14980612a56e3a87d2e782051f4fcc2fbf6143e58e503873a1dee13c16c78",
       "hasDictionaries": false,
       "gazetteerCount": 0
     },
     {
       "name": "language-ja",
-      "packageDigest": "57bfe470bfbb12c2b5b53652d7f0d14bbff506ef4548b6bd80046bb8ff6e63c5",
+      "packageDigest": "1cd1f7189fcac93850670076cea1743f8963b0ddcbf47417049b014d743a5cc4",
       "hasDictionaries": false,
       "gazetteerCount": 0
     },
     {
       "name": "language-cs-sk",
-      "packageDigest": "15bb8850f2bc241b04005397deead3c02a6dd580c57d93f5c60a36f235ab6fa6",
+      "packageDigest": "e7a004597867fd7f2b542fa2bb8f30c588efcba5e9911edb947e3543cbbb9ce9",
       "hasDictionaries": false,
       "gazetteerCount": 0
     },
     {
       "name": "custom-regex-basic",
-      "packageDigest": "03bc7afe14b8a206706e619b99125fc61005a20b758cf19690b0ce51904d112b",
+      "packageDigest": "dc235796ef013387ab5c6292a8711e27dd6f7e9e986e599653e10313725d59a3",
       "hasDictionaries": false,
       "gazetteerCount": 0
     },
     {
       "name": "custom-regex-prepared-omit",
-      "packageDigest": "1d1b6af092b41145e9e9417526ee9206b80e43456fd79a83ebe88ec44fffce4b",
+      "packageDigest": "49b966f51baeaa8f36c69db128bc309919f81121a3939166cb2d63a64e3291ae",
       "hasDictionaries": false,
       "gazetteerCount": 0
     },
     {
       "name": "custom-regex-prepared-include",
-      "packageDigest": "d9fc2d4d955d3e5c5780f646e5c8334b803ef6358d0fb9f2a7eca8fafe51c077",
+      "packageDigest": "7d1986bc24e3b3928cd64bb2f0aa9f2d6ee01cc22ae52db5d7550d14ae635a7c",
       "hasDictionaries": false,
       "gazetteerCount": 0
     },
@@ -201,19 +201,19 @@
     },
     {
       "name": "custom-deny-boundary-override",
-      "packageDigest": "2988dbc7414bef158b006c59821a6c517da5b636efdabc94a8cb40a3d46d47cd",
+      "packageDigest": "326872f44057f0b2cc75d70ea2fda23d6afda9e5104ca71bc104ca55817258d3",
       "hasDictionaries": false,
       "gazetteerCount": 0
     },
     {
       "name": "custom-deny-non-override",
-      "packageDigest": "bbb6282fe2875e5c5fb70241ed3e649735f8d3577f5bdcd2a7ad827d80dd1272",
+      "packageDigest": "332c1e17be1928ddb8de6dc62069e0c5e428be1fd5a6d0cfad2fb4b9b2d23de0",
       "hasDictionaries": false,
       "gazetteerCount": 0
     },
     {
       "name": "gazetteer-fuzzy",
-      "packageDigest": "384040648918a4572f0f2ad4a62ea08ee4b3689e47158bb3279e4ffcb23a724d",
+      "packageDigest": "c1a5d3eadf00d527e3e0ba8ee34c926b1191161fbfcc4ad30e32ba6914df26c4",
       "hasDictionaries": false,
       "gazetteerCount": 1
     },
@@ -225,7 +225,7 @@
     },
     {
       "name": "confidence-boost-off",
-      "packageDigest": "853153afca9e55c078bc3f035281e18fc21561edbfef71c8e150f55f73caf975",
+      "packageDigest": "3d707fd4f905984609e2672e184f33776d6f4053748eb1f1f9a86a27757e30bb",
       "hasDictionaries": false,
       "gazetteerCount": 0
     },
@@ -243,13 +243,13 @@
     },
     {
       "name": "legal-forms-multilang",
-      "packageDigest": "ee44e7837e1efedcb2bffa001e87ec326b8ec5f29ae17a00f882221070935862",
+      "packageDigest": "c26ecda750523218d2706ebf80e0d4454b7b5b58119f5ffd8d04acace08ad123",
       "hasDictionaries": false,
       "gazetteerCount": 0
     },
     {
       "name": "with-test-dictionaries",
-      "packageDigest": "706d3565308ca06bf140744ab1f1a975f720b830486ca9eb9b142ee8f7a0ddf6",
+      "packageDigest": "13815f72992f632cfb5d1f7a9d995554300719faa40d250145d7ab06699b7a67",
       "hasDictionaries": true,
       "gazetteerCount": 0
     }
