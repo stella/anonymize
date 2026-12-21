@@ -1,5 +1,6 @@
 use std::collections::{BTreeMap, BTreeSet};
 
+use crate::labels::{DATE_LABEL, DATE_OF_BIRTH_LABEL};
 use crate::types::Result;
 
 use super::common::{entity_len, is_caller_owned};
@@ -41,6 +42,11 @@ fn merge_frontier(
 ) -> Option<MergeFrontier> {
   let mut sorted = entities.to_vec();
   sorted.sort_by_key(|entity| entity.start);
+  if let Some(source) = document {
+    for group in sorted.chunk_by_mut(|left, right| left.start == right.start) {
+      align_birth_date_end(group, source);
+    }
+  }
 
   let first = sorted.first().cloned()?;
   let mut merged = MergeFrontier::new(first);
@@ -114,6 +120,56 @@ fn merge_frontier(
   }
 
   Some(merged)
+}
+
+/// A birth trigger supplies the label, but its word count can include the
+/// next clause. Trust only a complete native date at the same start. A
+/// partial date or a caller pattern must never shorten the fallback span.
+fn align_birth_date_end(
+  group: &mut [PipelineEntity],
+  document: &ResolutionDocument<'_>,
+) {
+  if group.len() < 2 {
+    return;
+  }
+  // Hotwords can already have reclassified the independent date.
+  let Some(date) = group
+    .iter()
+    .filter(|entity| {
+      entity.source == DetectionSource::Regex
+        && matches!(entity.label.as_str(), DATE_LABEL | DATE_OF_BIRTH_LABEL)
+        && !is_caller_owned(entity)
+    })
+    .max_by_key(|date| date.end)
+  else {
+    return;
+  };
+  let end = date.end;
+  let Ok(text) = document.slice_ref(date.start, end) else {
+    return;
+  };
+  let mut numbers = text
+    .split(|ch: char| !ch.is_ascii_digit())
+    .filter(|part| !part.is_empty());
+  let (Some(first), Some(last)) = (numbers.next(), numbers.next_back()) else {
+    return;
+  };
+  if first.len() != 4 && last.len() != 4 {
+    return;
+  }
+  for trigger in group {
+    if trigger.source == DetectionSource::Trigger
+      && trigger.label == DATE_OF_BIRTH_LABEL
+      && !is_caller_owned(trigger)
+      && trigger.end > end
+      && document.slice_ref(end, trigger.end).is_ok_and(|tail| {
+        tail.starts_with([',', ';']) || tail.starts_with(char::is_whitespace)
+      })
+    {
+      trigger.end = end;
+      text.clone_into(&mut trigger.text);
+    }
+  }
 }
 
 /// A trigger that wins over a structured regex still needs to cover its
@@ -710,8 +766,8 @@ fn u32_char_len(ch: char) -> u32 {
 fn regex_shape_preferred_label(label: &str) -> bool {
   matches!(
     label,
-    "date"
-      | "date of birth"
+    DATE_LABEL
+      | DATE_OF_BIRTH_LABEL
       | "phone number"
       | "tax identification number"
       | "registration number"
@@ -780,8 +836,8 @@ fn address_contains_country(
 fn longest_wins_label(label: &str) -> bool {
   matches!(
     label,
-    "date"
-      | "date of birth"
+    DATE_LABEL
+      | DATE_OF_BIRTH_LABEL
       | "monetary amount"
       | "phone number"
       | "email address"
@@ -793,8 +849,8 @@ fn precise_over_address(label: &str) -> bool {
   matches!(
     label,
     "person"
-      | "date"
-      | "date of birth"
+      | DATE_LABEL
+      | DATE_OF_BIRTH_LABEL
       | "phone number"
       | "email address"
       | "monetary amount"
@@ -834,6 +890,42 @@ mod tests {
 
   use super::*;
   use crate::resolution::common::byte_len;
+
+  #[test]
+  fn partial_and_custom_dates_do_not_shorten_birth_triggers() {
+    for (candidate, detail, text) in [
+      ("14 August", None, "14 August 1992"),
+      ("August 1992", None, "August 1992 continued"),
+      (
+        "14/08/1992",
+        Some(SourceDetail::CustomRegex),
+        "14/08/1992 continued",
+      ),
+      ("14/08/1992", None, "14/08/1992-01"),
+    ] {
+      let mut date = PipelineEntity::detected(
+        0,
+        byte_len(candidate),
+        crate::labels::DATE_LABEL,
+        candidate,
+        1.0,
+        DetectionSource::Regex,
+      );
+      date.source_detail = detail;
+      let trigger = PipelineEntity::detected(
+        0,
+        byte_len(text),
+        crate::labels::DATE_OF_BIRTH_LABEL,
+        text,
+        0.9,
+        DetectionSource::Trigger,
+      );
+      let mut group = [trigger, date];
+      let expected = group.clone();
+      align_birth_date_end(&mut group, &ResolutionDocument::new(text));
+      assert_eq!(group, expected);
+    }
+  }
 
   #[test]
   fn trigger_wins_equal_organization_spans_in_both_orders() -> Result<()> {
@@ -1037,7 +1129,7 @@ mod tests {
         "person",
         "address",
         "country",
-        "date",
+        DATE_LABEL,
         "phone number",
         "organization",
       ]),
