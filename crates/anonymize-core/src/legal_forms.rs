@@ -354,6 +354,31 @@ struct Candidate {
   trimmed: bool,
 }
 
+impl Candidate {
+  fn is_court_docket(&self, full_text: &str) -> bool {
+    // A docket such as "II SA/Wa 123/24" can look like a company
+    // ending in SA. Require a short court code followed by a number so
+    // names ending in a Roman numeral before a branch still qualify.
+    full_text
+      .get(self.suffix_end..)
+      .and_then(|tail| tail.strip_prefix('/'))
+      .and_then(|tail| tail.get(..tail.floor_char_boundary(16)))
+      .and_then(|tail| tail.split_once(char::is_whitespace))
+      .is_some_and(|(code, number)| {
+        starts_upper(code)
+          && code.chars().all(char::is_alphabetic)
+          && (2..=4).contains(&code.chars().count())
+          && number
+            .trim_start()
+            .starts_with(|ch: char| ch.is_ascii_digit())
+      })
+      && full_text
+        .get(self.start..self.suffix_start)
+        .and_then(|name| name.split_whitespace().next_back())
+        .is_some_and(is_roman_numeral)
+  }
+}
+
 pub(crate) fn process_legal_form_matches(
   matches: &[SearchMatch],
   slice: PatternSlice,
@@ -452,38 +477,17 @@ pub(crate) fn process_legal_form_matches(
       continue;
     }
 
-    // A docket such as "II SA/Wa 123/24" can look like a company
-    // ending in SA. Require a short court code followed by a number so
-    // names ending in a Roman numeral before a branch still qualify.
-    if full_text
-      .get(suffix_end..)
-      .and_then(|tail| tail.strip_prefix('/'))
-      .and_then(|tail| tail.get(..tail.floor_char_boundary(16)))
-      .and_then(|tail| tail.split_once(char::is_whitespace))
-      .is_some_and(|(code, number)| {
-        starts_upper(code)
-          && code.chars().all(char::is_alphabetic)
-          && (2..=4).contains(&code.chars().count())
-          && number
-            .trim_start()
-            .starts_with(|ch: char| ch.is_ascii_digit())
-      })
-      && full_text
-        .get(candidate_start..effective_suffix_start)
-        .and_then(|name| name.split_whitespace().next_back())
-        .is_some_and(is_roman_numeral)
-    {
-      continue;
-    }
-
-    candidates.push(Candidate {
+    let candidate = Candidate {
       start: candidate_start,
       suffix_start: effective_suffix_start,
       matched_suffix_start: suffix_start,
       suffix_end,
       end: candidate_end,
       trimmed: candidate_start != walker_start,
-    });
+    };
+    if !candidate.is_court_docket(full_text) {
+      candidates.push(candidate);
+    }
   }
 
   let candidates = drop_overlapping(candidates, full_text, data);
