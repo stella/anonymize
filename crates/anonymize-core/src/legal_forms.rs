@@ -452,6 +452,19 @@ pub(crate) fn process_legal_form_matches(
       continue;
     }
 
+    // A docket such as "II SA/Wa 123/24" can look like a company
+    // ending in SA. A number is not needed to disambiguate its prefix.
+    if full_text
+      .get(suffix_end..)
+      .and_then(|tail| tail.strip_prefix('/'))
+      .is_some_and(starts_upper)
+      && full_text
+        .get(candidate_start..effective_suffix_start)
+        .is_some_and(|name| is_roman_numeral(name.trim_end()))
+    {
+      continue;
+    }
+
     candidates.push(Candidate {
       start: candidate_start,
       suffix_start: effective_suffix_start,
@@ -4249,6 +4262,17 @@ mod tests {
     ] {
       assert_eq!(legal_form_entities(text, &[suffix], &[]), [text]);
     }
+  }
+
+  #[test]
+  fn roman_docket_prefixes_are_not_organization_names() {
+    for text in ["II SA/Wa 123/24", "IV SA/Łd 17/2025"] {
+      assert!(legal_form_entities(text, &["SA"], &[]).is_empty());
+    }
+    assert_eq!(
+      legal_form_entities("Étoile SA/Paris", &["SA"], &[]),
+      ["Étoile SA"]
+    );
   }
 
   #[test]

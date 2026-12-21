@@ -2246,32 +2246,32 @@
         {
           "type": "copy",
           "start": 2505,
-          "end": 2692
+          "end": 2751
         },
         {
           "type": "copy",
-          "start": 3115,
-          "end": 3156
+          "start": 3174,
+          "end": 3215
         },
         {
           "type": "copy",
-          "start": 3163,
-          "end": 3167
+          "start": 3222,
+          "end": 3226
         },
         {
           "type": "copy",
-          "start": 3168,
-          "end": 3170
+          "start": 3227,
+          "end": 3229
         },
         {
           "type": "copy",
-          "start": 3156,
-          "end": 3159
+          "start": 3215,
+          "end": 3218
         },
         {
           "type": "copy",
-          "start": 3173,
-          "end": 3175
+          "start": 3232,
+          "end": 3234
         }
       ]
     },
@@ -2511,7 +2511,7 @@
         "triggers",
         "end"
       ],
-      "value": 1971
+      "value": 2030
     },
     {
       "type": "set",
@@ -2691,32 +2691,32 @@
         {
           "type": "copy",
           "start": 1098,
-          "end": 1285
+          "end": 1344
         },
         {
           "type": "copy",
-          "start": 1708,
-          "end": 1749
+          "start": 1767,
+          "end": 1808
         },
         {
           "type": "copy",
-          "start": 1756,
-          "end": 1760
+          "start": 1815,
+          "end": 1819
         },
         {
           "type": "copy",
-          "start": 1761,
-          "end": 1763
+          "start": 1820,
+          "end": 1822
         },
         {
           "type": "copy",
-          "start": 1749,
-          "end": 1752
+          "start": 1808,
+          "end": 1811
         },
         {
           "type": "copy",
-          "start": 1766,
-          "end": 1768
+          "start": 1825,
+          "end": 1827
         }
       ]
     },

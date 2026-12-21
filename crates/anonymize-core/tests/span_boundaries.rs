@@ -1097,3 +1097,66 @@ fn enclosed_organizations_are_redacted_whole_across_scripts() {
     &engine(&[]),
   );
 }
+
+#[test]
+fn polish_legal_identifiers_preserve_labels_and_surrounding_prose() {
+  let cases: Vec<(&str, &str, &str, &str)> =
+    serde_json::from_str(include_str!("fixtures/polish-identifiers.json"))
+      .unwrap();
+  for language in ["pl", "en"] {
+    let config: PipelineConfig = serde_json::from_value(serde_json::json!({
+      "languages": [language],
+      "enableGazetteer": false,
+      "threshold": 0.3,
+      "enableTriggerPhrases": true,
+      "enableRegex": true,
+      "enableLegalForms": true,
+      "enableNameCorpus": true,
+      "enableDenyList": true,
+      "enableConfidenceBoost": true,
+      "enableCoreference": true,
+      "labels": [],
+      "workspaceId": "polish-identifiers"
+    }))
+    .unwrap();
+    let binding = assemble_static_search_config(&config, None, &[]).unwrap();
+    let engine = PreparedEngine::new(
+      prepared_search_config_from_binding(binding).unwrap(),
+    )
+    .unwrap();
+    for &(family, prefix, value, suffix) in &cases {
+      let text = format!("{prefix}{value}{suffix}");
+      let result = engine
+        .redact_static_entities(&text, &OperatorConfig::default())
+        .unwrap();
+      if language == "en" {
+        // International regexes can independently match numeric IDs.
+        if matches!(family, "id" | "passport" | "court" | "kw") {
+          assert!(
+            !result.resolved_entities.iter().any(|e| {
+              e.text == value
+                && matches!(
+                  e.label.as_str(),
+                  "identity card number"
+                    | "passport number"
+                    | "case number"
+                    | "land parcel"
+                )
+            }),
+            "{text}"
+          );
+        }
+      } else if value.is_empty() {
+        assert_eq!(result.redaction.redacted_text, text);
+        assert!(result.resolved_entities.is_empty(), "{text}");
+      } else {
+        assert_eq!(result.resolved_entities.len(), 1, "{family}: {text}");
+        let hit = &result.resolved_entities[0];
+        assert_eq!(hit.text, value, "{text}");
+        assert!(!result.redaction.redacted_text.contains(value), "{text}");
+        assert!(result.redaction.redacted_text.starts_with(prefix), "{text}");
+        assert!(result.redaction.redacted_text.ends_with(suffix), "{text}");
+      }
+    }
+  }
+}
