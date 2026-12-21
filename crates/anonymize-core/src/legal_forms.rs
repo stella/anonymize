@@ -4290,7 +4290,10 @@ mod tests {
       "IV SA/Łd 17/2025",
       "Wyrok II SA/Wa 123/24",
     ] {
-      assert!(legal_form_entities(text, &["SA"], &[]).is_empty());
+      assert_eq!(
+        legal_form_entities(text, &["SA"], &[]),
+        Vec::<String>::new()
+      );
     }
     assert_eq!(
       legal_form_entities("Étoile SA/Paris", &["SA"], &[]),
