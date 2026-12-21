@@ -28727,6 +28727,11 @@
     },
     {
       "kind": "literal-with-options",
+      "pattern": "avv.",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
       "pattern": "c.f.",
       "case_insensitive": true
     },
@@ -46610,6 +46615,17 @@
             "type": "starts-uppercase"
           }
         ],
+        "include_trigger": false
+      },
+      {
+        "trigger": "avv.",
+        "label": "person",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^\\p{Lu}\\p{Ll}+(?:[^\\S\\n]+(?:\\p{Lu}['’])?\\p{Lu}\\p{Ll}+){1,3}\\b",
+          "flags": "u"
+        },
+        "validations": [],
         "include_trigger": false
       },
       {
@@ -120260,7 +120276,7 @@
     },
     "triggers": {
       "start": 1407,
-      "end": 3181
+      "end": 3182
     },
     "deny_list": {
       "start": 0,
