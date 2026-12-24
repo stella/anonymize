@@ -1152,6 +1152,23 @@ fn a_shortened_town_stays_whole_inside_brackets_and_quotes() {
 }
 
 #[test]
+fn a_line_that_opens_with_a_shortened_word_is_no_town() {
+  let engine = czech_engine();
+  for text in [
+    "Vodičkova 10, 110 00\nČ. smlouvy 123/2025",
+    "Vodičkova 10, 110 00\nC\u{30c}. smlouvy 123/2025",
+  ] {
+    let line_end = text.find('\n').unwrap();
+    assert!(
+      spans(&engine, text)
+        .iter()
+        .all(|span| span.end <= line_end || span.start > line_end),
+      "{text:?}"
+    );
+  }
+}
+
+#[test]
 fn an_address_stops_before_the_sentence_behind_a_building_letter() {
   let engine = czech_engine();
   for text in [

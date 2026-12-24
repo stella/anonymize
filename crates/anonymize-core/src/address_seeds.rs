@@ -3694,10 +3694,8 @@ pub(crate) fn abbreviates_town_joint(text: &str, dot_index: usize) -> bool {
   };
   // Punctuation behind the word closes the name ("Brno, p. Novák").
   let name = name.trim_start_matches(['(', '[', '"', '„', '“', '«', '»']);
-  let follows_name = name.starts_with(char::is_uppercase)
-    && name.ends_with(|ch: char| {
-      ch.is_alphabetic() || is_mark_category(ch.general_category())
-    });
+  let follows_name =
+    name.starts_with(char::is_uppercase) && name.ends_with(is_name_char);
   let mut after = text
     .get(dot_index.saturating_add(1)..)
     .unwrap_or_default()
@@ -3792,6 +3790,11 @@ fn address_line_breaks(
     })
 }
 
+/// A letter, or the accent of a letter written as a character of its own.
+fn is_name_char(ch: char) -> bool {
+  ch.is_alphabetic() || is_mark_category(ch.general_category())
+}
+
 /// Whether the text up to the next comma or line break reads as the name of a
 /// town: capitalized words with short prepositions, a dash or a district
 /// number between or behind them.
@@ -3808,19 +3811,21 @@ fn opens_with_town_name(text: &str) -> bool {
     // the name with it; behind a short lowercase word it abbreviates
     // ("n. Labem").
     let bare = word.trim_end_matches('.');
+    let is_mark = |ch: char| is_mark_category(ch.general_category());
+    let letters = bare.chars().filter(|ch| !is_mark(*ch)).count();
     let ends_sentence = bare.len() < word.len()
-      && (bare.chars().count() > MAX_TOWN_PREPOSITION_CHARS
-        || bare.chars().count() > 1 && bare.starts_with(char::is_uppercase)
+      && (letters > MAX_TOWN_PREPOSITION_CHARS
+        || letters > 1 && bare.starts_with(char::is_uppercase)
         || count > 1 && bare.chars().all(|ch| ch.is_ascii_digit()));
     let is_last = ends_sentence || words.peek().is_none();
     let is_capitalized = word.starts_with(char::is_uppercase)
       && word
         .chars()
-        .all(|ch| ch.is_alphabetic() || matches!(ch, '-' | '.'));
+        .all(|ch| is_name_char(ch) || matches!(ch, '-' | '.'));
     let is_joint = !is_last
       && (matches!(word, "-" | "–")
-        || bare.chars().count() <= MAX_TOWN_PREPOSITION_CHARS
-          && bare.chars().all(char::is_lowercase));
+        || letters <= MAX_TOWN_PREPOSITION_CHARS
+          && bare.chars().all(|ch| ch.is_lowercase() || is_mark(ch)));
     let is_district = bare.len() <= MAX_DISTRICT_DIGITS
       && bare.chars().all(|ch| ch.is_ascii_digit());
     if count > MAX_TOWN_WORDS
