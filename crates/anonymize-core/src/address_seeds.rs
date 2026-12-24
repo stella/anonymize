@@ -1008,6 +1008,12 @@ impl PreparedAddressSeedData {
     if let Some(double_newline) = remaining.find("\n\n") {
       nearest_boundary = nearest_boundary.min(double_newline);
     }
+    if let Some(bracket) = unopened_bracket(
+      full_text.get(cluster.start..right_pos).unwrap_or_default(),
+      remaining.get(..nearest_boundary).unwrap_or_default(),
+    ) {
+      nearest_boundary = nearest_boundary.min(bracket);
+    }
     if let Some(sentence_boundary) = sentence_boundary(&SentenceBoundaryArgs {
       full_text,
       from: right_pos,
@@ -3579,6 +3585,28 @@ fn trim_address_tail(full_text: &str, start: usize, mut end: usize) -> usize {
     break;
   }
   end
+}
+
+/// Offset in `remaining` of the bracket that closes one opened before the
+/// address: the address stands inside the brackets and ends with them.
+fn unopened_bracket(address: &str, remaining: &str) -> Option<usize> {
+  let mut open = 0usize;
+  for ch in address.chars() {
+    match ch {
+      '(' => open = open.saturating_add(1),
+      ')' => open = open.saturating_sub(1),
+      _ => {}
+    }
+  }
+  for (index, ch) in remaining.char_indices() {
+    match ch {
+      '(' => open = open.saturating_add(1),
+      ')' if open == 0 => return Some(index),
+      ')' => open = open.saturating_sub(1),
+      _ => {}
+    }
+  }
+  None
 }
 
 /// Offset of the first sentence terminator at or after `from`, relative to
