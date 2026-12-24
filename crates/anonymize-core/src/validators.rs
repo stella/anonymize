@@ -18,6 +18,27 @@ pub(crate) fn supports_id(validator: &str) -> bool {
     || stella_stdnum_core::supported_validator_ids().contains(&validator)
 }
 
+/// Whether a value this validator accepts identifies itself without a label.
+///
+/// These schemes check a digit and, independently, a calendar date or a
+/// register of issued codes, so an unrelated number of the same shape passes
+/// too rarely for the words before it to overrule the match.
+pub(crate) fn validator_proves_value(validator: &str) -> bool {
+  matches!(
+    validator,
+    "be.nn"
+      | "cz.bankaccount"
+      | "cz.rc"
+      | "ee.ik"
+      | "fi.hetu"
+      | "it.codiceFiscale"
+      | "lt.asmens"
+      | "pl.pesel"
+      | "ro.cnp"
+      | "se.personnummer"
+  )
+}
+
 fn phone_validator(validator: &str) -> Option<fn(&str) -> bool> {
   match validator {
     "phone.international" => Some(validate_international_phone),

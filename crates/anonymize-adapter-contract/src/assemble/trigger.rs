@@ -15,11 +15,16 @@
 //! 2. `expandTriggerGroups(triggers.global.json)`;
 //! 3. the synthesized year-word date triggers.
 //!
+//! Within a group the configured triggers come first, then their extension
+//! variants, then the derived spellings: the case forms from
+//! `trigger-inflections.json` and the whitespace variants of every label.
+//!
 //! # Support members
 //!
 //! - `address_stop_keywords`: `getAddressStopKeywordsSync()` after warm-up.
 //! - `party_position_terms`: `getLegalRoleHeadsSync()`
-//!   ([`super::legal_forms::role_heads`]).
+//!   ([`super::legal_forms::role_heads`]), then `labelQualifiers` from
+//!   `trigger-support.json`.
 //! - `post_nominals`: the static `POST_NOMINALS` table.
 //! - `sentence_terminal_currency_terms`:
 //!   [`super::monetary::sentence_terminal_currency_terms`].
@@ -32,7 +37,8 @@
 //! detection-only suffix delta before populating core trigger data, so an
 //! institutional head cannot reclassify a value such as "John Court".
 
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashSet};
+use std::ops::Range;
 
 use serde::Deserialize;
 use serde_json::Value;
@@ -56,6 +62,10 @@ const POST_NOMINALS: &[&str] = &[
   "B.Eng.", "M.A.", "B.A.", "JCD", "JD", "DiS.", "ACCA", "FCCA", "CIPM",
   "CIPT", "CIPP/E", "CIPP", "KC", "QC",
 ];
+
+pub(super) fn post_nominals() -> Vec<String> {
+  POST_NOMINALS.iter().map(|s| (*s).to_string()).collect()
+}
 
 /// A trigger group config row from `triggers.<lang>.json` / global.
 #[derive(Deserialize)]
@@ -175,10 +185,196 @@ fn to_native_validation(
   }
 }
 
-/// Mirrors `expandTriggerGroups`: base triggers first (deduped), then the
-/// extension variants added per base trigger in loop order.
+/// Abbreviation joints (`r.|č.`) that expand into both the closed-up and the
+/// spaced spelling. Joints past the limit keep their configured spelling, so
+/// one label never expands into more than `2^MAX_SPACED_JOINTS` spellings.
+const MAX_SPACED_JOINTS: usize = 4;
+
+/// Case forms of the noun phrases that head trigger labels, for one language.
+///
+/// A label is inflected at its head only: `číslo účtu` becomes `čísla účtu`
+/// or `číslem účtu`, while the attribute after the head never changes.
+#[derive(Default, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct LabelInflections {
+  /// Interchangeable spellings of the number word that ends a label
+  /// (`parcela č.`, `parcela číslo`).
+  #[serde(default)]
+  number_words: Vec<String>,
+  /// One paradigm per phrase. The first entry is the citation form that
+  /// configured triggers use; the others are its remaining forms.
+  #[serde(default)]
+  phrases: Vec<Vec<String>>,
+}
+
+/// Loads `trigger-inflections.json`, keyed by language code.
+fn label_inflections()
+-> Result<BTreeMap<String, LabelInflections>, AssembleError> {
+  #[derive(Deserialize)]
+  struct TriggerInflections {
+    languages: BTreeMap<String, LabelInflections>,
+  }
+  let data: TriggerInflections = parse_data_file("trigger-inflections.json")?;
+  Ok(data.languages)
+}
+
+impl LabelInflections {
+  /// The configured label first, then every form of its head phrase combined
+  /// with every spelling of its closing number word.
+  fn forms(&self, label: &str) -> Vec<String> {
+    let mut heads = vec![label.to_string()];
+    if let Some((range, phrase)) = self.head_phrase(label) {
+      let before = label.get(..range.start).unwrap_or_default();
+      let after = label.get(range.end..).unwrap_or_default();
+      heads.extend(
+        phrase
+          .iter()
+          .skip(1)
+          .map(|form| format!("{before}{form}{after}")),
+      );
+    }
+    let mut forms = Vec::new();
+    for head in heads {
+      let closing = self.number_words.iter().find_map(|word| {
+        let stem = head.strip_suffix(word.as_str())?;
+        stem.ends_with(' ').then(|| (stem.to_string(), word))
+      });
+      forms.push(head);
+      if let Some((stem, word)) = closing {
+        forms.extend(
+          self
+            .number_words
+            .iter()
+            .filter(|other| *other != word)
+            .map(|other| format!("{stem}{other}")),
+        );
+      }
+    }
+    forms
+  }
+
+  /// The leftmost, then longest, paradigm whose citation form stands in the
+  /// label as whole words.
+  fn head_phrase(&self, label: &str) -> Option<(Range<usize>, &[String])> {
+    self
+      .phrases
+      .iter()
+      .filter_map(|phrase| {
+        let citation = phrase.first()?;
+        let boundary = |ch: Option<char>| ch.is_none_or(|ch| ch == ' ');
+        label
+          .match_indices(citation.as_str())
+          .map(|(start, found)| start..start.saturating_add(found.len()))
+          .find(|range| {
+            let before = label.get(..range.start).unwrap_or_default();
+            let after = label.get(range.end..).unwrap_or_default();
+            boundary(before.chars().next_back())
+              && boundary(after.chars().next())
+          })
+          .map(|range| (range, phrase.as_slice()))
+      })
+      .min_by_key(|(range, _)| (range.start, std::cmp::Reverse(range.end)))
+  }
+}
+
+/// A place inside a label where typists vary the whitespace.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum LabelJoint {
+  /// After an abbreviation's period: `r.č.` and `r. č.` are one label.
+  Abbreviation { spaced: bool },
+  /// An ordinary word space.
+  Word,
+}
+
+/// Every whitespace spelling of one label: each abbreviation joint closed up
+/// and spaced, and the spaced label soft-wrapped at any single joint or, at
+/// an abbreviation joint, spaced twice.
+fn spacing_variants(label: &str) -> Vec<String> {
+  let mut parts = vec![String::new()];
+  let mut joints = Vec::new();
+  let mut chars = label.chars().peekable();
+  let mut previous = None;
+  while let Some(ch) = chars.next() {
+    let next = chars.peek().copied();
+    if ch == ' '
+      && previous.is_some_and(|before: char| !before.is_whitespace())
+      && next.is_some_and(|after| !after.is_whitespace())
+    {
+      joints.push(if previous == Some('.') {
+        LabelJoint::Abbreviation { spaced: true }
+      } else {
+        LabelJoint::Word
+      });
+      parts.push(String::new());
+    } else {
+      if previous == Some('.') && ch.is_alphabetic() {
+        joints.push(LabelJoint::Abbreviation { spaced: false });
+        parts.push(String::new());
+      }
+      if let Some(part) = parts.last_mut() {
+        part.push(ch);
+      }
+    }
+    previous = Some(ch);
+  }
+
+  let render = |separator: &dyn Fn(usize, LabelJoint) -> &'static str| {
+    let mut rendered = String::with_capacity(label.len());
+    for (index, part) in parts.iter().enumerate() {
+      if let Some(joint_index) = index.checked_sub(1)
+        && let Some(joint) = joints.get(joint_index)
+      {
+        rendered.push_str(separator(joint_index, *joint));
+      }
+      rendered.push_str(part);
+    }
+    rendered
+  };
+
+  let abbreviations: Vec<usize> = joints
+    .iter()
+    .enumerate()
+    .filter(|(_, joint)| matches!(joint, LabelJoint::Abbreviation { .. }))
+    .map(|(index, _)| index)
+    .take(MAX_SPACED_JOINTS)
+    .collect();
+  let mut variants = Vec::new();
+  for choice in 0..1_u32 << abbreviations.len() {
+    variants.push(render(&|index, joint| match joint {
+      LabelJoint::Word => " ",
+      LabelJoint::Abbreviation { spaced } => {
+        let spaced = abbreviations
+          .iter()
+          .position(|abbreviation| *abbreviation == index)
+          .map_or(spaced, |bit| choice >> bit & 1 == 1);
+        if spaced { " " } else { "" }
+      }
+    }));
+  }
+  for (varied, joint) in joints.iter().enumerate() {
+    let mut vary = |space: &'static str| {
+      variants.push(render(&|index, _| {
+        if index == varied { space } else { " " }
+      }));
+    };
+    vary("\n");
+    // Justified text doubles the space after an abbreviation's period.
+    if matches!(joint, LabelJoint::Abbreviation { .. }) {
+      vary("  ");
+    }
+  }
+  variants
+}
+
+/// Expands every group into its rules: the configured triggers first
+/// (deduped), then the extension variants added per trigger in loop order,
+/// then the case forms and whitespace spellings derived from the triggers.
+///
+/// The derived spellings are literals, so the shared trigger automaton
+/// matches them in the same single pass as the configured ones.
 fn expand_trigger_groups(
   groups: Vec<TriggerGroupConfig>,
+  inflections: Option<&LabelInflections>,
   rules: &mut Vec<BindingTriggerRule>,
 ) {
   for group in groups {
@@ -216,6 +412,17 @@ fn expand_trigger_groups(
       }
       if has("normalize-spaces") && trigger.contains(' ') {
         add(trigger.replace(' ', "\u{00A0}"));
+      }
+    }
+    for trigger in &group.triggers {
+      let forms = inflections.map_or_else(
+        || vec![trigger.clone()],
+        |inflections| inflections.forms(trigger),
+      );
+      for form in forms {
+        for spelling in spacing_variants(&form) {
+          add(spelling);
+        }
       }
     }
 
@@ -305,6 +512,7 @@ pub(super) fn build_trigger_rules(
   selected: Option<&[String]>,
 ) -> Result<Vec<BindingTriggerRule>, AssembleError> {
   let mut rules = Vec::new();
+  let inflections = label_inflections()?;
   for code in trigger_languages()? {
     if !language_config_matches(&code, selected) {
       continue;
@@ -314,11 +522,11 @@ pub(super) fn build_trigger_rules(
       continue;
     }
     let groups: Vec<TriggerGroupConfig> = parse_data_file(&file)?;
-    expand_trigger_groups(groups, &mut rules);
+    expand_trigger_groups(groups, inflections.get(&code), &mut rules);
   }
   let global: Vec<TriggerGroupConfig> =
     parse_data_file("triggers.global.json")?;
-  expand_trigger_groups(global, &mut rules);
+  expand_trigger_groups(global, None, &mut rules);
   push_year_word_rules(selected, &mut rules)?;
   Ok(rules)
 }
@@ -366,6 +574,7 @@ enum TriggerSupportField {
   PhoneExtensionLabels,
   NumberMarkers,
   NumberLabels,
+  LabelQualifiers,
 }
 
 fn trigger_support_field(
@@ -380,6 +589,8 @@ fn trigger_support_field(
     number_markers: OrderedMap<Value>,
     #[serde(rename = "numberLabels", default)]
     number_labels: OrderedMap<Value>,
+    #[serde(rename = "labelQualifiers", default)]
+    label_qualifiers: OrderedMap<Value>,
   }
   let support: TriggerSupport = parse_data_file("trigger-support.json")?;
   let map = match field {
@@ -388,8 +599,26 @@ fn trigger_support_field(
     }
     TriggerSupportField::NumberMarkers => &support.number_markers,
     TriggerSupportField::NumberLabels => &support.number_labels,
+    TriggerSupportField::LabelQualifiers => &support.label_qualifiers,
   };
   Ok(language_keyed_terms(map, selected))
+}
+
+/// The contract roles, then the other words that say whose identifier or
+/// address a label introduces, first occurrence kept.
+fn party_position_terms(
+  selected: Option<&[String]>,
+) -> Result<Vec<String>, AssembleError> {
+  let mut terms = legal_forms::role_heads(selected)?;
+  let mut seen: HashSet<String> = terms.iter().cloned().collect();
+  for term in
+    trigger_support_field(TriggerSupportField::LabelQualifiers, selected)?
+  {
+    if seen.insert(term.clone()) {
+      terms.push(term);
+    }
+  }
+  Ok(terms)
 }
 
 /// Builds `trigger_data` from the shared trigger rules.
@@ -412,8 +641,8 @@ pub(super) fn build_trigger_data(
   Ok(Some(BindingTriggerData {
     rules,
     address_stop_keywords: address_stop_keywords()?,
-    party_position_terms: legal_forms::role_heads(selected)?,
-    post_nominals: POST_NOMINALS.iter().map(|s| (*s).to_string()).collect(),
+    party_position_terms: party_position_terms(selected)?,
+    post_nominals: post_nominals(),
     sentence_terminal_currency_terms:
       monetary::sentence_terminal_currency_terms(ctx)?,
     phone_extension_labels: trigger_support_field(
@@ -430,4 +659,118 @@ pub(super) fn build_trigger_data(
     )?,
     person_field_labels: signature::form_field_labels(selected)?,
   }))
+}
+
+#[cfg(test)]
+mod tests {
+  #![allow(clippy::expect_used)]
+
+  use std::collections::BTreeSet;
+
+  use super::{
+    LabelInflections, MAX_SPACED_JOINTS, label_inflections, spacing_variants,
+  };
+
+  /// The words of a paradigm count where they stand as words, also when an
+  /// earlier word of the label contains them.
+  #[test]
+  fn the_head_phrase_is_found_behind_a_word_that_contains_it() {
+    let inflections = LabelInflections {
+      phrases: vec![vec!["číslo".to_owned(), "čísla".to_owned()]],
+      number_words: Vec::new(),
+    };
+
+    assert_eq!(
+      inflections.forms("evidenčníčíslo číslo"),
+      ["evidenčníčíslo číslo", "evidenčníčíslo čísla"]
+    );
+    assert_eq!(inflections.forms("pročíslo"), ["pročíslo"]);
+  }
+
+  /// However a label is typed in the data, it covers the same spellings.
+  #[test]
+  fn spacing_variants_do_not_depend_on_the_configured_spacing() {
+    let labels: [&[&str]; 5] = [
+      &["r.", "č."],
+      &["sp.", "zn."],
+      &["parc.", "č."],
+      &["Kto.", "Nr."],
+      &["č.", "j."],
+    ];
+    for parts in labels {
+      let closed = parts.concat();
+      let spaced = parts.join(" ");
+      let spellings = |label: &str| {
+        spacing_variants(label).into_iter().collect::<BTreeSet<_>>()
+      };
+      let expected = BTreeSet::from([
+        closed.clone(),
+        spaced.clone(),
+        parts.join("\n"),
+        parts.join("  "),
+      ]);
+
+      assert_eq!(spellings(&closed), expected);
+      assert_eq!(spellings(&spaced), expected);
+    }
+  }
+
+  #[test]
+  fn a_plain_label_only_wraps_at_its_word_spaces() {
+    assert_eq!(
+      spacing_variants("bank account number"),
+      [
+        "bank account number",
+        "bank\naccount number",
+        "bank account\nnumber"
+      ]
+    );
+    assert_eq!(spacing_variants("VAT"), ["VAT"]);
+  }
+
+  #[test]
+  fn many_abbreviations_expand_into_a_bounded_number_of_labels() {
+    let label = "a.b.c.d.e.f.g.h.i.j.";
+    let joints = 9;
+
+    assert!(
+      spacing_variants(label).len() <= (1 << MAX_SPACED_JOINTS) + 2 * joints
+    );
+  }
+
+  #[test]
+  fn inflection_changes_the_head_and_the_number_word_only() {
+    let inflections = LabelInflections {
+      number_words: vec!["č.".to_string(), "číslo".to_string()],
+      phrases: vec![
+        vec!["účet".to_string(), "účtu".to_string()],
+        vec!["bankovní účet".to_string(), "bankovního účtu".to_string()],
+      ],
+    };
+
+    assert_eq!(
+      inflections.forms("bankovní účet č."),
+      [
+        "bankovní účet č.",
+        "bankovní účet číslo",
+        "bankovního účtu č.",
+        "bankovního účtu číslo",
+      ]
+    );
+    // The phrase must stand as whole words, and unknown labels stay as typed.
+    assert_eq!(inflections.forms("zúčet"), ["zúčet"]);
+  }
+
+  #[test]
+  fn every_configured_paradigm_reaches_its_forms() {
+    for inflections in label_inflections().expect("embedded data").values() {
+      for phrase in &inflections.phrases {
+        let head = phrase.first().expect("a paradigm has a citation form");
+        let forms = inflections.forms(head);
+        for form in phrase {
+          assert!(forms.contains(form), "{head} does not reach {form}");
+        }
+      }
+    }
+  }
 }

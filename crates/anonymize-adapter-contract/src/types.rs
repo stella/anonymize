@@ -432,6 +432,8 @@ pub struct BindingAddressSeedData {
   #[serde(default)]
   pub unit_abbreviations: Vec<String>,
   pub directional_abbreviations: Vec<String>,
+  #[serde(default)]
+  pub street_name_prepositions: Vec<String>,
   /// Present only when the caller opts into standalone street detection.
   #[serde(default)]
   pub standalone_street: Option<BindingStandaloneStreetData>,
@@ -534,6 +536,72 @@ pub struct BindingNameCorpusData {
   pub cjk_surname_starters: Vec<String>,
   #[serde(default)]
   pub organization_terms: Vec<String>,
+  #[serde(default)]
+  pub person_clues: Option<BindingPersonClueData>,
+}
+
+/// Clues that decide whether a run of capitalized words is a person's name.
+#[derive(Clone, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct BindingPersonClueData {
+  pub threshold: i32,
+  pub weights: BindingPersonClueWeights,
+  #[serde(default)]
+  pub person_labels: Vec<String>,
+  #[serde(default)]
+  pub party_labels: Vec<String>,
+  #[serde(default)]
+  pub connectors: Vec<String>,
+  #[serde(default)]
+  pub personal_data: Vec<String>,
+  #[serde(default)]
+  pub surname_endings: Vec<String>,
+  #[serde(default)]
+  pub common_endings: Vec<String>,
+  #[serde(default)]
+  pub common_words: Vec<String>,
+  #[serde(default)]
+  pub places: Vec<String>,
+  #[serde(default)]
+  pub post_nominals: Vec<String>,
+  #[serde(default)]
+  pub legal_forms: Vec<String>,
+}
+
+/// Points each clue adds to (or takes from) a candidate name.
+#[derive(
+  Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize,
+)]
+#[serde(deny_unknown_fields)]
+pub struct BindingPersonClueWeights {
+  #[serde(alias = "capitalizedPair")]
+  pub capitalized_pair: i32,
+  #[serde(alias = "firstName")]
+  pub first_name: i32,
+  pub surname: i32,
+  #[serde(alias = "surnameEnding")]
+  pub surname_ending: i32,
+  pub title: i32,
+  #[serde(alias = "personLabel")]
+  pub person_label: i32,
+  #[serde(alias = "partyLabel")]
+  pub party_label: i32,
+  #[serde(alias = "personalData")]
+  pub personal_data: i32,
+  pub introduced: i32,
+  #[serde(alias = "commonWord")]
+  pub common_word: i32,
+  #[serde(alias = "capitalizedNeighbor")]
+  pub capitalized_neighbor: i32,
+  #[serde(alias = "sentenceStart")]
+  pub sentence_start: i32,
+  #[serde(alias = "allCaps")]
+  pub all_caps: i32,
+  #[serde(alias = "lineBreak")]
+  pub line_break: i32,
+  pub place: i32,
+  #[serde(alias = "legalForm")]
+  pub legal_form: i32,
 }
 
 #[derive(Clone, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]

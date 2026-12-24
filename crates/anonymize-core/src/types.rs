@@ -1,4 +1,4 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::{error, fmt};
 use unicode_segmentation::UnicodeSegmentation;
 
@@ -518,6 +518,8 @@ pub struct PlaceholderEntry {
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct PlaceholderMap {
   entries: Vec<PlaceholderEntry>,
+  /// The positions in `entries` of each text, in order.
+  by_text: HashMap<String, Vec<usize>>,
 }
 
 impl PlaceholderMap {
@@ -530,9 +532,8 @@ impl PlaceholderMap {
   pub fn get(&self, label: &str, text: &str) -> Option<&str> {
     self.get_with_source(label, text, None).or_else(|| {
       self
-        .entries
-        .iter()
-        .find(|entry| entry.label == label && entry.text == text)
+        .entries_of(text)
+        .find(|entry| entry.label == label)
         .map(|entry| entry.placeholder.as_str())
     })
   }
@@ -553,14 +554,20 @@ impl PlaceholderMap {
     source_text: Option<&str>,
   ) -> Option<&str> {
     self
-      .entries
-      .iter()
+      .entries_of(text)
       .find(|entry| {
-        entry.label == label
-          && entry.text == text
-          && entry.source_text.as_deref() == source_text
+        entry.label == label && entry.source_text.as_deref() == source_text
       })
       .map(|entry| entry.placeholder.as_str())
+  }
+
+  fn entries_of(&self, text: &str) -> impl Iterator<Item = &PlaceholderEntry> {
+    self
+      .by_text
+      .get(text)
+      .into_iter()
+      .flatten()
+      .filter_map(|&position| self.entries.get(position))
   }
 
   pub(super) fn has_entity(&self, entity: &Entity) -> bool {
@@ -568,6 +575,11 @@ impl PlaceholderMap {
   }
 
   pub(super) fn push_entity(&mut self, entity: &Entity, placeholder: &str) {
+    self
+      .by_text
+      .entry(entity.text.clone())
+      .or_default()
+      .push(self.entries.len());
     self.entries.push(PlaceholderEntry {
       label: entity.label.clone(),
       text: entity.text.clone(),
@@ -710,6 +722,58 @@ impl SearchMatch {
         end,
         distance,
       },
+    }
+  }
+}
+
+#[cfg(test)]
+mod tests {
+  use proptest::prelude::*;
+
+  use super::*;
+
+  fn entity() -> impl Strategy<Value = Entity> {
+    ("[ab]", "[ab]{1,2}", proptest::option::of("[ab]")).prop_map(
+      |(label, text, source_text)| Entity {
+        kind: source_text.map_or(EntityKind::Detected, |source_text| {
+          EntityKind::Coreference { source_text }
+        }),
+        ..Entity::detected(0, 1, label, text)
+      },
+    )
+  }
+
+  proptest! {
+    #[test]
+    fn placeholders_match_a_search_of_every_entry(
+      entities in proptest::collection::vec(entity(), 0..12),
+      wanted in entity(),
+    ) {
+      let mut map = PlaceholderMap::default();
+      for (index, entity) in entities.iter().enumerate() {
+        map.push_entity(entity, &index.to_string());
+      }
+      let first = |matches: &dyn Fn(&PlaceholderEntry) -> bool| {
+        map
+          .entries()
+          .iter()
+          .find(|entry| {
+            entry.label == wanted.label
+              && entry.text == wanted.text
+              && matches(entry)
+          })
+          .map(|entry| entry.placeholder.as_str())
+      };
+      let source = coreference_source_text(&wanted);
+      prop_assert_eq!(
+        map.get_entity(&wanted),
+        first(&|entry| entry.source_text.as_deref() == source)
+      );
+      prop_assert_eq!(
+        map.get(&wanted.label, &wanted.text),
+        first(&|entry| entry.source_text.is_none())
+          .or_else(|| first(&|_| true))
+      );
     }
   }
 }

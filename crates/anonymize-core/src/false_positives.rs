@@ -1,5 +1,5 @@
 use std::collections::BTreeSet;
-use std::ops::Range;
+use std::ops::{Bound, Range};
 use std::sync::LazyLock;
 
 use regex::Regex;
@@ -268,6 +268,11 @@ struct ShouldRejectEntityArgs<'a> {
   legal_form_data: Option<&'a PreparedLegalFormData>,
 }
 
+/// Whether a label in the text announced the value.
+fn rests_on_label(entity: &PipelineEntity) -> bool {
+  entity.source == DetectionSource::Trigger || entity.corroborated
+}
+
 fn should_reject_entity(args: ShouldRejectEntityArgs<'_>) -> Result<bool> {
   let ShouldRejectEntityArgs {
     entity,
@@ -307,7 +312,7 @@ fn should_reject_entity(args: ShouldRejectEntityArgs<'_>) -> Result<bool> {
   if is_standalone_year(text) && entity.source != DetectionSource::Trigger {
     return Ok(true);
   }
-  if entity.source != DetectionSource::Trigger
+  if !rests_on_label(entity)
     && entity.label != CASE_NUMBER_LABEL
     && text.chars().next().is_some_and(|ch| ch.is_ascii_digit())
     && let Some(filters) = filters
@@ -545,7 +550,21 @@ pub(crate) fn ends_with_number_abbrev(
   text: &str,
   filters: &DenyListFilterData,
 ) -> bool {
-  let lower = text.trim_end().to_lowercase();
+  // A match needs the prefix and the character before it, so only that much of
+  // the text is lowercased.
+  let longest = filters
+    .number_abbrev_prefixes
+    .iter()
+    .map(|prefix| prefix.chars().count())
+    .max()
+    .unwrap_or(0);
+  let trimmed = text.trim_end();
+  let tail_start = trimmed
+    .char_indices()
+    .rev()
+    .nth(longest)
+    .map_or(0, |(start, _)| start);
+  let lower = trimmed.get(tail_start..).unwrap_or_default().to_lowercase();
   filters.number_abbrev_prefixes.iter().any(|prefix| {
     let Some(before_prefix) = lower.strip_suffix(prefix) else {
       return false;
@@ -1031,14 +1050,8 @@ fn is_unit_identifier(word: &str) -> bool {
 
 fn has_address_component(text: &str, filters: &DenyListFilterData) -> bool {
   let lower = text.to_lowercase();
-  filters
-    .street_types
-    .iter()
-    .any(|component| contains_component(&lower, component))
-    || filters
-      .address_component_terms
-      .iter()
-      .any(|component| contains_component(&lower, component))
+  contains_component(&lower, &filters.street_types)
+    || contains_component(&lower, &filters.address_component_terms)
 }
 
 fn is_only_ambiguous_component(
@@ -1146,22 +1159,29 @@ fn text_ends_with_address_component(
   })
 }
 
-fn contains_component(text: &str, component: &str) -> bool {
-  if component.is_empty() {
-    return false;
+fn contains_component(text: &str, components: &BTreeSet<String>) -> bool {
+  let mut after_boundary = true;
+  for (start, first) in text.char_indices() {
+    if !std::mem::replace(
+      &mut after_boundary,
+      is_left_component_boundary(first),
+    ) {
+      continue;
+    }
+    let Some(tail) = text.get(start..) else {
+      continue;
+    };
+    let from = tail.get(..first.len_utf8()).unwrap_or_default();
+    if components
+      .range::<str, _>((Bound::Included(from), Bound::Unbounded))
+      .take_while(|component| component.starts_with(first))
+      .filter_map(|component| tail.strip_prefix(component.as_str()))
+      .any(|rest| rest.chars().next().is_none_or(is_right_component_boundary))
+    {
+      return true;
+    }
   }
-  text.match_indices(component).any(|(start, _)| {
-    let end = start.saturating_add(component.len());
-    let left_ok = text
-      .get(..start)
-      .and_then(|prefix| prefix.chars().next_back())
-      .is_none_or(is_left_component_boundary);
-    let right_ok = text
-      .get(end..)
-      .and_then(|suffix| suffix.chars().next())
-      .is_none_or(is_right_component_boundary);
-    left_ok && right_ok
-  })
+  false
 }
 
 const fn is_left_component_boundary(ch: char) -> bool {
@@ -1523,7 +1543,52 @@ mod tests {
 
   use std::collections::BTreeSet;
 
+  use proptest::prelude::*;
+
   use super::*;
+
+  proptest! {
+    #[test]
+    fn number_abbreviations_match_a_check_of_the_whole_text(
+      text in "[čnNoΣς.( ]{0,24}",
+      number_abbrev_prefixes in proptest::collection::btree_set(
+        "[čnoσς][o. σς]{0,3}",
+        0..4,
+      ),
+    ) {
+      let lower = text.trim_end().to_lowercase();
+      let expected = number_abbrev_prefixes.iter().any(|prefix| {
+        lower.strip_suffix(prefix.as_str()).is_some_and(|head| {
+          head.is_empty()
+            || head.ends_with(|ch: char| ch.is_whitespace() || ch == '(')
+        })
+      });
+      let filters = DenyListFilterData {
+        number_abbrev_prefixes,
+        ..DenyListFilterData::default()
+      };
+      prop_assert_eq!(ends_with_number_abbrev(&text, &filters), expected);
+    }
+
+    #[test]
+    fn address_components_match_a_scan_per_component(
+      text in "[a-cé,(. ]{0,24}",
+      components in proptest::collection::btree_set("[a-cé.]{0,3}", 0..6),
+    ) {
+      let expected = components
+        .iter()
+        .filter(|component| !component.is_empty())
+        .any(|component| {
+          text.match_indices(component.as_str()).any(|(start, found)| {
+            let (head, rest) = text.split_at(start);
+            let tail = rest.strip_prefix(found).unwrap();
+            head.chars().next_back().is_none_or(is_left_component_boundary)
+              && tail.chars().next().is_none_or(is_right_component_boundary)
+          })
+        });
+      prop_assert_eq!(contains_component(&text, &components), expected);
+    }
+  }
 
   fn filter_entity_false_positives(
     entities: Vec<PipelineEntity>,

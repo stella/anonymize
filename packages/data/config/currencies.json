@@ -184,6 +184,9 @@
   "_localNamesComment": "Local currency names, abbreviations, and sub-unit names commonly found in legal documents. Case-sensitive entries (Kč, zł, Ft, лв, Fr.) are matched as-is; written-out names are matched case-insensitively.",
   "localNames": [
     "Kč",
+    "KČ",
+    "kč",
+    "Kčs",
     "korun",
     "koruny",
     "korun českých",

@@ -20,25 +20,33 @@
         },
         {
           "type": "copy",
-          "start": 183,
-          "end": 184
+          "start": 187,
+          "end": 188
         },
         {
           "type": "copy",
-          "start": 177,
-          "end": 178
+          "start": 181,
+          "end": 182
         },
         {
           "type": "copy",
-          "start": 176,
-          "end": 177
+          "start": 180,
+          "end": 181
         },
         {
           "type": "copy",
-          "start": 220,
-          "end": 308
+          "start": 226,
+          "end": 314
         }
       ]
+    },
+    {
+      "type": "array",
+      "path": [
+        "address_seed_data",
+        "street_name_prepositions"
+      ],
+      "segments": []
     },
     {
       "type": "array",
@@ -49,8 +57,8 @@
       "segments": [
         {
           "type": "copy",
-          "start": 4,
-          "end": 7
+          "start": 5,
+          "end": 8
         }
       ]
     },
@@ -1579,8 +1587,8 @@
         },
         {
           "type": "copy",
-          "start": 7,
-          "end": 10
+          "start": 8,
+          "end": 11
         },
         {
           "type": "values",
@@ -1599,8 +1607,8 @@
         },
         {
           "type": "copy",
-          "start": 12,
-          "end": 13
+          "start": 13,
+          "end": 14
         },
         {
           "type": "values",
@@ -1621,8 +1629,8 @@
         },
         {
           "type": "copy",
-          "start": 16,
-          "end": 40
+          "start": 17,
+          "end": 41
         },
         {
           "type": "values",
@@ -1643,8 +1651,30 @@
         },
         {
           "type": "copy",
-          "start": 43,
+          "start": 44,
           "end": 111
+        },
+        {
+          "type": "values",
+          "values": [
+            {
+              "label": "bank account number",
+              "requires_validation": true,
+              "score": 1.0,
+              "validator_id": "cz.bankaccount",
+              "validator_input": "without-whitespace"
+            }
+          ]
+        },
+        {
+          "type": "copy",
+          "start": 112,
+          "end": 113
+        },
+        {
+          "type": "copy",
+          "start": 118,
+          "end": 119
         }
       ]
     },
@@ -1657,32 +1687,37 @@
         {
           "type": "copy",
           "start": 0,
-          "end": 110
+          "end": 6
         },
         {
           "type": "copy",
-          "start": 114,
-          "end": 115
+          "start": 7,
+          "end": 113
         },
         {
           "type": "copy",
-          "start": 118,
-          "end": 1407
+          "start": 122,
+          "end": 123
         },
         {
           "type": "copy",
-          "start": 1819,
-          "end": 1912
+          "start": 126,
+          "end": 1415
         },
         {
           "type": "copy",
-          "start": 3115,
-          "end": 3156
+          "start": 3140,
+          "end": 3288
         },
         {
           "type": "copy",
-          "start": 3167,
-          "end": 3168
+          "start": 6300,
+          "end": 6364
+        },
+        {
+          "type": "copy",
+          "start": 6375,
+          "end": 6376
         }
       ]
     },
@@ -1817,7 +1852,7 @@
         "legal_forms",
         "end"
       ],
-      "value": 1400
+      "value": 1402
     },
     {
       "type": "set",
@@ -1826,7 +1861,7 @@
         "legal_forms",
         "start"
       ],
-      "value": 111
+      "value": 113
     },
     {
       "type": "set",
@@ -1835,7 +1870,7 @@
         "regex",
         "end"
       ],
-      "value": 111
+      "value": 113
     },
     {
       "type": "set",
@@ -1862,7 +1897,7 @@
         "triggers",
         "end"
       ],
-      "value": 1535
+      "value": 1615
     },
     {
       "type": "set",
@@ -1871,7 +1906,7 @@
         "triggers",
         "start"
       ],
-      "value": 1400
+      "value": 1402
     },
     {
       "type": "array",
@@ -1938,18 +1973,18 @@
       "segments": [
         {
           "type": "copy",
-          "start": 412,
-          "end": 505
+          "start": 1725,
+          "end": 1873
         },
         {
           "type": "copy",
-          "start": 1708,
-          "end": 1749
+          "start": 4885,
+          "end": 4949
         },
         {
           "type": "copy",
-          "start": 1760,
-          "end": 1761
+          "start": 4960,
+          "end": 4961
         }
       ]
     },

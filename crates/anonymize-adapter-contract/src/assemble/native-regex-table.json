@@ -173,6 +173,18 @@
   {
     "pattern": {
       "kind": "regex",
+      "pattern": "(?m)^[^\\S\\n]*\\d{2,3}[^\\S\\n]?\\d{2,3}[^\\S\\n]?\\d{3}[^\\S\\n]*$",
+      "lazy": true
+    },
+    "label": "registration number",
+    "score": 0.9,
+    "validatorId": "cz.ico",
+    "validatorInputKind": "without-whitespace",
+    "languages": ["cs", "sk"]
+  },
+  {
+    "pattern": {
+      "kind": "regex",
       "pattern": "(?:\\+|\\b00)(?:[^\\S\\n]|[.\\-])?[1-9]\\d{0,2}(?:(?:[^\\S\\n]|[.\\-])?(?:\\(\\d{1,4}\\)|\\d{1,4})){2,5}\\b"
     },
     "label": "phone number",
@@ -222,7 +234,7 @@
   {
     "pattern": {
       "kind": "regex",
-      "pattern": "\\b\\d{6}/\\d{3,4}\\b"
+      "pattern": "\\b\\d{6}[^\\S\\n]?/[^\\S\\n]?\\d{3,4}\\b"
     },
     "label": "birth number",
     "score": 1,
@@ -250,7 +262,7 @@
   {
     "pattern": {
       "kind": "regex",
-      "pattern": "\\b\\d{1,2}\\.[^\\S\\n]+\\d{1,2}\\.[^\\S\\n]+\\d{4}\\b"
+      "pattern": "\\b\\d{1,2}(?:\\.[^\\S\\n]+\\d{1,2}\\.[^\\S\\n]+\\d{4}|[^\\S\\n]?\\.[^\\S\\n]*\\n?[^\\S\\n]*\\d{1,2}[^\\S\\n]?\\.[^\\S\\n]*\\n?[^\\S\\n]*(?:1[89]|2[01])\\d{2})\\b"
     },
     "label": "date",
     "score": 1
@@ -266,7 +278,7 @@
   {
     "pattern": {
       "kind": "regex",
-      "pattern": "\\b(?:\\d{1,6}-)?\\d{6,10}/\\d{4}(?!\\d)"
+      "pattern": "\\b(?:\\d{1,6}-)?\\d{6,10}/(?!(?:19|20)\\d{2}(?!\\d))\\d{4}(?!\\d)"
     },
     "label": "bank account number",
     "score": 0.95
@@ -283,7 +295,7 @@
   {
     "pattern": {
       "kind": "regex",
-      "pattern": "\\b\\d{3}[^\\S\\n]\\d{2}\\b"
+      "pattern": "\\b\\d{3}[^\\S\\n]\\d{2}\\b(?![^\\S\\n]\\d{3}\\b)"
     },
     "label": "address",
     "score": 0.7
@@ -1332,5 +1344,88 @@
     },
     "label": "case number",
     "score": 0.95
+  },
+  {
+    "pattern": {
+      "kind": "regex",
+      "pattern": "(?<![\\w/-])(?:(?:\\d{1,6}[^\\S\\n]?-[^\\S\\n]?(?:\\d{2,10}|\\d{1,3}(?:[^\\S\\n]\\d{3}){1,3})|\\d{4,10}|\\d{1,3}(?:[^\\S\\n]\\d{3}){1,3})[^\\S\\n]?/[^\\S\\n]?(?!20)\\d{4}|(?:\\d{1,6}[^\\S\\n]?-[^\\S\\n]?)?(?:\\d{6,10}|\\d{1,3}(?:[^\\S\\n]\\d{3}){2,3})[^\\S\\n]?/[^\\S\\n]?20\\d{2})(?![\\w/])"
+    },
+    "label": "bank account number",
+    "score": 1,
+    "validatorId": "cz.bankaccount",
+    "validatorInputKind": "without-whitespace"
+  },
+  {
+    "pattern": {
+      "kind": "regex",
+      "pattern": "(?<!\\w)[A-HJ-NPR-Z1-9][A-HJ-NPR-Z][A-HJ-NPR-Z\\d]{11}\\d{4}(?!\\w)"
+    },
+    "label": "registration number",
+    "score": 0.95
+  },
+  {
+    "pattern": {
+      "kind": "regex",
+      "pattern": "\\b(?:\\p{Lu}|\\p{Lu}\\p{Ll})[^\\S\\n]\\d{1,6}(?:/\\p{Lu}{2,5})?(?=,?\\s(?:veden|zapísan|zapsan)\\p{L}+\\s(?:u|v|na)\\s)",
+      "lazy": true,
+      "prefilter_any": ["veden", "zapsan", "zapísan"],
+      "prefilter_case_insensitive": false,
+      "prefilter_window_bytes": 96
+    },
+    "label": "registration number",
+    "score": 0.95,
+    "languages": ["cs", "sk"]
+  },
+  {
+    "pattern": {
+      "kind": "regex",
+      "pattern": "\\b(?:\\p{Lu}\\p{Ll}+(?:-\\p{L}\\p{Ll}+)*[sc]k(?:ý|ého|ému|ém|ým)\\s[Kk]raj(?:em|e|i)?|Kraj(?:em|e|i)?\\s\\p{Lu}\\p{Ll}+a)\\b",
+      "lazy": true,
+      "prefilter_any": ["raj"],
+      "prefilter_case_insensitive": false,
+      "prefilter_window_bytes": 96
+    },
+    "label": "organization",
+    "score": 0.9,
+    "languages": ["cs"]
+  },
+  {
+    "pattern": {
+      "kind": "regex",
+      "pattern": "\\b\\p{Lu}\\p{Ll}+(?:-\\p{L}\\p{Ll}+)*[sc]k(?:ý|ého|ému|om|ým)\\s(?:samosprávn(?:y|eho|emu|om|ym)\\s)?kraj(?:om|a|u|i)?\\b",
+      "lazy": true,
+      "prefilter_any": ["kraj"],
+      "prefilter_case_insensitive": false,
+      "prefilter_window_bytes": 96
+    },
+    "label": "organization",
+    "score": 0.9,
+    "languages": ["sk"]
+  },
+  {
+    "pattern": {
+      "kind": "regex",
+      "pattern": "\\b[Kk]atastráln(?:í|ího|ímu|ím)\\s[Úú]řad(?:u|ě|em)?\\spro\\s(?:\\p{Lu}\\p{Ll}+(?:-\\p{L}\\p{Ll}+)*[sc]k(?:ý|ého|ému|ém|ým)\\s[Kk]raj(?:em|e|i)?|Kraj(?:em|e|i)?\\s\\p{Lu}\\p{Ll}+a)(?:,?\\s[Kk]atastráln(?:í|ího|ímu|ím)\\spracoviště?(?:m|\\s)?\\s?\\p{Lu}\\p{Ll}+(?:-\\p{L}\\p{Ll}+)*(?:[^\\S\\n](?:(?:nad|pod|u|v|na)[^\\S\\n])?\\p{Lu}\\p{Ll}+(?:-\\p{L}\\p{Ll}+)*){0,2})?\\b",
+      "lazy": true,
+      "prefilter_any": ["atastráln"],
+      "prefilter_case_insensitive": false,
+      "prefilter_window_bytes": 320
+    },
+    "label": "organization",
+    "score": 0.95,
+    "languages": ["cs"]
+  },
+  {
+    "pattern": {
+      "kind": "regex",
+      "pattern": "(?m)\\b(?:0?[1-9]|1[0-2])/20\\d{2}[^\\S\\n]?[-–][^\\S\\n]?(?:0?[1-9]|1[0-2])/20\\d{2}\\b|^[^\\S\\n]*(?:0?[1-9]|1[0-2])/20\\d{2}[^\\S\\n]*$",
+      "lazy": true,
+      "prefilter_any": ["/20"],
+      "prefilter_case_insensitive": false,
+      "prefilter_window_bytes": 64
+    },
+    "label": "date",
+    "score": 0.7,
+    "languages": ["cs", "sk"]
   }
 ]

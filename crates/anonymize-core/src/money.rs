@@ -11,6 +11,7 @@ const MONEY_SCORE: f64 = 0.9;
 const MAX_LEFT_SCAN_BYTES: usize = 96;
 const MAX_MONEY_NUMBER_SCAN_BYTES: usize = 48;
 const MAX_UNGROUPED_MONEY_DIGITS: usize = 9;
+const MAX_MINOR_UNIT_DASHES: usize = 3;
 
 #[derive(
   Clone, Debug, Default, Eq, PartialEq, serde::Deserialize, serde::Serialize,
@@ -425,7 +426,9 @@ impl MonetaryRule {
         continue;
       }
       let number_start = scan_start.saturating_add(offset);
-      let number = parse_amount_forward(text, number_start)?;
+      let Some(number) = parse_amount_forward(text, number_start) else {
+        continue;
+      };
       let magnitude = self.parse_magnitude_forward(text, number.end);
       let has_magnitude = magnitude.is_some();
       let after_number = magnitude.unwrap_or(number.end);
@@ -548,12 +551,15 @@ impl MonetaryRule {
       let Some(candidate) = str_slice(text, index, end) else {
         continue;
       };
+      if !right_word_boundary(text, end) {
+        continue;
+      }
       let matches = match term.case {
         MagnitudeCase::Insensitive => candidate.to_lowercase() == term.folded,
         MagnitudeCase::Sensitive => candidate == term.text,
         MagnitudeCase::Attached => attached && candidate == term.text,
       };
-      if matches && right_word_boundary(text, end) {
+      if matches {
         return Some(end);
       }
     }
@@ -565,7 +571,7 @@ impl MonetaryRule {
     self.quantity_followers.iter().any(|term| {
       let end = start.saturating_add(term.len());
       str_slice(text, start, end).is_some_and(|candidate| {
-        candidate.to_lowercase() == *term && right_word_boundary(text, end)
+        right_word_boundary(text, end) && candidate.to_lowercase() == *term
       })
     })
   }
@@ -677,6 +683,13 @@ fn parse_number_forward(text: &str, index: usize) -> Option<NumberSpan> {
       continue;
     }
 
+    if current_group_digits > 0
+      && let Some(placeholder_end) = minor_unit_dash_end(text, char_start)
+    {
+      value_end = placeholder_end;
+      break;
+    }
+
     if is_dash(ch) && digits > 0 {
       value_end = char_start.saturating_add(ch.len_utf8());
       break;
@@ -725,6 +738,40 @@ fn parse_number_forward(text: &str, index: usize) -> Option<NumberSpan> {
     start: index,
     end: value_end.max(end),
   })
+}
+
+/// End of the dashes that stand for "no minor units" after a whole amount:
+/// `500,-`, `500,--`, `500 ,- `, `500, --`. A digit after them makes the dash
+/// a range instead.
+fn minor_unit_dash_end(text: &str, index: usize) -> Option<usize> {
+  let separator = skip_horizontal_ws_limit(text, index, 1);
+  let separator_char = str_tail(text, separator)?.chars().next()?;
+  if !matches!(separator_char, ',' | '.') {
+    return None;
+  }
+  let after_separator = separator.saturating_add(separator_char.len_utf8());
+  let dashes = if separator_char == ',' {
+    skip_horizontal_ws_limit(text, after_separator, 1)
+  } else if separator == index {
+    after_separator
+  } else {
+    return None;
+  };
+  let mut end = dashes;
+  let mut following = str_tail(text, dashes)?.chars();
+  for _ in 0..MAX_MINOR_UNIT_DASHES {
+    let Some(dash) = following.next() else {
+      return (end > dashes).then_some(end);
+    };
+    if !is_dash(dash) {
+      return (end > dashes && !dash.is_ascii_digit()).then_some(end);
+    }
+    end = end.saturating_add(dash.len_utf8());
+  }
+  following
+    .next()
+    .is_none_or(|ch| !is_dash(ch) && !ch.is_ascii_digit())
+    .then_some(end)
 }
 
 /// A number or a dash-joined range of two numbers (`10-15`, `10 – 15`),
@@ -895,7 +942,7 @@ fn left_money_boundary(text: &str, index: usize, kind: AnchorKind) -> bool {
 fn right_money_boundary(text: &str, index: usize) -> bool {
   str_tail(text, index)
     .and_then(|value| value.chars().next())
-    .is_none_or(|ch| ch.is_whitespace() || ".,;!?)]}".contains(ch))
+    .is_none_or(|ch| ch.is_whitespace() || ".,;!?)]}/\"“”".contains(ch))
 }
 
 fn right_word_boundary(text: &str, index: usize) -> bool {

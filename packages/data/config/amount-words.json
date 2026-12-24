@@ -1,5 +1,5 @@
 {
-  "_comment": "Patterns for written-out monetary amounts, number words, magnitude suffixes, and share-quantity guards, by language. Only entries whose lang is in the configured content-language scope are assembled. Abbreviations that are conventionally written with a period list the dotted form explicitly ('mio.', 'mld.') so a sentence period after any other abbreviation is never consumed.",
+  "_comment": "Patterns for written-out monetary amounts, number words, magnitude suffixes, and share-quantity guards, by language. Only entries whose lang is in the configured content-language scope are assembled. Abbreviations that are conventionally written with a period list the dotted form explicitly ('mio.', 'mld.') so a sentence period after any other abbreviation is never consumed. 'abbreviationsLanguageScoped' holds abbreviations that are ordinary words of other languages ('$25 mil spec film'): they apply only when their language is configured, not in the all-language default.",
   "patterns": [
     { "lang": "cs", "keywords": ["slovy", "slovně"] },
     { "lang": "sk", "keywords": ["slovom", "slovami"] },
@@ -82,6 +82,7 @@
         "bilionů"
       ],
       "abbreviationsCaseInsensitive": ["mld", "mld."],
+      "abbreviationsLanguageScoped": ["mil", "mil.", "tis", "tis."],
       "abbreviationsCaseSensitive": ["K", "M"],
       "abbreviationsAttached": ["k", "m"]
     },
@@ -204,7 +205,14 @@
         "biliony",
         "bilionów"
       ],
-      "abbreviationsCaseInsensitive": ["mln", "mln.", "mld", "mld."],
+      "abbreviationsCaseInsensitive": [
+        "mln",
+        "mln.",
+        "mld",
+        "mld.",
+        "tys",
+        "tys."
+      ],
       "abbreviationsCaseSensitive": ["K", "M"],
       "abbreviationsAttached": ["k", "m"]
     },
@@ -251,6 +259,7 @@
         "biliónov"
       ],
       "abbreviationsCaseInsensitive": ["mld", "mld."],
+      "abbreviationsLanguageScoped": ["mil", "mil.", "tis", "tis."],
       "abbreviationsCaseSensitive": ["K", "M"],
       "abbreviationsAttached": ["k", "m"]
     }

@@ -301,6 +301,7 @@ fn build_deny_list_unit(
     &corpus,
     config.enable_name_corpus,
     scoped.name_corpus_languages.as_deref(),
+    ctx.content_languages.as_deref(),
   )?;
 
   Ok(DenyListUnit {

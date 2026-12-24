@@ -188,9 +188,18 @@ pub struct PipelineEntity {
   /// diacritic-folded, or an inflected form of it), not inferred by fuzzy
   /// matching.
   pub(crate) exact_entry: bool,
+  /// Something besides the shape of the value supports this reading: a
+  /// validator strong enough to need no label, or a trigger that read the same
+  /// value under the same label. The words before the value then do not
+  /// overrule it.
+  pub(crate) corroborated: bool,
 }
 
 impl PipelineEntity {
+  pub(crate) fn is_corroborated(&self) -> bool {
+    self.corroborated || self.source == DetectionSource::Trigger
+  }
+
   #[must_use]
   pub fn detected(
     start: u32,
@@ -211,6 +220,7 @@ impl PipelineEntity {
       caller_provenance: None,
       kind: EntityKind::Detected,
       exact_entry: false,
+      corroborated: false,
     }
   }
 
@@ -236,6 +246,7 @@ impl PipelineEntity {
         source_text: source_text.into(),
       },
       exact_entry: false,
+      corroborated: false,
     }
   }
 }

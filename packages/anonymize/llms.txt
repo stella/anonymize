@@ -36,8 +36,8 @@ console.log(result.redaction.redactedText)
 person, organization, address, date, phone number,
 email address, iban, bank account number, credit card
 number, czech birth number, registration number,
-tax identification number, identity card number,
-passport number
+case number, reference number, tax identification
+number, identity card number, passport number
 
 ## Extension Rule
 

@@ -96,8 +96,13 @@
         },
         {
           "type": "copy",
-          "start": 46,
-          "end": 47
+          "start": 47,
+          "end": 48
+        },
+        {
+          "type": "copy",
+          "start": 117,
+          "end": 118
         }
       ]
     },
@@ -109,18 +114,23 @@
       "segments": [
         {
           "type": "copy",
-          "start": 13,
-          "end": 15
+          "start": 14,
+          "end": 16
         },
         {
           "type": "copy",
-          "start": 46,
-          "end": 47
+          "start": 47,
+          "end": 48
         },
         {
           "type": "copy",
-          "start": 118,
-          "end": 3182
+          "start": 117,
+          "end": 118
+        },
+        {
+          "type": "copy",
+          "start": 126,
+          "end": 6390
         }
       ]
     },
@@ -194,7 +204,7 @@
         "legal_forms",
         "end"
       ],
-      "value": 1292
+      "value": 1293
     },
     {
       "type": "set",
@@ -203,7 +213,7 @@
         "legal_forms",
         "start"
       ],
-      "value": 3
+      "value": 4
     },
     {
       "type": "set",
@@ -212,7 +222,7 @@
         "regex",
         "end"
       ],
-      "value": 3
+      "value": 4
     },
     {
       "type": "set",
@@ -230,7 +240,7 @@
         "triggers",
         "end"
       ],
-      "value": 3067
+      "value": 6268
     },
     {
       "type": "set",
@@ -239,7 +249,7 @@
         "triggers",
         "start"
       ],
-      "value": 1292
+      "value": 1293
     }
   ]
 }

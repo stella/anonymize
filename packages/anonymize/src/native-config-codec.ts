@@ -31,6 +31,8 @@ import type {
   NativeMonetaryData,
   NativeNameCorpusData,
   NativeNameCorpusMode,
+  NativePersonClueData,
+  NativePersonClueWeights,
   NativePreparedSearchConfig,
   NativeRegexMatchMeta,
   NativeSearchOptions,
@@ -392,6 +394,7 @@ const checkNativeAddressSeedData = objectOf({
   br_cep_cue_words: arrayOf(isString),
   unit_abbreviations: arrayOf(isString),
   directional_abbreviations: arrayOf(isString),
+  street_name_prepositions: arrayOf(isString),
   standalone_street: optional((value: unknown) =>
     isNativeStandaloneStreetData(value),
   ),
@@ -432,6 +435,40 @@ const isNativeCoreferenceData = (
   value: unknown,
 ): value is NativeCoreferenceData => checkNativeCoreferenceData(value);
 
+const checkNativePersonClueWeights = objectOf({
+  capitalized_pair: isNumber,
+  first_name: isNumber,
+  surname: isNumber,
+  surname_ending: isNumber,
+  title: isNumber,
+  person_label: isNumber,
+  party_label: isNumber,
+  personal_data: isNumber,
+  introduced: isNumber,
+  common_word: isNumber,
+  capitalized_neighbor: isNumber,
+  sentence_start: isNumber,
+  all_caps: isNumber,
+  line_break: isNumber,
+  place: isNumber,
+  legal_form: isNumber,
+} satisfies Fields<NativePersonClueWeights>);
+
+const checkNativePersonClueData = objectOf({
+  threshold: isNumber,
+  weights: checkNativePersonClueWeights,
+  person_labels: arrayOf(isString),
+  party_labels: arrayOf(isString),
+  connectors: arrayOf(isString),
+  personal_data: arrayOf(isString),
+  surname_endings: arrayOf(isString),
+  common_endings: arrayOf(isString),
+  common_words: arrayOf(isString),
+  places: arrayOf(isString),
+  post_nominals: arrayOf(isString),
+  legal_forms: arrayOf(isString),
+} satisfies Fields<NativePersonClueData>);
+
 const checkNativeNameCorpusData = objectOf({
   first_names: arrayOf(isString),
   surnames: arrayOf(isString),
@@ -448,6 +485,7 @@ const checkNativeNameCorpusData = objectOf({
   cjk_non_person_terms: arrayOf(isString),
   cjk_surname_starters: arrayOf(isString),
   organization_terms: arrayOf(isString),
+  person_clues: optional(checkNativePersonClueData),
 } satisfies Fields<NativeNameCorpusData>);
 const isNativeNameCorpusData = (
   value: unknown,

@@ -92,13 +92,33 @@ pub(crate) struct PreparedTriggerData {
   rules: Vec<PreparedTriggerRule>,
   address_stop_keywords: Vec<String>,
   party_position_terms: Vec<String>,
-  legal_form_suffixes: Vec<String>,
+  legal_form_suffixes: LegalFormSuffixes,
   post_nominals: Vec<String>,
   sentence_terminal_currency_terms: Vec<String>,
   phone_extension_labels: Vec<String>,
   number_markers: Vec<String>,
   number_labels: Vec<String>,
   person_field_labels: Vec<String>,
+}
+
+/// Legal-form suffixes grouped by first character, so one pass over a value
+/// tests only the suffixes that can start at each position.
+#[derive(Default)]
+struct LegalFormSuffixes {
+  by_first_char: BTreeMap<char, Vec<LegalFormSuffix>>,
+}
+
+struct LegalFormSuffix {
+  text: String,
+  boundary: LegalFormBoundary,
+}
+
+#[derive(Clone, Copy, Eq, PartialEq)]
+enum LegalFormBoundary {
+  /// The suffix contains punctuation or spaces and matches anywhere.
+  Anywhere,
+  /// The suffix is purely alphabetic and must stand as a word.
+  Word,
 }
 
 #[derive(Default)]
@@ -142,6 +162,9 @@ enum PreparedTriggerStrategy {
   },
   MatchPattern {
     regex: BoundedRegex,
+    /// The pattern marks its value with a `(?<value>…)` group, so it also
+    /// matches the words between the label and the value.
+    marks_value: bool,
   },
 }
 
@@ -184,7 +207,7 @@ impl PreparedTriggerData {
       rules,
       address_stop_keywords: data.address_stop_keywords,
       party_position_terms: data.party_position_terms,
-      legal_form_suffixes: data.legal_form_suffixes,
+      legal_form_suffixes: LegalFormSuffixes::new(data.legal_form_suffixes),
       post_nominals: data
         .post_nominals
         .into_iter()
@@ -261,9 +284,14 @@ impl PreparedTriggerStrategy {
       TriggerStrategy::Address { max_chars } => Self::Address {
         max_chars: max_chars.and_then(|value| usize::try_from(value).ok()),
       },
-      TriggerStrategy::MatchPattern { pattern, flags } => Self::MatchPattern {
-        regex: regex_cache.bounded_regex(format!("^(?:{pattern})"), flags)?,
-      },
+      TriggerStrategy::MatchPattern { pattern, flags } => {
+        let regex =
+          regex_cache.bounded_regex(format!("^(?:{pattern})"), flags)?;
+        Self::MatchPattern {
+          marks_value: regex.has_value_group(),
+          regex,
+        }
+      }
     })
   }
 }
@@ -363,7 +391,10 @@ pub(crate) fn process_trigger_matches(
     let Some(rule) = data.rules.get(local_index) else {
       continue;
     };
-    if !has_left_boundary(full_text, &offsets, found.start())? {
+    if !has_left_boundary(full_text, &offsets, found.start())?
+      || (rule.include_trigger
+        && ends_compound(full_text, &offsets, found.start())?)
+    {
       record_trigger_rejection(&mut diagnostics, found, rule, "left-boundary");
       continue;
     }
@@ -475,7 +506,7 @@ pub(crate) fn process_trigger_matches(
     let mut entity_end = value.end;
     let mut entity_text = offsets.slice(entity_start, entity_end)?;
     let mut label = if (rule.label == crate::labels::PERSON_LABEL
-      && has_known_legal_form_suffix(&entity_text, &data.legal_form_suffixes))
+      && data.legal_form_suffixes.occur_in(&entity_text))
       || rule.label == PERSON_OR_ORGANIZATION_TRIGGER_LABEL
     {
       String::from(crate::labels::ORGANIZATION_LABEL)
@@ -484,7 +515,7 @@ pub(crate) fn process_trigger_matches(
     };
 
     if rule.label == PERSON_OR_ORGANIZATION_TRIGGER_LABEL
-      && !has_known_legal_form_suffix(&entity_text, &data.legal_form_suffixes)
+      && !data.legal_form_suffixes.occur_in(&entity_text)
       && let Some(end) =
         organization_value_person_span_end(&value.text, title_tokens)
       && let Some(head) = value.text.get(..end)
@@ -599,10 +630,8 @@ fn extract_value(
   let remaining = text
     .get(trigger_end_byte..lookahead_end)
     .unwrap_or_default();
-  let stripped = remaining.trim_start_matches(|ch: char| {
-    ch.is_whitespace() || matches!(ch, ':' | ';' | '#' | '=')
-  });
-  let trimmed_offset = remaining.len().saturating_sub(stripped.len());
+  let trimmed_offset = value_separator_len(remaining);
+  let stripped = remaining.get(trimmed_offset..).unwrap_or_default();
   let value_start_byte = trigger_end_byte.saturating_add(trimmed_offset);
   if stripped.is_empty() {
     return Ok(None);
@@ -652,15 +681,22 @@ fn extract_value(
       label,
       data.phone_extension_labels,
     ),
-    PreparedTriggerStrategy::NWords { count } => extract_n_words(
-      stripped,
-      value_start_byte,
-      *count,
-      label,
-      data.number_markers,
-    ),
+    PreparedTriggerStrategy::NWords { count } => {
+      let qualifier = if names_an_identifier(label) {
+        label_qualifier_len(stripped, data)
+      } else {
+        0
+      };
+      extract_n_words(
+        stripped.get(qualifier..).unwrap_or_default(),
+        value_start_byte.saturating_add(qualifier),
+        *count,
+        label,
+        data.number_markers,
+      )
+    }
     PreparedTriggerStrategy::CompanyIdValue => {
-      extract_company_id_value(text, trigger_end_byte, data.number_labels)
+      extract_company_id_value(text, trigger_end_byte, data)
     }
     PreparedTriggerStrategy::Address { max_chars } => extract_address(
       stripped,
@@ -670,8 +706,25 @@ fn extract_value(
       data.party_position_terms,
       data.sentence_terminal_currency_terms,
     ),
-    PreparedTriggerStrategy::MatchPattern { regex } => {
-      extract_match_pattern(stripped, value_start_byte, regex)?
+    PreparedTriggerStrategy::MatchPattern { regex, marks_value } => {
+      let extract = |skipped: usize| {
+        extract_match_pattern(
+          stripped.get(skipped..).unwrap_or_default(),
+          value_start_byte.saturating_add(skipped),
+          regex,
+          *marks_value,
+        )
+      };
+      // The qualifier goes first: a loose pattern reads the word itself as
+      // the value ("SPZ vozidla 1AB 2345").
+      let qualified = match label_qualifier_len(stripped, data) {
+        0 => None,
+        qualifier => extract(qualifier)?,
+      };
+      match qualified {
+        Some(value) => Some(value),
+        None => extract(0)?,
+      }
     }
   };
   Ok(extracted.and_then(|value| byte_value_to_offsets(text, offsets, value)))
@@ -1007,17 +1060,27 @@ struct WordToken<'a> {
 fn extract_company_id_value(
   text: &str,
   trigger_end_byte: usize,
-  number_labels: &[String],
+  data: &TriggerExtractionData<'_>,
 ) -> Option<ByteValue> {
   let raw = text.get(trigger_end_byte..)?;
   let trigger_last = text.get(..trigger_end_byte)?.chars().next_back();
-  let allow_empty_sep = matches!(trigger_last, Some('°' | 'º' | '№' | '#'));
-  let sep_len = separator_len(raw, allow_empty_sep)?;
+  // `IČ12345678`: a digit right after a letter is already a word break for
+  // the reader, so the label needs no separator there.
+  let glued_digit = trigger_last.is_some_and(char::is_alphabetic)
+    && raw.starts_with(|ch: char| ch.is_ascii_digit());
+  let allow_empty_sep =
+    glued_digit || matches!(trigger_last, Some('°' | 'º' | '№' | '#'));
+  let mut sep_len = separator_len(raw, allow_empty_sep)?;
+  sep_len = sep_len.saturating_add(party_qualifier_len(
+    raw.get(sep_len..)?,
+    data.party_position_terms,
+  ));
   let mut after_sep = raw.get(sep_len..)?;
   let mut label_offset = 0;
-  if let Some(len) = number_label_len(after_sep, number_labels) {
-    label_offset = len;
-    after_sep = after_sep.get(len..)?;
+  let number_word = number_word_len(after_sep, data.number_labels);
+  if number_word > 0 {
+    label_offset = number_word;
+    after_sep = after_sep.get(number_word..)?;
   }
   let id_raw = id_value_prefix(after_sep)?;
   let id_text = id_raw.trim().trim_end_matches(|ch: char| {
@@ -1053,6 +1116,9 @@ fn extract_address(
   {
     value_start_byte = value_start_byte.saturating_add(trimmed);
     value_text = value_text.get(trimmed..)?;
+  }
+  if opens_other_field(value_text, stop_keywords) {
+    return None;
   }
 
   let mut end = 0;
@@ -1122,11 +1188,110 @@ fn extract_address(
   byte_value(value_text, value_start_byte, end)
 }
 
+/// Words a qualified identifier label may put before its value, at most.
+const MAX_LABEL_QUALIFIER_WORDS: usize = 3;
+
+/// Labels whose value is a number or code. A party role or number word can
+/// stand before such a value, but never be the value itself.
+fn names_an_identifier(label: &str) -> bool {
+  use crate::labels::{
+    ADDRESS_LABEL, COUNTRY_LABEL, DATE_LABEL, DATE_OF_BIRTH_LABEL,
+    LOCATION_LABEL, MONETARY_AMOUNT_LABEL, ORGANIZATION_LABEL, PERSON_LABEL,
+  };
+  !matches!(
+    label,
+    ADDRESS_LABEL
+      | COUNTRY_LABEL
+      | DATE_LABEL
+      | DATE_OF_BIRTH_LABEL
+      | LOCATION_LABEL
+      | MONETARY_AMOUNT_LABEL
+      | ORGANIZATION_LABEL
+      | PERSON_LABEL
+      | PERSON_OR_ORGANIZATION_TRIGGER_LABEL
+  )
+}
+
+/// Byte length of what stands between an identifier label and its value:
+/// whose identifier it is (`č. účtu poskytovatele 123`) and the number word
+/// (`účet č. 123`), with their separators.
+fn label_qualifier_len(text: &str, data: &TriggerExtractionData<'_>) -> usize {
+  let party = party_qualifier_len(text, data.party_position_terms);
+  let rest = text.get(party..).unwrap_or_default();
+  party.saturating_add(number_word_len(rest, data.number_markers))
+}
+
+/// Byte length of the leading party-role words and the separators after them.
+fn party_qualifier_len(text: &str, terms: &[String]) -> usize {
+  let mut len = 0_usize;
+  for _ in 0..MAX_LABEL_QUALIFIER_WORDS {
+    let rest = text.get(len..).unwrap_or_default();
+    let word_len = rest
+      .find(|ch: char| !ch.is_alphabetic())
+      .unwrap_or(rest.len());
+    let Some(word) = rest.get(..word_len).filter(|word| !word.is_empty())
+    else {
+      break;
+    };
+    let after = rest.get(word_len..).unwrap_or_default();
+    let separator = value_separator_len(after);
+    if separator == 0 {
+      break;
+    }
+    let folded = word.to_lowercase();
+    if !terms.contains(&folded) {
+      break;
+    }
+    len = len.saturating_add(word_len).saturating_add(separator);
+  }
+  len
+}
+
+/// Byte length of a leading number word and the separator after it. A number
+/// word that ends in punctuation (`č.`) may touch the value.
+fn number_word_len(text: &str, number_words: &[String]) -> usize {
+  number_words
+    .iter()
+    .filter_map(|word| {
+      let head = text.get(..word.len())?;
+      if !head.eq_ignore_ascii_case(word) && head.to_lowercase() != *word {
+        return None;
+      }
+      let after = text.get(word.len()..)?;
+      let separator = value_separator_len(after);
+      let touches_value = !word.ends_with(char::is_alphanumeric)
+        && after.starts_with(char::is_alphanumeric);
+      (separator > 0 || touches_value)
+        .then(|| word.len().saturating_add(separator))
+    })
+    .max()
+    .unwrap_or(0)
+}
+
+fn value_separator_len(text: &str) -> usize {
+  text.len().saturating_sub(
+    text
+      .trim_start_matches(|ch: char| {
+        ch.is_whitespace() || matches!(ch, ':' | ';' | '#' | '=')
+      })
+      .len(),
+  )
+}
+
 fn extract_match_pattern(
   value_text: &str,
   value_start_byte: usize,
   regex: &BoundedRegex,
+  marks_value: bool,
 ) -> Result<Option<ByteValue>> {
+  // A pattern that marks its value spells out the words before it, and those
+  // may be soft-wrapped; the lookahead window bounds the scan instead.
+  if marks_value {
+    return Ok(regex.find_value(value_text)?.map(|value| ByteValue {
+      start_byte: value_start_byte.saturating_add(value.start),
+      end_byte: value_start_byte.saturating_add(value.end),
+    }));
+  }
   let line = value_text
     .split_once('\n')
     .map_or(value_text, |(head, _)| head);
@@ -1301,6 +1466,22 @@ fn has_left_boundary(
       .get(..byte)
       .and_then(|prefix| prefix.chars().next_back())
       .is_some_and(char::is_alphabetic),
+  )
+}
+
+/// Whether the word at `start` is the last part of a hyphenated name
+/// ("Brno-město"), so it cannot open a name of its own.
+fn ends_compound(
+  text: &str,
+  offsets: &ByteOffsets<'_>,
+  start: u32,
+) -> Result<bool> {
+  let byte = offsets.validate_offset(start)?;
+  Ok(
+    text
+      .get(..byte)
+      .and_then(|before| before.strip_suffix('-'))
+      .is_some_and(|before| before.ends_with(char::is_alphabetic)),
   )
 }
 
@@ -1616,9 +1797,9 @@ fn punctuation_only(text: &str) -> bool {
 }
 
 fn number_marker(text: &str, number_markers: &[String]) -> bool {
-  number_markers
-    .iter()
-    .any(|marker| text.eq_ignore_ascii_case(marker))
+  number_markers.iter().any(|marker| {
+    text.eq_ignore_ascii_case(marker) || text.to_lowercase() == *marker
+  })
 }
 
 fn phone_shape_end(
@@ -1916,19 +2097,47 @@ fn trim_leading_party_position(text: &str, terms: &[String]) -> Option<usize> {
   None
 }
 
+/// Whether the label is itself part of another field's label ("adresa datové
+/// schránky: ..."). A single word there may still open an address, since one
+/// language's label is another's town, so only longer labels count.
+fn opens_other_field(value: &str, stop_keywords: &[String]) -> bool {
+  let value = value.trim_start();
+  opens_electronic_address(value)
+    || stop_keywords
+      .iter()
+      .filter(|keyword| keyword.contains(' '))
+      .any(|keyword| starts_with_stop(value, keyword))
+}
+
 fn address_stop_hit(text: &str, stop_keywords: &[String]) -> bool {
-  let lower = text.to_lowercase();
-  stop_keywords.iter().any(|keyword| {
-    lower.starts_with(keyword)
-      && lower
-        .get(keyword.len()..)
-        .and_then(|after| after.chars().next())
-        .is_none_or(|ch| {
-          ch.is_whitespace()
-            || matches!(ch, ':' | ';' | ',' | '.' | '!' | '?' | '(' | ')')
-            || ch.is_ascii_digit()
-        })
-  })
+  opens_electronic_address(text)
+    || stop_keywords
+      .iter()
+      .any(|keyword| starts_with_stop(text, keyword))
+}
+
+/// Whether the text opens with an e-mail or web address. A postal address
+/// never contains one, and claiming it would hide it from its own detector.
+fn opens_electronic_address(text: &str) -> bool {
+  let token = text.split(char::is_whitespace).next().unwrap_or_default();
+  token.contains('@')
+    || token.contains("://")
+    || token
+      .get(..4)
+      .is_some_and(|prefix| prefix.eq_ignore_ascii_case("www."))
+}
+
+/// A capital sigma has two lower-case forms and only the whole word tells
+/// which one it takes, so both compare as one.
+fn starts_with_stop(text: &str, keyword: &str) -> bool {
+  let sigma = |ch: char| if ch == 'ς' { 'σ' } else { ch };
+  let mut rest = text.chars().flat_map(char::to_lowercase).map(sigma);
+  keyword.chars().map(sigma).all(|ch| rest.next() == Some(ch))
+    && rest.next().is_none_or(|ch| {
+      ch.is_whitespace()
+        || matches!(ch, ':' | ';' | ',' | '.' | '!' | '?' | '(' | ')')
+        || ch.is_ascii_digit()
+    })
 }
 
 fn separator_len(raw: &str, allow_empty: bool) -> Option<usize> {
@@ -1945,22 +2154,6 @@ fn separator_len(raw: &str, allow_empty: bool) -> Option<usize> {
   }
   if leading > 0 || allow_empty {
     return Some(leading);
-  }
-  None
-}
-
-fn number_label_len(text: &str, number_labels: &[String]) -> Option<usize> {
-  for label in number_labels {
-    let Some(rest) = text.get(label.len()..) else {
-      continue;
-    };
-    if text
-      .get(..label.len())
-      .is_some_and(|head| head.eq_ignore_ascii_case(label))
-      && (rest.starts_with(char::is_whitespace) || rest.starts_with(':'))
-    {
-      return Some(label.len().saturating_add(separator_len(rest, false)?));
-    }
   }
   None
 }
@@ -2716,32 +2909,52 @@ fn single_digit_dotted_prefix(text: &str) -> bool {
     && chars.next().is_some_and(|ch| ch.is_ascii_digit())
 }
 
-fn has_known_legal_form_suffix(text: &str, suffixes: &[String]) -> bool {
-  suffixes.iter().any(|suffix| {
-    let mut from = 0;
-    while let Some(relative) =
-      text.get(from..).and_then(|tail| tail.find(suffix))
-    {
-      let start = from.saturating_add(relative);
-      let end = start.saturating_add(suffix.len());
-      from = start.saturating_add(1);
-      if !suffix.chars().all(char::is_alphabetic) {
-        return true;
-      }
-      let left = text
-        .get(..start)
-        .and_then(|head| head.chars().next_back())
-        .is_none_or(|ch| !ch.is_alphanumeric());
-      let right = text
-        .get(end..)
-        .and_then(|tail| tail.chars().next())
-        .is_none_or(|ch| !ch.is_alphanumeric());
-      if left && right {
+impl LegalFormSuffixes {
+  fn new(suffixes: Vec<String>) -> Self {
+    let mut by_first_char = BTreeMap::<char, Vec<LegalFormSuffix>>::new();
+    for text in suffixes {
+      let Some(first) = text.chars().next() else {
+        continue;
+      };
+      let boundary = if text.chars().all(char::is_alphabetic) {
+        LegalFormBoundary::Word
+      } else {
+        LegalFormBoundary::Anywhere
+      };
+      by_first_char
+        .entry(first)
+        .or_default()
+        .push(LegalFormSuffix { text, boundary });
+    }
+    Self { by_first_char }
+  }
+
+  fn occur_in(&self, text: &str) -> bool {
+    let mut previous = None;
+    for (start, first) in text.char_indices() {
+      let after_word =
+        previous.replace(first).is_some_and(char::is_alphanumeric);
+      let Some(suffixes) = self.by_first_char.get(&first) else {
+        continue;
+      };
+      let Some(tail) = text.get(start..) else {
+        continue;
+      };
+      if suffixes.iter().any(|suffix| {
+        if suffix.boundary == LegalFormBoundary::Word && after_word {
+          return false;
+        }
+        let Some(rest) = tail.strip_prefix(suffix.text.as_str()) else {
+          return false;
+        };
+        suffix.boundary == LegalFormBoundary::Anywhere
+          || !rest.starts_with(char::is_alphanumeric)
+      }) {
         return true;
       }
     }
     false
-  })
+  }
 }
 
 fn person_name_run_end(text: &str) -> Option<usize> {
@@ -2923,7 +3136,107 @@ fn byte_to_offset(byte: usize) -> Option<u32> {
 mod tests {
   use crate::search::{SearchIndex, SearchOptions, SearchPattern};
 
+  use proptest::prelude::*;
+
   use super::*;
+
+  /// The first occurrence sits inside a longer word, so only a later one can
+  /// be the legal form, whatever its first letter takes in UTF-8.
+  #[test]
+  fn a_legal_form_is_found_past_its_first_occurrence() {
+    for form in ["oy", "öy", "östb", "štp", "ооо", "株式会社"] {
+      let suffixes = LegalFormSuffixes::new(vec![form.to_owned()]);
+      for text in [
+        format!("x{form}x {form}"),
+        format!("{form}x, {form}."),
+        format!("x{form} x{form}x ({form}) dále"),
+      ] {
+        assert!(suffixes.occur_in(&text), "{text}");
+      }
+      for text in [
+        format!("x{form}x"),
+        format!("x{form} {form}x"),
+        String::new(),
+      ] {
+        assert!(!suffixes.occur_in(&text), "{text}");
+      }
+    }
+  }
+
+  /// A pattern that runs out of steps fails the whole document, so every
+  /// configured one has to get through the window it reads, also when the text
+  /// is made to split into as many parts as possible and ends in a refusal.
+  #[test]
+  fn every_configured_pattern_stays_within_its_step_budget() {
+    use crate::assemble::data::{data_file_names, parse_data_file};
+
+    const PARTS: [&str; 20] = [
+      "1", "1-", "1/", "1.", "1_", "1 ", "1 / ", "1 - ", "12-", "a1", "a1-",
+      "a-", "a ", "A", "A1-", "A 1 ", "Ab ", "Ab-", "Ab nad ", ". ",
+    ];
+    const OPENINGS: [&str; 5] = ["", "AB ", "o ", "o ab cd č. ", "č. "];
+    const ENDINGS: [&str; 5] = ["", " Sb", " Z. z", ", s.", "/"];
+    let mut checked = 0_usize;
+    let mut failed = Vec::new();
+    for name in data_file_names() {
+      if !name.starts_with("triggers.") {
+        continue;
+      }
+      let groups = parse_data_file::<Vec<serde_json::Value>>(name).unwrap();
+      for group in groups {
+        let strategy = group.get("strategy").unwrap();
+        let Some(pattern) = strategy.get("pattern") else {
+          continue;
+        };
+        let pattern = pattern.as_str().unwrap();
+        let flags = strategy.get("flags").and_then(serde_json::Value::as_str);
+        let regex =
+          build_bounded_regex(&format!("^(?:{pattern})"), flags).unwrap();
+        checked = checked.saturating_add(1);
+        for part in PARTS {
+          for opening in OPENINGS {
+            for ending in ENDINGS {
+              let filled = MATCH_PATTERN_LOOKAHEAD
+                .saturating_sub(opening.len())
+                .saturating_sub(ending.len());
+              let repeated: String =
+                part.chars().cycle().take(filled).collect();
+              let window = format!("{opening}{repeated}{ending}");
+              if extract_match_pattern(
+                &window,
+                0,
+                &regex,
+                regex.has_value_group(),
+              )
+              .is_err()
+              {
+                failed.push(format!("{name} {pattern}: {part}…{ending}"));
+              }
+            }
+          }
+        }
+      }
+    }
+
+    assert!(checked > 0, "no trigger pattern was checked");
+    assert_eq!(failed, Vec::<String>::new());
+  }
+
+  #[test]
+  fn electronic_addresses_never_open_a_postal_address() {
+    for text in [
+      "name@example.org",
+      "name@example.org, Street 1",
+      "https://example.org/path",
+      "www.example.org",
+      "WWW.example.org",
+    ] {
+      assert!(opens_electronic_address(text), "{text}");
+    }
+    for text in ["Street 1, name@example.org", "wwwa 1", "ww", "", "Č 1"] {
+      assert!(!opens_electronic_address(text), "{text}");
+    }
+  }
 
   fn trigger_test_data(rules: Vec<TriggerRule>) -> PreparedTriggerData {
     PreparedTriggerData::new(TriggerData {
@@ -2948,6 +3261,50 @@ mod tests {
       strategy: TriggerStrategy::NWords { count: 1 },
       validations: Vec::new(),
       include_trigger: false,
+    }
+  }
+
+  proptest! {
+    #[test]
+    fn address_stop_words_match_a_check_of_the_whole_text(
+      text in "[aAİΣ. 1]{0,8}",
+      keywords in proptest::collection::vec("[aiσ][aσ ]{0,2}", 0..4),
+    ) {
+      let lower = text.to_lowercase().replace('ς', "σ");
+      let expected = keywords.iter().any(|keyword| {
+        lower.strip_prefix(keyword.as_str()).is_some_and(|rest| {
+          rest.is_empty()
+            || rest.starts_with(|ch: char| {
+              ch.is_whitespace() || ch.is_ascii_digit() || ch == '.'
+            })
+        })
+      });
+      prop_assert_eq!(address_stop_hit(&text, &keywords), expected);
+    }
+  }
+
+  /// Checks every suffix on its own, without the first-character index.
+  fn legal_form_occurs(text: &str, suffix: &str) -> bool {
+    let is_word = suffix.chars().all(char::is_alphabetic);
+    text.match_indices(suffix).any(|(start, found)| {
+      let (head, rest) = text.split_at(start);
+      let tail = rest.strip_prefix(found).unwrap();
+      !is_word
+        || (!head.ends_with(char::is_alphanumeric)
+          && !tail.starts_with(char::is_alphanumeric))
+    })
+  }
+
+  proptest! {
+    #[test]
+    fn indexed_legal_forms_match_a_scan_per_suffix(
+      text in "[a-c.é ]{0,16}",
+      suffixes in proptest::collection::vec("[a-cé][a-c.é ]{0,3}", 0..6),
+    ) {
+      let expected =
+        suffixes.iter().any(|suffix| legal_form_occurs(&text, suffix));
+      let indexed = LegalFormSuffixes::new(suffixes);
+      prop_assert_eq!(indexed.occur_in(&text), expected);
     }
   }
 

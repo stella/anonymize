@@ -16,15 +16,19 @@ use stella_anonymize_core::assemble::{
 
 use super::AssembleContext;
 use super::js::normalize_for_search;
+use super::language::{chosen_languages, language_keyed_terms};
 use crate::{BindingCountryMatchData, BindingCountryVariant};
 
 const ENTITY_LABEL: &str = "country";
 const CURLY_APOSTROPHES: [char; 2] = ['\u{2018}', '\u{2019}'];
 
 #[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
 struct AmbiguousSurfaces {
   #[serde(default)]
   words: Vec<String>,
+  #[serde(default)]
+  words_by_language: OrderedMap<Value>,
 }
 
 /// Inner objects must stay in document order (`serde_json` `Value::Object`
@@ -68,9 +72,13 @@ pub(super) fn build_country_unit(
 
   let ambiguous: AmbiguousSurfaces =
     parse_data_file("ambiguous-country-surfaces.json")?;
-  let blocklist: HashSet<String> = ambiguous
-    .words
+  let scoped_words = chosen_languages(ctx.content_languages.as_deref())
+    .map_or_default(|languages| {
+      language_keyed_terms(&ambiguous.words_by_language, Some(languages))
+    });
+  let blocklist: HashSet<String> = scoped_words
     .iter()
+    .chain(&ambiguous.words)
     .map(|word| word.to_lowercase())
     .collect();
 

@@ -95,7 +95,9 @@ export const ENTITY_CAPABILITIES = [
   {
     label: "organization",
     selection: "default",
+    // vocab-allow: detection source ids, not words of a language
     detectionSources: [
+      "regex",
       "trigger",
       "deny-list",
       "legal-form",
@@ -177,6 +179,11 @@ export const ENTITY_CAPABILITIES = [
     label: "case number",
     selection: "default",
     detectionSources: ["regex", "trigger"],
+  },
+  {
+    label: "reference number",
+    selection: "default",
+    detectionSources: ["trigger"],
   },
   {
     label: "credit card number",

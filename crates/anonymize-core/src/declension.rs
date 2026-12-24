@@ -274,6 +274,46 @@ pub(crate) fn expand_surname_derivations(name: &str) -> Vec<String> {
   variants
 }
 
+/// Nominative endings a case ending may have replaced (`Kubešem` -> `Kubeš`,
+/// `Hrušky` -> `Hruška`, `Čapkem` -> `Čapek`, `Novému` -> `Nový`).
+const NOMINATIVE_ENDINGS: DerivationForms = DerivationForms {
+  // vocab-allow: Czech and Slovak nominative endings coupled to these rules
+  forms: &["", "a", "á", "ý", "í", "o", "e", "ek", "ec", "el", "ová"],
+};
+
+/// Longest ending of the declension and derivation rules, in chars, with the
+/// consonant that a movable `e` leaves behind (`Vrtílkovými` -> `Vrtílek`).
+const MAX_FORM_ENDING_CHARS: usize = 6;
+
+/// Case forms and derivations (`Novák` -> `Nováková`) of a nominative surname.
+#[must_use]
+pub(crate) fn expand_surname(name: &str) -> Vec<String> {
+  let mut forms = expand_name_declensions(name);
+  forms.extend(expand_surname_derivations(name));
+  forms
+}
+
+/// Every form of the surname `written`, which may itself be in any case: the
+/// forms of each nominative that `written` is a form of, and that nominative.
+#[must_use]
+pub(crate) fn expand_surname_family(written: &str) -> Vec<String> {
+  let mut family = expand_surname(written);
+  let chars: Vec<char> = written.chars().collect();
+  for ending_len in 1..=MAX_FORM_ENDING_CHARS {
+    for ending in NOMINATIVE_ENDINGS.forms {
+      let Some(nominative) = stem(&chars, ending_len, ending) else {
+        continue;
+      };
+      let forms = expand_surname(&nominative);
+      if forms.iter().any(|form| form == written) {
+        family.push(nominative);
+        family.extend(forms);
+      }
+    }
+  }
+  family
+}
+
 /// The name's chars and lowercased chars, when it is long enough to decline.
 fn declinable(name: &str) -> Option<(Vec<char>, Vec<char>)> {
   (name.encode_utf16().count() >= 3).then(|| {
@@ -301,4 +341,98 @@ fn stem(
   }
   stem.push_str(replacement);
   Some(stem)
+}
+
+#[cfg(test)]
+mod family_tests {
+  use super::{
+    expand_name_declensions, expand_surname_derivations, expand_surname_family,
+  };
+
+  /// One surname per declension pattern; none is a real person's record.
+  const SURNAMES: [&str; 12] = [
+    "Brumlák",
+    "Zvonař",
+    "Korbeš",
+    "Vrtílek",
+    "Pivec",
+    "Havel",
+    "Kobza",
+    "Tichorád",
+    "Zelenkavý",
+    "Brumláková",
+    "Srnčí",
+    "Loudal",
+  ];
+
+  /// The names above that decline as nouns; the others take no derived forms.
+  const MASCULINE_NOUN_SURNAMES: [&str; 9] = [
+    "Brumlák",
+    "Zvonař",
+    "Korbeš",
+    "Vrtílek",
+    "Pivec",
+    "Havel",
+    "Kobza",
+    "Tichorád",
+    "Loudal",
+  ];
+
+  /// A document may introduce a person in any case, so every case form has to
+  /// lead back to the name, and through it to the other forms.
+  #[test]
+  fn every_case_form_leads_to_the_whole_family() {
+    let mut lost = Vec::new();
+    for name in SURNAMES {
+      let forms = expand_name_declensions(name);
+      for written in &forms {
+        let family = expand_surname_family(written);
+        for other in forms.iter().map(String::as_str).chain([name]) {
+          if other != written && !family.iter().any(|form| form == other) {
+            lost.push(format!("{name}: {written} misses {other}"));
+          }
+        }
+      }
+    }
+
+    assert_eq!(lost, Vec::<String>::new());
+  }
+
+  /// So does every form derived from a man's name: `Brumlákových` names the
+  /// family of `Brumlák`.
+  #[test]
+  fn every_derived_form_leads_back_to_the_name() {
+    let mut lost = Vec::new();
+    for name in MASCULINE_NOUN_SURNAMES {
+      for written in expand_surname_derivations(name) {
+        if !expand_surname_family(&written)
+          .iter()
+          .any(|form| form == name)
+        {
+          lost.push(format!("{written} misses {name}"));
+        }
+      }
+    }
+
+    assert_eq!(lost, Vec::<String>::new());
+  }
+
+  /// The dative in `-ce` belongs to women's given names (`Blanka`, `Blance`),
+  /// so it is the one form of a surname in `-ka` that leads nowhere.
+  #[test]
+  fn a_surname_in_ka_is_reached_from_the_forms_men_use() {
+    for written in ["Hruštičky", "Hruštičku", "Hruštičkovi", "Hruštičkou"]
+    {
+      let family = expand_surname_family(written);
+      assert!(family.iter().any(|form| form == "Hruštička"), "{written}");
+    }
+  }
+
+  #[test]
+  fn families_of_different_names_stay_apart() {
+    for (left, right) in [("Brumlák", "Zvonař"), ("Novák", "Nováček")] {
+      assert!(!expand_surname_family(left).iter().any(|form| form == right));
+      assert!(!expand_surname_family(right).iter().any(|form| form == left));
+    }
+  }
 }

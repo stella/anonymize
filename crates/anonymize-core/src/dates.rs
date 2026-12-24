@@ -90,14 +90,14 @@ impl AnchoredRule for DateRule {
     let mut spans = Vec::new();
     if self.month_names.contains(&clean) {
       spans.extend(
-        date_spans_for_month(
-          full_text,
-          span.start,
-          span.end,
-          self.lowercase_ambiguous_month_names.contains(&clean),
-        )
-        .into_iter()
-        .map(|(start, end)| (start, end, DetectionSource::Regex)),
+        self
+          .date_spans_for_month(
+            full_text,
+            span,
+            self.lowercase_ambiguous_month_names.contains(&clean),
+          )
+          .into_iter()
+          .map(|(start, end)| (start, end, DetectionSource::Regex)),
       );
     }
     if self.year_words.contains(&clean)
@@ -155,44 +155,118 @@ fn year_after_word_span(text: &str, word_end: usize) -> Option<(usize, usize)> {
   parse_year_forward(text, after_word)
 }
 
-fn date_spans_for_month(
-  full_text: &str,
-  month_start: usize,
-  month_end: usize,
-  ambiguous_month: bool,
-) -> Vec<(usize, usize)> {
-  let mut spans = Vec::new();
+impl DateRule {
+  fn date_spans_for_month(
+    &self,
+    full_text: &str,
+    month: Span,
+    ambiguous_month: bool,
+  ) -> Vec<(usize, usize)> {
+    let Span {
+      start: month_start,
+      end: month_end,
+    } = month;
+    let mut spans = Vec::new();
 
-  if let Some(span) = day_month_year_span(full_text, month_start, month_end) {
-    spans.push(span);
-  } else if let Some(span) =
-    day_month_span(full_text, month_start, month_end, ambiguous_month)
-  {
-    spans.push(span);
-  }
-  if let Some(span) = ordinal_day_month_span(full_text, month_start, month_end)
-  {
-    spans.push(span);
-  }
-  if let Some(span) = de_day_month_year_span(full_text, month_start, month_end)
-  {
-    spans.push(span);
-  } else if let Some(span) =
-    de_day_month_span(full_text, month_start, month_end, ambiguous_month)
-  {
-    spans.push(span);
-  }
-  if let Some(span) = month_day_year_span(full_text, month_start, month_end) {
-    spans.push(span);
-  }
-  if let Some(span) = month_year_span(full_text, month_start, month_end) {
-    spans.push(span);
-  }
-  if let Some(span) = year_month_day_span(full_text, month_start, month_end) {
-    spans.push(span);
+    if let Some(span) =
+      self.day_month_year_span(full_text, month_start, month_end)
+    {
+      spans.push(span);
+    } else if let Some(span) =
+      day_month_span(full_text, month_start, month_end, ambiguous_month)
+    {
+      spans.push(span);
+    }
+    if let Some(span) =
+      ordinal_day_month_span(full_text, month_start, month_end)
+    {
+      spans.push(span);
+    }
+    if let Some(span) =
+      de_day_month_year_span(full_text, month_start, month_end)
+    {
+      spans.push(span);
+    } else if let Some(span) =
+      de_day_month_span(full_text, month_start, month_end, ambiguous_month)
+    {
+      spans.push(span);
+    }
+    // Digits after a month that already has its day are no second day but the
+    // house number of a street named after a date ("28. října 12").
+    if day_before_month(full_text, month_start).is_none()
+      && let Some(span) = month_day_year_span(full_text, month_start, month_end)
+    {
+      spans.push(span);
+    }
+    if let Some(span) = self.month_year_span(full_text, month_start, month_end)
+    {
+      spans.push(span);
+    }
+    if let Some(span) = year_month_day_span(full_text, month_start, month_end) {
+      spans.push(span);
+    }
+
+    spans
   }
 
-  spans
+  fn day_month_year_span(
+    &self,
+    text: &str,
+    month_start: usize,
+    month_end: usize,
+  ) -> Option<(usize, usize)> {
+    let day = day_before_month(text, month_start)
+      .or_else(|| dotted_day_on_previous_line(text, month_start))?;
+    let year = self.year_after_month(text, month_end)?;
+    let end = parse_time_suffix(text, year.1).unwrap_or(year.1);
+    Some((day.0, end))
+  }
+
+  fn month_year_span(
+    &self,
+    text: &str,
+    month_start: usize,
+    month_end: usize,
+  ) -> Option<(usize, usize)> {
+    let after_month = skip_horizontal_ws(text, month_end);
+    let year = parse_year_forward(text, after_month)
+      .or_else(|| self.year_after_year_word(text, after_month))?;
+    Some((month_start, year.1))
+  }
+
+  /// The year that completes a dated day: on the month's line, on the next
+  /// one, or introduced by a year word ("5. ledna roku 2026").
+  fn year_after_month(
+    &self,
+    text: &str,
+    month_end: usize,
+  ) -> Option<(usize, usize)> {
+    let separated = skip_date_year_separator(text, month_end);
+    parse_year_forward(text, separated)
+      .or_else(|| {
+        parse_year_forward(text, skip_ws_with_line_break(text, month_end))
+      })
+      .or_else(|| self.year_after_year_word(text, separated))
+  }
+
+  fn year_after_year_word(
+    &self,
+    text: &str,
+    index: usize,
+  ) -> Option<(usize, usize)> {
+    let word_len = str_tail(text, index)?
+      .chars()
+      .take_while(|ch| ch.is_alphabetic())
+      .map(char::len_utf8)
+      .sum::<usize>();
+    let word_end = index.saturating_add(word_len);
+    let word = str_slice(text, index, word_end)?;
+    self
+      .year_words
+      .contains(&word.to_lowercase())
+      .then(|| year_after_word_span(text, word_end))
+      .flatten()
+  }
 }
 
 fn day_month_span(
@@ -256,18 +330,6 @@ fn date_entity(
   ))
 }
 
-fn day_month_year_span(
-  text: &str,
-  month_start: usize,
-  month_end: usize,
-) -> Option<(usize, usize)> {
-  let day = day_before_month(text, month_start)?;
-  let after_month = skip_date_year_separator(text, month_end);
-  let year = parse_year_forward(text, after_month)?;
-  let end = parse_time_suffix(text, year.1).unwrap_or(year.1);
-  Some((day.0, end))
-}
-
 fn ordinal_day_month_span(
   text: &str,
   month_start: usize,
@@ -324,16 +386,6 @@ fn month_day_year_span(
   right_date_boundary(text, day.1).then_some((month_start, day.1))
 }
 
-fn month_year_span(
-  text: &str,
-  month_start: usize,
-  month_end: usize,
-) -> Option<(usize, usize)> {
-  let after_month = skip_horizontal_ws(text, month_end);
-  let year = parse_year_forward(text, after_month)?;
-  Some((month_start, year.1))
-}
-
 fn year_month_day_span(
   text: &str,
   month_start: usize,
@@ -368,6 +420,30 @@ fn day_before_month(text: &str, month_start: usize) -> Option<(usize, usize)> {
     end = end.saturating_sub(1);
   }
   let day = parse_day_backward(text, end)?;
+  left_date_boundary(text, day.0).then_some(day)
+}
+
+/// A day whose period closes the previous line ("24.\nzáří 2026"). The period
+/// is required: a bare number above a month is a page or list number.
+fn dotted_day_on_previous_line(
+  text: &str,
+  month_start: usize,
+) -> Option<(usize, usize)> {
+  let line_start = skip_horizontal_ws_backward(text, month_start);
+  let break_start = line_start.checked_sub(1)?;
+  if !starts_with_at(text, break_start, "\n") {
+    return None;
+  }
+  let break_start = if ends_with_before(text, break_start, "\r") {
+    break_start.saturating_sub(1)
+  } else {
+    break_start
+  };
+  let day_end = skip_horizontal_ws_backward(text, break_start);
+  if !ends_with_before(text, day_end, ".") {
+    return None;
+  }
+  let day = parse_day_backward(text, day_end.saturating_sub(1))?;
   left_date_boundary(text, day.0).then_some(day)
 }
 
@@ -526,6 +602,16 @@ fn skip_any_ws(text: &str, mut index: usize) -> usize {
   index
 }
 
+/// Skips spaces and at most one line break.
+fn skip_ws_with_line_break(text: &str, index: usize) -> usize {
+  let line_end = skip_horizontal_ws(text, index);
+  let break_len = ["\r\n", "\n"]
+    .into_iter()
+    .find(|line_break| starts_with_at(text, line_end, line_break))
+    .map_or(0, str::len);
+  skip_horizontal_ws(text, line_end.saturating_add(break_len))
+}
+
 fn skip_horizontal_ws(text: &str, mut index: usize) -> usize {
   while let Some(ch) =
     str_tail(text, index).and_then(|value| value.chars().next())
@@ -600,7 +686,9 @@ fn str_slice(text: &str, start: usize, end: usize) -> Option<&str> {
 
 #[cfg(test)]
 mod tests {
-  use super::date_spans_for_month;
+  use std::collections::BTreeMap;
+
+  use super::{DateData, DateRule, Span};
 
   fn spans(text: &str) -> Vec<String> {
     spans_for(text, "July", false)
@@ -610,15 +698,57 @@ mod tests {
     let Some(month_start) = text.find(month) else {
       return Vec::new();
     };
-    date_spans_for_month(
-      text,
-      month_start,
-      month_start.saturating_add(month.len()),
-      ambiguous_month,
-    )
-    .into_iter()
-    .map(|(start, end)| text.get(start..end).unwrap_or_default().to_owned())
-    .collect()
+    let rule = DateRule::new(&DateData {
+      year_words_by_language: BTreeMap::from([(
+        "cs".to_owned(),
+        vec!["roku".to_owned()],
+      )]),
+      ..DateData::default()
+    });
+    rule
+      .date_spans_for_month(
+        text,
+        Span {
+          start: month_start,
+          end: month_start.saturating_add(month.len()),
+        },
+        ambiguous_month,
+      )
+      .into_iter()
+      .map(|(start, end)| text.get(start..end).unwrap_or_default().to_owned())
+      .collect()
+  }
+
+  /// Text extracted from a page wraps a date at any of its spaces.
+  #[test]
+  fn a_date_may_wrap_at_any_of_its_spaces() {
+    for first in [" ", "  ", "\n", " \n", "\r\n"] {
+      for second in [" ", "  ", "\n", "\n ", "\r\n"] {
+        let date = format!("24.{first}září{second}2026");
+        let text = format!("Dne {date} byla podepsána.");
+        let found = spans_for(&text, "září", false);
+        assert!(found.contains(&date), "{date:?}: {found:?}");
+      }
+    }
+  }
+
+  #[test]
+  fn a_wrapped_date_needs_the_period_of_its_day() {
+    for text in ["strana 24\nzáří 2026", "bod 24.\n\nzáří 2026"] {
+      assert_eq!(spans_for(text, "září", false), ["září 2026"], "{text:?}");
+    }
+  }
+
+  #[test]
+  fn a_year_word_may_stand_before_the_year() {
+    assert!(
+      spans_for("dne 5. ledna roku 2026", "ledna", false)
+        .contains(&"5. ledna roku 2026".to_owned())
+    );
+    assert_eq!(
+      spans_for("v průběhu ledna slova 2026", "ledna", false),
+      Vec::<String>::new()
+    );
   }
 
   #[test]

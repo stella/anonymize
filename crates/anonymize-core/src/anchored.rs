@@ -131,7 +131,10 @@ impl AnchorRoute {
   fn accepts(&self, full_text: &str, span: AnchorSpan) -> bool {
     let matched_text = full_text.get(span.start..span.end).unwrap_or_default();
     (self.case_insensitive || matched_text == self.text)
-      && (!self.whole_words || is_whole_word(full_text, span))
+      && (!self.whole_words
+        || is_whole_word(full_text, span)
+        || (self.owner == AnchorOwner::Monetary
+          && is_unit_glued_to_number(full_text, span)))
   }
 }
 
@@ -290,6 +293,19 @@ fn is_whole_word(full_text: &str, span: AnchorSpan) -> bool {
     .and_then(|tail| tail.chars().next())
     .is_some_and(is_unicode_word_char);
   (!word_before || starts_with_cjk) && (!word_after || ends_with_cjk)
+}
+
+/// A currency typed straight after its amount ("999Kč", "50EUR").
+fn is_unit_glued_to_number(full_text: &str, span: AnchorSpan) -> bool {
+  let number_before = full_text
+    .get(..span.start)
+    .and_then(|head| head.chars().next_back())
+    .is_some_and(|ch| ch.is_ascii_digit());
+  let word_after = full_text
+    .get(span.end..)
+    .and_then(|tail| tail.chars().next())
+    .is_some_and(is_unicode_word_char);
+  number_before && !word_after
 }
 
 fn is_unicode_word_char(ch: char) -> bool {

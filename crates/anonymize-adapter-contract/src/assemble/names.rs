@@ -18,7 +18,11 @@ use stella_anonymize_core::assemble::{
 };
 
 use super::js::{js_lowercase, unique_strings};
-use crate::BindingNameCorpusData;
+use super::language::{chosen_languages, language_config_matches};
+use super::{legal_forms, trigger};
+use crate::{
+  BindingNameCorpusData, BindingPersonClueData, BindingPersonClueWeights,
+};
 
 /// `TITLE_PREFIXES` from `config/titles.ts`, in source order.
 const TITLE_PREFIXES: &[&str] = &[
@@ -465,7 +469,9 @@ fn language_is_selected(
 }
 
 /// Mirrors `buildNativeNameCorpusData`. `enable_name_corpus` gates emission;
-/// `languages` is the effective `nameCorpusLanguages` lowercased.
+/// `languages` is the effective `nameCorpusLanguages` lowercased. A content
+/// language without name lists of its own selects every list, but no clues:
+/// those are words of the text around a name.
 ///
 /// # Errors
 ///
@@ -474,6 +480,7 @@ pub(super) fn build_native_name_corpus_data(
   corpus: &NameCorpus,
   enable_name_corpus: bool,
   name_corpus_languages: Option<&[String]>,
+  content_languages: Option<&[String]>,
 ) -> Result<Option<BindingNameCorpusData>, AssembleError> {
   if !enable_name_corpus {
     return Ok(None);
@@ -559,5 +566,83 @@ pub(super) fn build_native_name_corpus_data(
     cjk_non_person_terms: unique_strings(cjk_non_person_terms),
     cjk_surname_starters: unique_strings(cjk_surname_starters),
     organization_terms: unique_strings(organization_terms),
+    person_clues: person_clues(languages_ref.or(content_languages))?,
   }))
+}
+
+// ── person-clues.json ───────────────────────────────────────────────────────
+
+/// Words of one language that count as clues for or against a person's name.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct PersonClueWords {
+  person_labels: Vec<String>,
+  party_labels: Vec<String>,
+  connectors: Vec<String>,
+  personal_data: Vec<String>,
+  surname_endings: Vec<String>,
+  common_endings: Vec<String>,
+  common_words: Vec<String>,
+  places: Vec<String>,
+}
+
+#[derive(Deserialize)]
+struct PersonCluesFile {
+  threshold: i32,
+  weights: BindingPersonClueWeights,
+  languages: OrderedMap<PersonClueWords>,
+}
+
+/// The clues of the selected languages. `None` when none of them has any, and
+/// in the all-language default: words of one language say nothing about names
+/// in a text of another.
+fn person_clues(
+  selected: Option<&[String]>,
+) -> Result<Option<BindingPersonClueData>, AssembleError> {
+  let Some(selected) = chosen_languages(selected) else {
+    return Ok(None);
+  };
+  let file: PersonCluesFile = parse_data_file("person-clues.json")?;
+  let mut clues = BindingPersonClueData {
+    threshold: file.threshold,
+    weights: file.weights,
+    ..BindingPersonClueData::default()
+  };
+  let mut found = false;
+  for (language, words) in &file.languages {
+    if !language_config_matches(language, Some(selected)) {
+      continue;
+    }
+    found = true;
+    clues.person_labels.extend_from_slice(&words.person_labels);
+    clues.party_labels.extend_from_slice(&words.party_labels);
+    clues.connectors.extend_from_slice(&words.connectors);
+    clues.personal_data.extend_from_slice(&words.personal_data);
+    clues
+      .surname_endings
+      .extend_from_slice(&words.surname_endings);
+    clues
+      .common_endings
+      .extend_from_slice(&words.common_endings);
+    clues.common_words.extend_from_slice(&words.common_words);
+    clues.places.extend_from_slice(&words.places);
+  }
+  if !found {
+    return Ok(None);
+  }
+  for list in [
+    &mut clues.person_labels,
+    &mut clues.party_labels,
+    &mut clues.connectors,
+    &mut clues.personal_data,
+    &mut clues.surname_endings,
+    &mut clues.common_endings,
+    &mut clues.common_words,
+    &mut clues.places,
+  ] {
+    *list = unique_strings(std::mem::take(list));
+  }
+  clues.post_nominals = trigger::post_nominals();
+  clues.legal_forms = legal_forms::all_legal_suffixes()?;
+  Ok(Some(clues))
 }

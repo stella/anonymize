@@ -38,7 +38,9 @@ use stella_anonymize_core::assemble::{
 };
 
 use super::AssembleContext;
-use super::language::signing_clause_language_matches;
+use super::language::{
+  language_config_matches, signing_clause_language_matches,
+};
 use crate::{
   BindingPreparedArtifactPolicy, BindingRegexMatchMeta, BindingSearchPattern,
 };
@@ -63,7 +65,9 @@ const NATIVE_REGEX_VALIDATOR_IDS: &[&str] = &[
   "cn.ric",
   "crypto.wallet",
   "cy.vat",
+  "cz.bankaccount",
   "cz.dic",
+  "cz.ico",
   "cz.rc",
   "de.idnr",
   "de.stnr",
@@ -135,6 +139,20 @@ struct RawRegexRow {
   validator_input_kind: Option<String>,
   #[serde(default)]
   min_byte_length: Option<u32>,
+  /// Content languages the row applies to; absent for shapes that mean the
+  /// same thing in every language.
+  #[serde(default)]
+  languages: Option<Vec<String>>,
+}
+
+impl RawRegexRow {
+  fn applies_to(&self, selected: Option<&[String]>) -> bool {
+    self.languages.as_ref().is_none_or(|languages| {
+      languages
+        .iter()
+        .any(|language| language_config_matches(language, selected))
+    })
+  }
 }
 
 /// Result of the static + signing regex assembly.
@@ -162,7 +180,10 @@ fn to_native_regex_meta(
     // (when present) must be one the native validator can rebuild.
     let input_supported = matches!(
       row.validator_input_kind.as_deref(),
-      None | Some("digits-only" | "crypto-wallet-candidate")
+      None
+        | Some(
+          "digits-only" | "crypto-wallet-candidate" | "without-whitespace"
+        )
     );
     if !NATIVE_REGEX_VALIDATOR_IDS.contains(&validator_id) || !input_supported {
       return Err(AssembleError::UnsupportedRegexValidator {
@@ -275,7 +296,7 @@ fn build_obfuscated_email_patterns(
     parse_data_file("email-obfuscation-tokens.json")?;
   let mut patterns = Vec::new();
   for (language, vocabulary) in &vocabularies {
-    if !super::language::language_config_matches(language, languages) {
+    if !language_config_matches(language, languages) {
       continue;
     }
     let Some(at_tokens) = token_alternation(&vocabulary.at_tokens) else {
@@ -397,7 +418,9 @@ pub(super) fn build_regex(
         message: error.to_string(),
       })?;
     for row in &table {
-      if !ctx.label_allowed(&row.label) {
+      if !ctx.label_allowed(&row.label)
+        || !row.applies_to(ctx.content_languages.as_deref())
+      {
         continue;
       }
       patterns.push(row.pattern.clone());
