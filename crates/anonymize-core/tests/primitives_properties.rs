@@ -215,6 +215,23 @@ fn pipeline_entity_strategy() -> impl Strategy<Value = PipelineEntity> {
     })
 }
 
+fn without_support(entity: &PipelineEntity) -> PipelineEntity {
+  PipelineEntity::detected(
+    entity.start,
+    entity.end,
+    entity.label.clone(),
+    entity.text.clone(),
+    entity.score,
+    entity.source,
+  )
+}
+
+fn supports(other: &PipelineEntity, entity: &PipelineEntity) -> bool {
+  other.source == DetectionSource::Trigger
+    && (other.start, other.end) == (entity.start, entity.end)
+    && other.label == entity.label
+}
+
 fn literal_search_case()
 -> impl Strategy<Value = (Vec<SearchPattern>, SearchOptions, String)> {
   collection::vec(entity_text(), 1..6)
@@ -700,8 +717,13 @@ proptest! {
 
     // Merging chooses among detections. Text cleanup needs the source document
     // to preserve UTF-8 byte offsets, so it belongs to the later sanitization
-    // pass and must never rewrite a retained entity here.
-    prop_assert!(result.iter().all(|entity| entities.contains(entity)));
+    // pass and must never rewrite a retained entity here. What it may add is
+    // the support of a trigger that read the same value.
+    prop_assert!(result.iter().all(|entity| {
+      entities.contains(entity)
+        || entities.contains(&without_support(entity))
+          && entities.iter().any(|other| supports(other, entity))
+    }));
 
     for entity in &result {
       prop_assert!(entity.start < entity.end);
