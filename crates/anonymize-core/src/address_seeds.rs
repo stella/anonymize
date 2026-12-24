@@ -3636,6 +3636,11 @@ fn sentence_boundary(args: &SentenceBoundaryArgs<'_>) -> Option<usize> {
     {
       continue;
     }
+    if ch == '.'
+      && abbreviates_town_joint(args.full_text, args.from.saturating_add(index))
+    {
+      continue;
+    }
     if ch == '.' {
       let after_period = text.get(index.saturating_add(ch.len_utf8())..)?;
       let after_space = after_period.trim_start();
@@ -3671,6 +3676,35 @@ fn sentence_boundary(args: &SentenceBoundaryArgs<'_>) -> Option<usize> {
     }
   }
   None
+}
+
+/// Whether the full stop at `dot_index` shortens the preposition inside a
+/// town's name ("Brandýs n. Labem", "Lhota p. Horami") on one line. Only these
+/// two letters stand for a preposition ("nad", "pod"); any other one names a
+/// part of a building, and a sentence may follow it ("Budova a. Nájemce").
+pub(crate) fn abbreviates_town_joint(text: &str, dot_index: usize) -> bool {
+  let is_space = |ch: char| matches!(ch, ' ' | '\u{a0}');
+  let Some(name) = text
+    .get(..dot_index)
+    .and_then(|before| before.strip_suffix(['n', 'p']))
+    .and_then(|before| before.strip_suffix(is_space))
+    .and_then(|before| before.rsplit(char::is_whitespace).next())
+  else {
+    return false;
+  };
+  // Punctuation behind the word closes the name ("Brno, p. Novák").
+  let name = name.trim_start_matches(['(', '[', '"', '„', '“', '«', '»']);
+  let follows_name = name.starts_with(char::is_uppercase)
+    && name.ends_with(|ch: char| {
+      ch.is_alphabetic() || is_mark_category(ch.general_category())
+    });
+  let mut after = text
+    .get(dot_index.saturating_add(1)..)
+    .unwrap_or_default()
+    .chars();
+  follows_name
+    && after.next().is_some_and(is_space)
+    && after.next().is_some_and(char::is_uppercase)
 }
 
 fn is_unit_abbreviation(

@@ -4,7 +4,7 @@ use std::sync::LazyLock;
 
 use regex::Regex;
 
-use crate::address_seeds::soft_wrapped_us_city_tail;
+use crate::address_seeds::{abbreviates_town_joint, soft_wrapped_us_city_tail};
 use crate::byte_offsets::ByteOffsets;
 use crate::legal_forms::PreparedLegalFormData;
 use crate::normalize::normalize_for_detection;
@@ -941,7 +941,9 @@ fn trim_trailing_address_prose(
       continue;
     }
     let before = text.get(..index)?;
-    if !before.chars().any(|candidate| candidate.is_ascii_digit()) {
+    if !before.chars().any(|candidate| candidate.is_ascii_digit())
+      || abbreviates_town_joint(text, index)
+    {
       continue;
     }
     let after = text
