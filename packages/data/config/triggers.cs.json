@@ -410,7 +410,7 @@
     "label": "case number",
     "strategy": {
       "type": "match-pattern",
-      "pattern": "(?<value>(?:\\p{Lu}[\\p{Lu}\\d-]{0,9}[^\\S\\n])?(?:[\\p{L}\\d]+[./_-])*\\p{L}*\\d[\\p{L}\\d]*(?:(?:[._-]|[^\\S\\n]?/[^\\S\\n]?)[\\p{L}\\d]+)*)(?![\\p{L}\\d._/-]*[^\\S\\n]*Sb)"
+      "pattern": "(?<value>(?:\\p{Lu}[\\p{Lu}\\d-]{0,9}[^\\S\\n])?(?!(?:[\\p{L}\\d._-]|[^\\S\\n]?/[^\\S\\n]?)*[^\\S\\n]+Sb)(?=(?:\\p{L}+[./_-])*\\p{L}*\\d)[\\p{L}\\d]+(?:(?:[._-]|[^\\S\\n]?/[^\\S\\n]?)[\\p{L}\\d]+)*)"
     },
     "triggers": ["č. j.", "čj.", "číslo jednací", "číslo spisu"],
     "validations": [{ "type": "min-length", "min": 2 }]
@@ -420,7 +420,7 @@
     "label": "reference number",
     "strategy": {
       "type": "match-pattern",
-      "pattern": "(?<value>(?:\\p{Lu}[\\p{Lu}\\d-]{0,9}[^\\S\\n])?(?:[\\p{L}\\d]+[./_-])*\\p{L}*\\d[\\p{L}\\d]*(?:(?:[._-]|[^\\S\\n]?/[^\\S\\n]?)[\\p{L}\\d]+)*)(?![\\p{L}\\d._/-]*[^\\S\\n]*Sb)"
+      "pattern": "(?<value>(?:\\p{Lu}[\\p{Lu}\\d-]{0,9}[^\\S\\n])?(?!(?:[\\p{L}\\d._-]|[^\\S\\n]?/[^\\S\\n]?)*[^\\S\\n]+Sb)(?=(?:\\p{L}+[./_-])*\\p{L}*\\d)[\\p{L}\\d]+(?:(?:[._-]|[^\\S\\n]?/[^\\S\\n]?)[\\p{L}\\d]+)*)"
     },
     "triggers": [
       "číslo smlouvy",
@@ -463,7 +463,7 @@
     "label": "reference number",
     "strategy": {
       "type": "match-pattern",
-      "pattern": "(?:(?i:o)\\s+(?:(?!(?i:podle|dle|ve\\b|zák|vyhl|naříz|směrn|přílo|dodat|člán|odst|bod|část|stran|úč|parc|pozem|LV|č\\.|čís))[\\p{L}-]+\\s+){1,8}|(?:(?!(?i:podle|dle|ve\\b|zák|vyhl|naříz|směrn|přílo|dodat|člán|odst|bod|část|stran|úč|parc|pozem|LV|č\\.|čís))[\\p{L}-]+\\s+){1,3})?(?i:č\\.|čís\\.|číslo)\\s{0,3}:?\\s{0,3}(?<value>(?:\\p{Lu}[\\p{Lu}\\d-]{0,9}[^\\S\\n])?(?:[\\p{L}\\d]+[./_-])*\\p{L}*\\d[\\p{L}\\d]*(?:(?:[._-]|[^\\S\\n]?/[^\\S\\n]?)[\\p{L}\\d]+)*)(?![\\p{L}\\d._/-]*[^\\S\\n]*(?:Sb|Z\\. ?z))"
+      "pattern": "(?:(?i:o)\\s+(?:(?!(?i:podle|dle|ve\\b|zák|vyhl|naříz|směrn|přílo|dodat|člán|odst|bod|část|stran|úč|parc|pozem|LV|č\\.|čís))[\\p{L}-]+\\s+){1,8}|(?:(?!(?i:podle|dle|ve\\b|zák|vyhl|naříz|směrn|přílo|dodat|člán|odst|bod|část|stran|úč|parc|pozem|LV|č\\.|čís))[\\p{L}-]+\\s+){1,3})?(?i:č\\.|čís\\.|číslo)\\s{0,3}:?\\s{0,3}(?<value>(?:\\p{Lu}[\\p{Lu}\\d-]{0,9}[^\\S\\n])?(?!(?:[\\p{L}\\d._-]|[^\\S\\n]?/[^\\S\\n]?)*[^\\S\\n]+(?:Sb|Z\\. ?z))(?=(?:\\p{L}+[./_-])*\\p{L}*\\d)[\\p{L}\\d]+(?:(?:[._-]|[^\\S\\n]?/[^\\S\\n]?)[\\p{L}\\d]+)*)"
     },
     "triggers": [
       "smlouva",

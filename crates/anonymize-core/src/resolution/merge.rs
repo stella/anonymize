@@ -1300,7 +1300,7 @@ mod tests {
     }));
     assert_eq!(
       output_digest(&resolved),
-      "6e693d836e58a7d8dd111f620502c348c4a074cfd421721c1a42df2514e130a2",
+      "54a42554aa0ae252f22661c137dab924775ef545f0b231b09cb3c414021af06a",
     );
     std::hint::black_box(elapsed);
   }
