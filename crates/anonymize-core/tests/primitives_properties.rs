@@ -719,11 +719,12 @@ proptest! {
     // to preserve UTF-8 byte offsets, so it belongs to the later sanitization
     // pass and must never rewrite a retained entity here. What it may add is
     // the support of a trigger that read the same value.
-    prop_assert!(result.iter().all(|entity| {
+    let all_retained = result.iter().all(|entity| {
       entities.contains(entity)
         || entities.contains(&without_support(entity))
           && entities.iter().any(|other| supports(other, entity))
-    }));
+    });
+    prop_assert!(all_retained);
 
     for entity in &result {
       prop_assert!(entity.start < entity.end);
