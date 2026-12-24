@@ -192,6 +192,14 @@ pub(super) fn language_config_matches(
   })
 }
 
+/// The languages a caller chose; `None` for the all-language default. Words
+/// that mislead in a text of another language act only in a chosen one.
+pub(super) fn chosen_languages(
+  selected: Option<&[String]>,
+) -> Option<&[String]> {
+  selected.filter(|languages| !languages.is_empty())
+}
+
 /// Mirrors `languageKeyedTerms`: concatenate the array values of every language
 /// that matches the selection (`und` always matches), then dedup by exact
 /// string keeping first-occurrence order (`uniqueStrings`).

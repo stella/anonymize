@@ -26,6 +26,8 @@ const COLORS: Record<string, string> = {
   "date of birth": "#f9ca24",
   "czech birth number": "#e056fd",
   "registration number": "#686de0",
+  "case number": "#686de0",
+  "reference number": "#686de0",
   "tax identification number": "#686de0",
   "bank account number": "#22a6b3",
   iban: "#22a6b3",

@@ -356,27 +356,53 @@ struct Candidate {
 
 impl Candidate {
   fn is_court_docket(&self, full_text: &str) -> bool {
-    // A docket such as "II SA/Wa 123/24" can look like a company
-    // ending in SA. Require a short court code followed by a number so
-    // names ending in a Roman numeral before a branch still qualify.
-    full_text
-      .get(self.suffix_end..)
-      .and_then(|tail| tail.strip_prefix('/'))
-      .and_then(|tail| tail.get(..tail.floor_char_boundary(16)))
-      .and_then(|tail| tail.split_once(char::is_whitespace))
-      .is_some_and(|(code, number)| {
-        starts_upper(code)
-          && code.chars().all(char::is_alphabetic)
-          && (2..=4).contains(&code.chars().count())
-          && number
-            .trim_start()
-            .starts_with(|ch: char| ch.is_ascii_digit())
-      })
+    // A docket such as "II SA/Wa 123/24" can look like a company ending in
+    // SA. The seat of the court tells the two apart.
+    let is_court_suffix = full_text
+      .get(self.suffix_start..self.suffix_end)
+      .is_some_and(|suffix| suffix.trim() == "SA");
+    is_court_suffix
+      && full_text
+        .get(self.suffix_end..)
+        .and_then(|tail| tail.strip_prefix('/'))
+        .and_then(|tail| {
+          POLISH_COURT_SEATS
+            .iter()
+            .find_map(|seat| tail.strip_prefix(seat))
+        })
+        .is_some_and(|tail| {
+          tail.starts_with(char::is_whitespace)
+            && opens_with_docket_number(tail)
+        })
       && full_text
         .get(self.start..self.suffix_start)
         .and_then(|name| name.split_whitespace().next_back())
         .is_some_and(is_roman_numeral)
   }
+}
+
+/// Seats of the Polish regional administrative courts, as dockets write them.
+const POLISH_COURT_SEATS: [&str; 16] = [
+  "Bd", "Bk", "Gd", "Gl", "Go", "Ke", "Kr", "Lu", "Łd", "Ol", "Op", "Po", "Rz",
+  "Sz", "Wa", "Wr",
+];
+
+/// Length of the ASCII digits that open the text, and the text behind them.
+fn split_digits(text: &str) -> (usize, &str) {
+  let tail = text.trim_start_matches(|ch: char| ch.is_ascii_digit());
+  (text.len().saturating_sub(tail.len()), tail)
+}
+
+/// Whether the text opens with a running number and a year ("123/24").
+fn opens_with_docket_number(text: &str) -> bool {
+  let (number, tail) = split_digits(text.trim_start());
+  let Some(year) = tail.strip_prefix('/') else {
+    return false;
+  };
+  let (year, behind) = split_digits(year);
+  number > 0
+    && matches!(year, 2 | 4)
+    && !behind.starts_with(char::is_alphanumeric)
 }
 
 pub(crate) fn process_legal_form_matches(
@@ -4299,6 +4325,18 @@ mod tests {
       legal_form_entities("Étoile SA/Paris", &["SA"], &[]),
       ["Étoile SA"]
     );
+    assert_eq!(
+      legal_form_entities("Acme II GmbH/DE 2025", &["GmbH"], &[]),
+      ["Acme II GmbH"]
+    );
+    for (text, name) in [
+      ("Acme II SA/DE 2025", "Acme II SA"),
+      ("Alpha II SA/Lyon 69001", "Alpha II SA"),
+      ("Alpha II SA/Wa 12", "Alpha II SA"),
+      ("Alpha II SA/Wa 12/20245", "Alpha II SA"),
+    ] {
+      assert_eq!(legal_form_entities(text, &["SA"], &[]), [name]);
+    }
   }
 
   #[test]

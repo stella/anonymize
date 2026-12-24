@@ -1,5 +1,6 @@
 use std::collections::BTreeMap;
 
+use crate::byte_offsets::Utf16Offsets;
 use crate::resolution::{PipelineEntity, SourceDetail};
 use crate::search::{
   LiteralSearchOptions, SearchIndex, SearchOptions, SearchPattern,
@@ -95,7 +96,7 @@ pub(crate) fn apply_hotword_rules(
   allowed_labels: &[String],
 ) -> Result<Vec<PipelineEntity>> {
   let hits_by_rule = collect_hits_by_rule(full_text, data)?;
-  let text_offsets = Utf16OffsetMap::new(full_text)?;
+  let text_offsets = Utf16Offsets::new(full_text)?;
   let mut result = Vec::with_capacity(entities.len());
 
   for entity in entities {
@@ -159,7 +160,7 @@ fn collect_hits_by_rule(
 
 fn apply_entity_rules(
   mut entity: PipelineEntity,
-  text_offsets: &Utf16OffsetMap,
+  text_offsets: &Utf16Offsets<'_>,
   data: &PreparedHotwordData,
   hits_by_rule: &[SpanIndex<SearchMatch>],
 ) -> Result<PipelineEntity> {
@@ -177,9 +178,9 @@ fn apply_entity_rules(
       continue;
     };
     let window_start =
-      text_offsets.offset_before_units(entity.start, rule.proximity_before)?;
+      text_offsets.offset_before(entity.start, rule.proximity_before)?;
     let window_end =
-      text_offsets.offset_after_units(entity.end, rule.proximity_after)?;
+      text_offsets.offset_after(entity.end, rule.proximity_after)?;
     rule_hits.try_for_each_intersecting(window_start, window_end, |hit| {
       let Some((distance, max_distance)) =
         hotword_distance(text_offsets, &entity, hit, rule)?
@@ -226,19 +227,19 @@ fn apply_entity_rules(
 }
 
 fn hotword_distance(
-  text_offsets: &Utf16OffsetMap,
+  text_offsets: &Utf16Offsets<'_>,
   entity: &PipelineEntity,
   hit: &SearchMatch,
   rule: &HotwordRule,
 ) -> Result<Option<(u32, u32)>> {
   let (distance, max_distance) = if hit.end() <= entity.start {
     (
-      text_offsets.distance_between(hit.end(), entity.start)?,
+      text_offsets.units_between(hit.end(), entity.start)?,
       rule.proximity_before,
     )
   } else if hit.start() >= entity.end {
     (
-      text_offsets.distance_between(entity.end, hit.start())?,
+      text_offsets.units_between(entity.end, hit.start())?,
       rule.proximity_after,
     )
   } else {
@@ -268,131 +269,12 @@ struct HotwordAdjustment {
   reclassify_to: Option<String>,
 }
 
-struct Utf16OffsetMap {
-  byte_offsets: Vec<usize>,
-  utf16_offsets: Vec<u32>,
-}
-
-impl Utf16OffsetMap {
-  fn new(full_text: &str) -> Result<Self> {
-    let mut byte_offsets = Vec::new();
-    let mut utf16_offsets = Vec::new();
-    let mut utf16_offset = 0_u32;
-
-    for (byte_offset, character) in full_text.char_indices() {
-      byte_offsets.push(byte_offset);
-      utf16_offsets.push(utf16_offset);
-      let width = u32::try_from(character.len_utf16())
-        .map_err(|_| Error::ByteOffsetOutOfBounds { offset: u32::MAX })?;
-      utf16_offset = utf16_offset
-        .checked_add(width)
-        .ok_or(Error::ByteOffsetOutOfBounds { offset: u32::MAX })?;
-    }
-
-    byte_offsets.push(full_text.len());
-    utf16_offsets.push(utf16_offset);
-
-    Ok(Self {
-      byte_offsets,
-      utf16_offsets,
-    })
-  }
-
-  fn distance_between(&self, start: u32, end: u32) -> Result<u32> {
-    if start > end {
-      return Err(Error::InvalidSpan { start, end });
-    }
-    let start_units = self.utf16_units_at(start)?;
-    let end_units = self.utf16_units_at(end)?;
-    Ok(end_units.saturating_sub(start_units))
-  }
-
-  fn offset_before_units(&self, offset: u32, units: u32) -> Result<u32> {
-    let offset_units = self.utf16_units_at(offset)?;
-    let minimum_units = offset_units.saturating_sub(units);
-    let index = self
-      .utf16_offsets
-      .partition_point(|candidate| *candidate < minimum_units);
-    self.byte_offset_at(index)
-  }
-
-  fn offset_after_units(&self, offset: u32, units: u32) -> Result<u32> {
-    let offset_units = self.utf16_units_at(offset)?;
-    let maximum_units = offset_units.saturating_add(units);
-    let boundary = self
-      .utf16_offsets
-      .partition_point(|candidate| *candidate <= maximum_units);
-    self.byte_offset_at(boundary.saturating_sub(1))
-  }
-
-  fn byte_offset_at(&self, index: usize) -> Result<u32> {
-    let byte_offset = self
-      .byte_offsets
-      .get(index)
-      .copied()
-      .ok_or(Error::ByteOffsetOutOfBounds { offset: u32::MAX })?;
-    u32::try_from(byte_offset)
-      .map_err(|_| Error::ByteOffsetOutOfBounds { offset: u32::MAX })
-  }
-
-  fn utf16_units_at(&self, offset: u32) -> Result<u32> {
-    let byte_offset = usize::try_from(offset)
-      .map_err(|_| Error::ByteOffsetOutOfBounds { offset })?;
-    let max_offset = self.byte_offsets.last().copied().unwrap_or(0);
-    if byte_offset > max_offset {
-      return Err(Error::ByteOffsetOutOfBounds { offset });
-    }
-
-    let index = self
-      .byte_offsets
-      .binary_search(&byte_offset)
-      .map_err(|_| Error::ByteOffsetInsideCodepoint { offset })?;
-    self
-      .utf16_offsets
-      .get(index)
-      .copied()
-      .ok_or(Error::ByteOffsetOutOfBounds { offset: u32::MAX })
-  }
-}
-
 #[cfg(test)]
 mod tests {
   use proptest::prelude::*;
 
   use super::*;
-  use crate::byte_offsets::ByteOffsets;
   use crate::resolution::DetectionSource;
-
-  #[test]
-  fn utf16_offset_map_matches_slice_distance_on_boundaries() -> Result<()> {
-    let text = "A😀áZ";
-    let map = Utf16OffsetMap::new(text)?;
-    let offsets = ByteOffsets::new(text);
-    let mut boundaries = text
-      .char_indices()
-      .map(|(offset, _)| offset)
-      .collect::<Vec<_>>();
-    boundaries.push(text.len());
-
-    for start in &boundaries {
-      for end in &boundaries {
-        if start > end {
-          continue;
-        }
-        let start_offset = u32::try_from(*start)
-          .map_err(|_| Error::ByteOffsetOutOfBounds { offset: u32::MAX })?;
-        let end_offset = u32::try_from(*end)
-          .map_err(|_| Error::ByteOffsetOutOfBounds { offset: u32::MAX })?;
-
-        assert_eq!(
-          map.distance_between(start_offset, end_offset)?,
-          offsets.utf16_units_between(start_offset, end_offset)?
-        );
-      }
-    }
-
-    Ok(())
-  }
 
   proptest! {
     #[test]
@@ -492,7 +374,7 @@ mod tests {
         hits.push(found);
       }
     }
-    let offsets = Utf16OffsetMap::new(full_text)?;
+    let offsets = Utf16Offsets::new(full_text)?;
     entities
       .into_iter()
       .map(|entity| {

@@ -95,6 +95,7 @@ fn sanitized_text_range(
   }
 
   trim_leading_date_artifacts(entity, raw_text, &mut start_byte, end_byte);
+  trim_house_number_label(entity, raw_text, &mut start_byte, end_byte);
 
   while let Some((ch, len)) = first_char(raw_text.get(start_byte..end_byte)?) {
     if ch.is_whitespace() {
@@ -195,6 +196,36 @@ fn is_leading_trim(ch: char, label: &str) -> bool {
       ch,
       ',' | ';' | ':' | '"' | '\'' | '“' | '”' | '‘' | '’' | '«' | '¿' | '¡'
     )
+  }
+}
+
+/// "č. p. 45" carries its label so that the address around it can absorb both.
+/// Where no address did, only the number is the value.
+fn trim_house_number_label(
+  entity: &PipelineEntity,
+  raw_text: &str,
+  start_byte: &mut usize,
+  end_byte: usize,
+) {
+  if entity.label != crate::labels::ADDRESS_LABEL
+    || entity.source != DetectionSource::Trigger
+  {
+    return;
+  }
+  let Some(text) = raw_text.get(*start_byte..end_byte) else {
+    return;
+  };
+  let Some(number) = text.find(|ch: char| ch.is_ascii_digit()) else {
+    return;
+  };
+  let (label, value) = text.split_at(number);
+  let mut words = label.split_whitespace().peekable();
+  if words.peek().is_some()
+    && words
+      .all(|word| word.ends_with('.') && word.starts_with(char::is_lowercase))
+    && !value.trim_end().contains(char::is_whitespace)
+  {
+    *start_byte = start_byte.saturating_add(number);
   }
 }
 
@@ -389,6 +420,41 @@ fn last_char(text: &str) -> Option<(char, usize)> {
 #[cfg(test)]
 mod tests {
   use super::*;
+
+  #[test]
+  fn a_house_number_label_stays_only_inside_a_longer_address() {
+    for (source, text, expected) in [
+      (DetectionSource::Trigger, "č.p. 6", "6"),
+      (DetectionSource::Trigger, "č. p. 45", "45"),
+      (DetectionSource::Trigger, "čp. 45/2", "45/2"),
+      (DetectionSource::Trigger, "ul. Dlouhá 12", "ul. Dlouhá 12"),
+      (
+        DetectionSource::Trigger,
+        "č. p. 45, 678 01 Blansko",
+        "č. p. 45, 678 01 Blansko",
+      ),
+      (DetectionSource::Trigger, "Lhota č. p. 45", "Lhota č. p. 45"),
+      (DetectionSource::Regex, "č. p. 45", "č. p. 45"),
+    ] {
+      let entity = PipelineEntity::detected(
+        0,
+        byte_len(text),
+        crate::labels::ADDRESS_LABEL,
+        text,
+        0.9,
+        source,
+      );
+      let sanitized = sanitize_entities(&[entity]);
+
+      assert_eq!(
+        sanitized
+          .iter()
+          .map(|cleaned| cleaned.text.as_str())
+          .collect::<Vec<_>>(),
+        [expected]
+      );
+    }
+  }
 
   #[test]
   fn section_boundaries_preserve_units_and_explicit_spans() {

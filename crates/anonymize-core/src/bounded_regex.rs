@@ -33,6 +33,10 @@ pub(crate) enum BoundedRegex {
   Backtracking(fancy_regex::Regex),
 }
 
+/// Named group that marks the value inside a longer match, for patterns that
+/// also have to match the words leading up to it.
+const VALUE_GROUP: &str = "value";
+
 impl BoundedRegex {
   /// Compiles `source`, preferring the linear engine.
   ///
@@ -73,6 +77,49 @@ impl BoundedRegex {
         }),
     }
   }
+
+  /// Whether the pattern marks its value with a `(?<value>…)` group.
+  pub(crate) fn has_value_group(&self) -> bool {
+    match self {
+      Self::Linear(regex) => {
+        regex.capture_names().any(|name| name == Some(VALUE_GROUP))
+      }
+      Self::Backtracking(regex) => {
+        regex.capture_names().any(|name| name == Some(VALUE_GROUP))
+      }
+    }
+  }
+
+  /// Finds the `(?<value>…)` group of the first match in `haystack`.
+  ///
+  /// # Errors
+  ///
+  /// Returns [`Error::Search`] when the backtracking engine exceeds its
+  /// step budget (the linear arm cannot fail).
+  pub(crate) fn find_value(
+    &self,
+    haystack: &str,
+  ) -> Result<Option<Range<usize>>> {
+    match self {
+      Self::Linear(regex) => Ok(
+        regex
+          .captures(haystack)
+          .and_then(|captures| captures.name(VALUE_GROUP))
+          .map(|value| value.range()),
+      ),
+      Self::Backtracking(regex) => regex
+        .captures(haystack)
+        .map(|captures| {
+          captures
+            .and_then(|captures| captures.name(VALUE_GROUP))
+            .map(|value| value.range())
+        })
+        .map_err(|error| Error::Search {
+          engine: SearchEngine::Regex,
+          reason: error.to_string(),
+        }),
+    }
+  }
 }
 
 #[cfg(test)]
@@ -80,6 +127,28 @@ mod tests {
   #![allow(clippy::expect_used)]
 
   use super::*;
+
+  #[test]
+  fn the_value_group_bounds_the_value_in_both_engines() {
+    for (source, linear) in [
+      (r"no\. (?<value>\d+)", true),
+      (r"no\. (?<value>\d+)(?!\d|/)", false),
+    ] {
+      let regex = BoundedRegex::new(source).expect("pattern compiles");
+      assert_eq!(matches!(regex, BoundedRegex::Linear(_)), linear);
+      assert!(regex.has_value_group());
+      assert_eq!(
+        regex.find_value("see no. 123").expect("budget"),
+        Some(8..11)
+      );
+      assert_eq!(regex.find_value("see 123").expect("budget"), None);
+    }
+    assert!(
+      !BoundedRegex::new(r"(?<year>\d{4})")
+        .expect("pattern compiles")
+        .has_value_group()
+    );
+  }
 
   #[test]
   fn plain_patterns_route_to_the_linear_engine() {
@@ -130,6 +199,25 @@ mod tests {
       regex.find("call +420 604 123 456 now").expect("linear"),
       Some(5..21)
     );
+  }
+
+  #[test]
+  fn both_engines_return_the_marked_value() {
+    for (pattern, linear) in [
+      (r"^(?:\p{Ll}+ ){0,3}(?<value>\d+)", true),
+      (r"^(?:(?!per)\p{Ll}+ ){0,3}(?<value>\d+)", false),
+    ] {
+      let regex = BoundedRegex::new(pattern).expect("pattern compiles");
+      assert_eq!(matches!(regex, BoundedRegex::Linear(_)), linear);
+      assert!(regex.has_value_group());
+      assert_eq!(
+        regex.find_value("of the order 123 x").expect("in budget"),
+        Some(13..16)
+      );
+      assert_eq!(regex.find_value("of the").expect("in budget"), None);
+    }
+    let plain = BoundedRegex::new(r"^\d+").expect("pattern compiles");
+    assert!(!plain.has_value_group());
   }
 
   #[test]

@@ -22,8 +22,8 @@
       "segments": [
         {
           "type": "copy",
-          "start": 118,
-          "end": 3249
+          "start": 126,
+          "end": 6507
         }
       ]
     },
@@ -61,7 +61,7 @@
         "triggers",
         "end"
       ],
-      "value": 3131
+      "value": 6381
     },
     {
       "type": "set",

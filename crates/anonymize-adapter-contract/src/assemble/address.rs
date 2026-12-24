@@ -32,6 +32,8 @@ struct AddressPrepositions {
   address: OrderedMap<Value>,
   #[serde(default)]
   temporal: OrderedMap<Value>,
+  #[serde(default, rename = "streetName")]
+  street_name: OrderedMap<Value>,
 }
 
 #[derive(Deserialize)]
@@ -258,6 +260,8 @@ pub(super) fn build_address_seed_data(
     parse_ordered_data_file("address-unit-abbreviations.json")?;
   let directional_abbreviations: OrderedMap<Value> =
     parse_ordered_data_file("address-directional-abbreviations.json")?;
+  let prepositions: AddressPrepositions =
+    parse_data_file("address-prepositions.json")?;
 
   Ok(Some(BindingAddressSeedData {
     boundary_words: shared.boundary_words.clone(),
@@ -268,6 +272,10 @@ pub(super) fn build_address_seed_data(
     ),
     directional_abbreviations: language_keyed_terms(
       &directional_abbreviations,
+      ctx.content_languages.as_deref(),
+    ),
+    street_name_prepositions: language_keyed_terms(
+      &prepositions.street_name,
       ctx.content_languages.as_deref(),
     ),
     standalone_street: build_standalone_street_data(ctx)?,

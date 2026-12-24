@@ -11,12 +11,13 @@ use stella_anonymize_core::{
   HotwordRuleData, LegalFormData, LiteralSearchOptions, LowercaseBridge,
   MagnitudeSuffixData, MaskConfig, MaskDirection, MonetaryData, NameCorpusData,
   NameCorpusMode, NumberWordData, Operator, OperatorConfig,
-  PERSON_OR_ORGANIZATION_TRIGGER_LABEL, PatternSlice, PreparedArtifactPolicy,
-  PreparedEngineConfig, PreparedEngineDetectorConfig,
-  PreparedEnginePolicyConfig, PreparedEngineSearchConfig, PreparedEngineSlices,
-  RegexArtifactPolicy, RegexMatchMeta, RegexSearchOptions, SearchOptions,
-  SearchPattern, ShareQuantityTermData, SignatureData, SigningPlaceGuardData,
-  SourceDetail, StandaloneStreetData, StringGroups, TriggerData, TriggerRule,
+  PERSON_OR_ORGANIZATION_TRIGGER_LABEL, PatternSlice, PersonClueData,
+  PersonClueWeights, PreparedArtifactPolicy, PreparedEngineConfig,
+  PreparedEngineDetectorConfig, PreparedEnginePolicyConfig,
+  PreparedEngineSearchConfig, PreparedEngineSlices, RegexArtifactPolicy,
+  RegexMatchMeta, RegexSearchOptions, SearchOptions, SearchPattern,
+  ShareQuantityTermData, SignatureData, SigningPlaceGuardData, SourceDetail,
+  StandaloneStreetData, StringGroups, TriggerData, TriggerRule,
   TriggerStrategy, TriggerValidation, WrittenAmountPatternData, ZoneData,
   ZonePatternData, ZoneSigningClauseData,
 };
@@ -29,12 +30,12 @@ use crate::types::{
   BindingHotwordRuleData, BindingLegalFormData, BindingLowercaseBridgePolicy,
   BindingMonetaryData, BindingNameCorpusData, BindingNameCorpusMode,
   BindingOperator, BindingOperatorConfig, BindingPatternSlice,
-  BindingPreparedArtifactPolicy, BindingPreparedSearchConfig,
-  BindingPreparedSearchSlices, BindingRegexArtifactPolicy,
-  BindingRegexMatchMeta, BindingSearchOptions, BindingSearchPattern,
-  BindingSignatureData, BindingTaggedOperator, BindingTriggerData,
-  BindingTriggerRule, BindingTriggerStrategy, BindingTriggerValidation,
-  BindingZoneData,
+  BindingPersonClueData, BindingPreparedArtifactPolicy,
+  BindingPreparedSearchConfig, BindingPreparedSearchSlices,
+  BindingRegexArtifactPolicy, BindingRegexMatchMeta, BindingSearchOptions,
+  BindingSearchPattern, BindingSignatureData, BindingTaggedOperator,
+  BindingTriggerData, BindingTriggerRule, BindingTriggerStrategy,
+  BindingTriggerValidation, BindingZoneData,
 };
 
 pub fn prepared_search_config_from_binding(
@@ -143,6 +144,7 @@ fn address_seed_data_from_binding(
     br_cep_cue_words: data.br_cep_cue_words,
     unit_abbreviations: data.unit_abbreviations,
     directional_abbreviations: data.directional_abbreviations,
+    street_name_prepositions: data.street_name_prepositions,
     standalone_street: data.standalone_street.map(|data| {
       StandaloneStreetData {
         street_type_words: data.street_type_words,
@@ -436,6 +438,42 @@ fn name_corpus_data_from_binding(
     cjk_non_person_terms: data.cjk_non_person_terms,
     cjk_surname_starters: data.cjk_surname_starters,
     organization_terms: data.organization_terms,
+    person_clues: data.person_clues.map(person_clues_from_binding),
+  }
+}
+
+fn person_clues_from_binding(data: BindingPersonClueData) -> PersonClueData {
+  let weights = data.weights;
+  PersonClueData {
+    threshold: data.threshold,
+    weights: PersonClueWeights {
+      capitalized_pair: weights.capitalized_pair,
+      first_name: weights.first_name,
+      surname: weights.surname,
+      surname_ending: weights.surname_ending,
+      title: weights.title,
+      person_label: weights.person_label,
+      party_label: weights.party_label,
+      personal_data: weights.personal_data,
+      introduced: weights.introduced,
+      common_word: weights.common_word,
+      capitalized_neighbor: weights.capitalized_neighbor,
+      sentence_start: weights.sentence_start,
+      all_caps: weights.all_caps,
+      line_break: weights.line_break,
+      place: weights.place,
+      legal_form: weights.legal_form,
+    },
+    person_labels: data.person_labels,
+    party_labels: data.party_labels,
+    connectors: data.connectors,
+    personal_data: data.personal_data,
+    surname_endings: data.surname_endings,
+    common_endings: data.common_endings,
+    common_words: data.common_words,
+    places: data.places,
+    post_nominals: data.post_nominals,
+    legal_forms: data.legal_forms,
   }
 }
 

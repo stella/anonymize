@@ -39,5 +39,40 @@
     "hu": ["tól", "ig"],
     "ro": ["de", "din", "până"],
     "sv": ["från", "till", "den"]
+  },
+  "streetName": {
+    "_comment": "Prepositions that open a street name of their own, without a street word ('Na Hlinách 5', 'U Zimního stadionu 3'), scoped to the configured languages. Only Czech and Slovak name streets this way; other languages put a street word or article there, and in them the same position holds the start of a sentence.",
+    "cs": [
+      "k",
+      "ke",
+      "mezi",
+      "na",
+      "nad",
+      "od",
+      "po",
+      "pod",
+      "před",
+      "při",
+      "u",
+      "v",
+      "ve",
+      "za"
+    ],
+    "sk": [
+      "k",
+      "ku",
+      "medzi",
+      "na",
+      "nad",
+      "od",
+      "po",
+      "pod",
+      "pred",
+      "pri",
+      "u",
+      "v",
+      "vo",
+      "za"
+    ]
   }
 }

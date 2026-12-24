@@ -1,3 +1,4 @@
+import type { EntityLabel } from "./constants";
 import type { PipelineContext } from "./context";
 import { defaultContext } from "./context";
 import {
@@ -32,6 +33,29 @@ const PASSPORT_IDENTIFIER_RE =
 //   - `.` for credit cards ("4111.1111.1111.1111") and
 //     other dotted IDs.
 const ID_SEPARATOR_RE = /[\s\-/.]/g;
+
+// Labels whose values are the same number in any spelling. The native engine
+// has the same list; placeholder-identity.test.ts holds the two together.
+const IDENTIFIER_LABELS = [
+  "bank account number",
+  "birth number",
+  "case number",
+  "credit card number",
+  "iban",
+  "identity card number",
+  "national identification number",
+  "reference number",
+  "registration number",
+  "social security number",
+  "tax identification number",
+] as const satisfies readonly EntityLabel[];
+
+const labelKeyOf = (label: string): string =>
+  label.toUpperCase().replace(WHITESPACE_RE, "_");
+
+const IDENTIFIER_LABEL_KEYS: ReadonlySet<string> = new Set(
+  IDENTIFIER_LABELS.map(labelKeyOf),
+);
 
 const nextPlaceholder = (
   labelKey: string,
@@ -82,7 +106,7 @@ const normalizePassportText = (text: string): string => {
  * key. Lowercased emails, stripped phone formatting, etc.
  */
 const normalizeEntityText = (label: string, text: string): string => {
-  const upper = label.toUpperCase().replace(WHITESPACE_RE, "_");
+  const upper = labelKeyOf(label);
 
   if (upper === "EMAIL_ADDRESS" || upper === "EMAIL") {
     return text.toLowerCase().trim();
@@ -100,17 +124,7 @@ const normalizeEntityText = (label: string, text: string): string => {
   ) {
     return text.replace(/\D/g, "");
   }
-  if (
-    upper === "IBAN" ||
-    upper === "BANK_ACCOUNT_NUMBER" ||
-    upper === "TAX_IDENTIFICATION_NUMBER" ||
-    upper === "REGISTRATION_NUMBER" ||
-    upper === "NATIONAL_IDENTIFICATION_NUMBER" ||
-    upper === "SOCIAL_SECURITY_NUMBER" ||
-    upper === "BIRTH_NUMBER" ||
-    upper === "IDENTITY_CARD_NUMBER" ||
-    upper === "CREDIT_CARD_NUMBER"
-  ) {
+  if (IDENTIFIER_LABEL_KEYS.has(upper)) {
     return text.replace(ID_SEPARATOR_RE, "").toUpperCase();
   }
   if (upper === "PASSPORT_NUMBER") {
@@ -203,7 +217,7 @@ export const buildPlaceholderMap = (
       continue;
     }
 
-    const labelKey = entity.label.toUpperCase().replace(WHITESPACE_RE, "_");
+    const labelKey = labelKeyOf(entity.label);
 
     // If this entity is a coref alias, unify its key
     // with the source entity's key so both get the same
