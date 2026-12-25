@@ -201,6 +201,8 @@ The check has limits. Review the output when a missed word matters:
   logo or other writing that was not read.
 - A picture that cannot be decoded is left out. Only a page that is then
   empty is reported, in `emptyPageIndexes`.
+- A picture whose data ends early is drawn as far as the data goes. The rest of
+  it stays white and is not reported.
 - An area is a rectangle. It can also cover words next to it that were read,
   mostly in tables with narrow rows.
 
