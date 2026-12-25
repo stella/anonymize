@@ -101,8 +101,10 @@ const mapPdfToolchainError = (error: unknown): unknown => {
       { hint, cause: error },
     );
   switch (error.code) {
-    case PDF_LOCAL_PROVIDER_ERROR_CODES.executableFailed:
     case PDF_LOCAL_PROVIDER_ERROR_CODES.ocrModelsMissing:
+      // The message names a folder of the server, which the client must not see.
+      return unavailable("Check the OCR model installation of the server.");
+    case PDF_LOCAL_PROVIDER_ERROR_CODES.executableFailed:
     case PDF_LOCAL_PROVIDER_ERROR_CODES.unsupportedVersion:
       // These messages name the missing part and how to repair the installation.
       return unavailable(error.message);

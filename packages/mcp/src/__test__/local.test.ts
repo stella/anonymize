@@ -881,7 +881,7 @@ describe("local MCP surface", () => {
       },
       {
         pdfProvider: { readerPath, ocrModelsDirectory: join(root, "absent") },
-        hint: "install @stll/anonymize-pdf again",
+        hint: "Check the OCR model installation of the server.",
       },
       {
         pdfProvider: { readerPath, ocrModelsDirectory },
@@ -893,21 +893,24 @@ describe("local MCP surface", () => {
         await PathScope.create([root]),
         { pdfProvider },
       );
-      expect(
-        await rejectionOf(
-          service.anonymizePdf({
-            inputPath,
-            outputPath,
-            ocrLanguage: "en",
-            dpi: 72,
-            timeoutMs: 10_000,
-            fillRgb: [0, 0, 0],
-            unreadAreas: "redact",
-          }),
-        ),
-      ).toMatchObject({
+      const rejection = await rejectionOf(
+        service.anonymizePdf({
+          inputPath,
+          outputPath,
+          ocrLanguage: "en",
+          dpi: 72,
+          timeoutMs: 10_000,
+          fillRgb: [0, 0, 0],
+          unreadAreas: "redact",
+        }),
+      );
+      expect(rejection).toMatchObject({
         code: "dependency_missing",
+        message: "The local PDF toolchain is unavailable",
         hint: expect.stringContaining(hint),
+      });
+      expect(rejection).toMatchObject({
+        hint: expect.not.stringContaining(root),
       });
       expect(await rejectionOf(readFile(outputPath))).toBeInstanceOf(Error);
     }
