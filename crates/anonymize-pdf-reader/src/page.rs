@@ -11,7 +11,9 @@ use serde_json::{Value, json};
 use crate::request::{Error, Request, Side};
 
 const SCHEMA: &str = "stella.pdf-reader/1";
-/// The release `Cargo.toml` names. It decides how a page is drawn and read.
+/// The release whose commit `Cargo.toml` names. It decides how a page is drawn
+/// and read. The workspace repeats darkline's patches, because Cargo applies
+/// only those of the workspace that builds.
 const DARKLINE_VERSION: &str = "1.5.16";
 const POINTS_PER_INCH: f32 = 72.0;
 const MAX_RENDER_THREADS: usize = 8;

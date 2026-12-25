@@ -157,9 +157,6 @@ strip = "symbols"
 [profile.dev]
 debug = "line-tables-only"
 
-# darkline changes these libraries. Cargo applies patches only from the workspace
-# that builds, so darkline's own patch section has no effect here. The commit is
-# darkline 1.5.16.
 [patch.crates-io.hayro-cmap]
 git = "https://github.com/anomalyco/darkline"
 rev = "073867bc060e92b60db8003161f83003710ba6e4"
