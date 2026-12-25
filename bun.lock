@@ -80,7 +80,7 @@
       "name": "@stll/anonymize-benchmark",
       "version": "0.0.0",
       "dependencies": {
-        "@openredaction/core": "2.0.7",
+        "@openredaction/core": "2.0.4",
         "@stll/anonymize": "workspace:^",
         "@stll/anonymize-data": "^0.0.10",
         "hyparquet": "1.35.2",
@@ -288,7 +288,7 @@
 
     "@modelcontextprotocol/server": ["@modelcontextprotocol/server@2.6.0", "", { "dependencies": { "@modelcontextprotocol/core": "2.6.0", "@opentelemetry/api": "~1.9.0", "zod": "^4.2.0" } }, "sha512-pNAHpwuJ7EhB70XxG3EQOiRSe7/LMA70OaHzK38xnoUaSl/tVxTlqE2OR3fHDcwJsPyS6wNqLMlT4pvWiG7iFg=="],
 
-    "@openredaction/core": ["@openredaction/core@2.0.7", "", { "peerDependencies": { "better-sqlite3": ">=11.0.0", "compromise": "^14.0.0", "mammoth": "^1.6.0", "pdf-parse": "^1.1.1", "tesseract.js": "^5.0.0 || ^6.0.0 || ^7.0.0", "xlsx": "^0.18.0" }, "optionalPeers": ["better-sqlite3", "compromise", "mammoth", "pdf-parse", "tesseract.js", "xlsx"] }, "sha512-cWGByfXnoctSQb9fAdr4sOU8QM98Q7f8W41+1E0LbSuqjsENJfwVhxu0w07aYJ8uggCETU98rQuVeHfc5W4eqA=="],
+    "@openredaction/core": ["@openredaction/core@2.0.4", "", { "peerDependencies": { "better-sqlite3": ">=11.0.0", "compromise": "^14.0.0", "mammoth": "^1.6.0", "pdf-parse": "^1.1.1", "tesseract.js": "^5.0.0 || ^6.0.0 || ^7.0.0", "xlsx": "^0.18.0" }, "optionalPeers": ["better-sqlite3", "compromise", "mammoth", "pdf-parse", "tesseract.js", "xlsx"] }, "sha512-EIqEBWRSngB9Rb5aNJ01iFxG2EKXEraHF0fBI2X196A+dm0Whf1dMMkDz8j0VkEiLNSnNQY0lWHcEmb7HGpN+g=="],
 
     "@opentelemetry/api": ["@opentelemetry/api@1.9.1", "", {}, "sha512-gLyJlPHPZYdAk1JENA9LeHejZe1Ti77/pTeFm/nMXmQH/HFZlcS/O2XJB+L8fkbrNSqhdtlvjBVjxwUYanNH5Q=="],
 
