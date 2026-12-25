@@ -9,7 +9,7 @@ import {
 import {
   anonymizePdfRaster,
   inspectPdf,
-  renderPdfWithPopplerTesseract,
+  renderPdfWithDarkline,
   rewritePdfRasterFromDetections,
 } from "../index";
 
@@ -17,7 +17,7 @@ const nodeSurface: Partial<Record<CapabilitySurfaceId, unknown>> = {
   "document.pdf.inspect": inspectPdf,
   "document.pdf.anonymize-raster": anonymizePdfRaster,
   "document.pdf.rewrite-raster": rewritePdfRasterFromDetections,
-  "document.pdf.observe-raster-local": renderPdfWithPopplerTesseract,
+  "document.pdf.observe-raster-local": renderPdfWithDarkline,
 };
 
 describe("PDF inspection runtime surface parity", () => {

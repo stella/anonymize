@@ -54,15 +54,18 @@ Run `anonymize --help` for the full reference, including the
 
 ## PDF workflows
 
-PDF anonymization uses locally installed Poppler and Tesseract, runs one
-explicit OCR language pack, and writes a verified fresh image-only document.
+PDF anonymization uses a locally installed darkline, reads one explicit OCR
+language, and writes a verified fresh image-only document. Install darkline and
+its OCR models first; the
+[install steps](https://github.com/stella/anonymize/tree/main/packages/document-pdf#install-darkline-and-the-ocr-models)
+cover macOS, Linux and Windows.
 It never overlays black boxes on retained source content and refuses to
 overwrite the input, a symlink input, or an existing output.
 
 ```bash
 anonymize pdf anonymize contract.pdf \
   --output contract.anonymized.pdf \
-  --ocr-language eng \
+  --ocr-language en \
   --languages en \
   --countries GB \
   --json
@@ -72,6 +75,14 @@ The raster output intentionally loses searchability, accessibility, links,
 forms, signatures, metadata, attachments, and other interactive PDF features.
 Its certificate verifies structure and rewritten pixels but cannot prove
 perfect OCR or detector recall; `piiCleanGuaranteed` is always false.
+
+The command also looks for writing that OCR did not read, such as poor print,
+handwriting, stamps and signatures. By default it fills these areas, and a
+warning on stderr names the page and position of the first 20 and the number of
+the others, also with `--quiet`. `--unread-areas refuse` writes no output
+instead. `--json` prints the certificate and all areas in `unreadPages`. The
+check does not find everything;
+see [what is reported and what is not](https://github.com/stella/anonymize/tree/main/packages/document-pdf#writing-that-was-not-read).
 
 ## DOCX workflows
 

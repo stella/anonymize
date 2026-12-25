@@ -8,9 +8,12 @@ import {
   PDF_MAX_OBSERVED_TEXT_UTF8_BYTES,
   PDF_MAX_PAGE_TEXT_UTF8_BYTES,
   PDF_RASTER_CERTIFICATE_CONTRACT_VERSION,
+  PDF_RASTER_ERROR_CODES,
+  PDF_RASTER_MAX_MANUAL_REGIONS,
   PdfRasterError,
 } from "../index";
 import type { PdfPageObservation } from "../types";
+import { publishedPixels } from "./published-pixels";
 
 const source = readFileSync(
   join(
@@ -134,6 +137,80 @@ describe("PDF destructive raster anonymization", () => {
       plain.certificate.outputSha256,
     );
   });
+
+  test("fills every one of many unread areas", () => {
+    const [widthPixels, heightPixels] = [612, 792];
+    const page = {
+      observation: { ...observation, glyphs: [], text: "" },
+      widthPixels,
+      heightPixels,
+      pixels: new Uint8Array(widthPixels * heightPixels * 3).fill(255),
+    };
+    const areas = Array.from({ length: 30_000 }, (_, index) => {
+      const left = (index % 200) * 3;
+      const bottom = Math.floor(index / 200) * 5;
+      return { left, bottom, right: left + 1, top: bottom + 1 };
+    });
+    const result = anonymizePdfRaster({
+      document: source,
+      pipeline: {
+        redactText: () => detectorResult(),
+        redactTextWithCallerDetections: () => detectorResult(),
+      },
+      provider,
+      pages: [{ ...page, unreadAreas: areas }],
+    });
+    expect(result.unreadPages).toEqual([{ areas, pageIndex: 0 }]);
+    expect(result.certificate).toMatchObject({
+      manualRegionCount: areas.length,
+      mappedRegionCount: areas.length,
+    });
+    const after = publishedPixels(result.document);
+    const visible = areas.filter(
+      ({ left, top }) => after[((792 - top) * widthPixels + left) * 3] !== 0,
+    );
+    expect(visible).toEqual([]);
+  });
+
+  test.each(["redact", "refuse"] as const)(
+    "publishes nothing above the limit of unread areas: %s",
+    (unreadAreas) => {
+      const area = { left: 72, bottom: 396, right: 216, top: 540 };
+      let detections = 0;
+      const detect = () => {
+        detections += 1;
+        return detectorResult();
+      };
+      const rewrite = () =>
+        anonymizePdfRaster({
+          document: source,
+          pipeline: {
+            redactText: detect,
+            redactTextWithCallerDetections: detect,
+          },
+          provider,
+          pages: [
+            {
+              observation,
+              widthPixels: 17,
+              heightPixels: 22,
+              pixels,
+              manualRegions: [area],
+              unreadAreas: Array.from(
+                { length: PDF_RASTER_MAX_MANUAL_REGIONS },
+                () => area,
+              ),
+            },
+          ],
+          unreadAreas,
+        });
+      expect(rewrite).toThrow(PdfRasterError);
+      expect(rewrite).toThrow(
+        `${PDF_RASTER_ERROR_CODES.limitExceeded}: PDF raster manual regions and unread areas exceed their aggregate limit of 1000000; process fewer pages at a time`,
+      );
+      expect(detections).toBe(0);
+    },
+  );
 
   test("fails closed when a selected span lacks complete glyph geometry", () => {
     expect(() =>

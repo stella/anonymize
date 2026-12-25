@@ -13,8 +13,8 @@ Options:
   --root <path>         Allow local input and output paths under this root (repeatable).
   --session-dir <path>  Persist encrypted session archives in this existing private directory.
   --key-file <path>     Read the exact 32-byte raw archive key from this private regular file.
-  --pdftoppm <path>     Configure the Poppler executable for PDF tools (default: pdftoppm).
-  --tesseract <path>    Configure the Tesseract executable for PDF tools (default: tesseract).
+  --darkline <path>     Configure the darkline executable for PDF tools (default: darkline).
+  --ocr-models <path>   Read darkline OCR models from this directory (default: ~/.cache/reader-ocr/models).
   --help                Print this help.
 
 --session-dir and --key-file must be supplied together. Without both, sessions remain in memory.
@@ -25,8 +25,8 @@ export type ServerArguments = {
   keyFile?: string;
   roots: string[];
   sessionDirectory?: string;
-  pdftoppmPath?: string;
-  tesseractPath?: string;
+  darklinePath?: string;
+  ocrModelsDirectory?: string;
 };
 
 type ShutdownSignal = "SIGINT" | "SIGTERM";
@@ -108,9 +108,9 @@ export const parseServerArguments = (
 ): ServerArguments => {
   const roots: string[] = [];
   let keyFile: string | undefined;
-  let pdftoppmPath: string | undefined;
+  let darklinePath: string | undefined;
   let sessionDirectory: string | undefined;
-  let tesseractPath: string | undefined;
+  let ocrModelsDirectory: string | undefined;
   for (let index = 0; index < arguments_.length; index += 1) {
     const argument = arguments_[index];
     if (argument === "--help") {
@@ -137,19 +137,19 @@ export const parseServerArguments = (
       index += 1;
       continue;
     }
-    if (argument === "--pdftoppm") {
-      if (pdftoppmPath !== undefined) {
-        throw new Error("--pdftoppm may be supplied only once");
+    if (argument === "--darkline") {
+      if (darklinePath !== undefined) {
+        throw new Error("--darkline may be supplied only once");
       }
-      pdftoppmPath = optionValue(arguments_, index, "--pdftoppm");
+      darklinePath = optionValue(arguments_, index, "--darkline");
       index += 1;
       continue;
     }
-    if (argument === "--tesseract") {
-      if (tesseractPath !== undefined) {
-        throw new Error("--tesseract may be supplied only once");
+    if (argument === "--ocr-models") {
+      if (ocrModelsDirectory !== undefined) {
+        throw new Error("--ocr-models may be supplied only once");
       }
-      tesseractPath = optionValue(arguments_, index, "--tesseract");
+      ocrModelsDirectory = optionValue(arguments_, index, "--ocr-models");
       index += 1;
       continue;
     }
@@ -163,8 +163,8 @@ export const parseServerArguments = (
     roots,
     ...(keyFile === undefined ? {} : { keyFile }),
     ...(sessionDirectory === undefined ? {} : { sessionDirectory }),
-    ...(pdftoppmPath === undefined ? {} : { pdftoppmPath }),
-    ...(tesseractPath === undefined ? {} : { tesseractPath }),
+    ...(darklinePath === undefined ? {} : { darklinePath }),
+    ...(ocrModelsDirectory === undefined ? {} : { ocrModelsDirectory }),
   };
 };
 
@@ -186,12 +186,12 @@ export const runServer = async (): Promise<void> => {
   const service = new LocalAnonymizeService(scope, {
     ...(durableSessions === undefined ? {} : { durableSessions }),
     pdfProvider: {
-      ...(arguments_.pdftoppmPath === undefined
+      ...(arguments_.darklinePath === undefined
         ? {}
-        : { pdftoppmPath: arguments_.pdftoppmPath }),
-      ...(arguments_.tesseractPath === undefined
+        : { darklinePath: arguments_.darklinePath }),
+      ...(arguments_.ocrModelsDirectory === undefined
         ? {}
-        : { tesseractPath: arguments_.tesseractPath }),
+        : { ocrModelsDirectory: arguments_.ocrModelsDirectory }),
     },
   });
   const server = createAnonymizeMcpServer(service);

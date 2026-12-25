@@ -13,22 +13,22 @@ describe("MCP server arguments", () => {
       parseServerArguments([
         "--root",
         "/workspace",
-        "--pdftoppm",
-        "/tools/pdftoppm",
-        "--tesseract",
-        "/tools/tesseract",
+        "--darkline",
+        "/tools/darkline",
+        "--ocr-models",
+        "/tools/ocr-models",
         "--session-dir",
         "/sessions",
         "--key-file",
         "/key",
       ]),
     ).toEqual({
+      darklinePath: "/tools/darkline",
       help: false,
       keyFile: "/key",
-      pdftoppmPath: "/tools/pdftoppm",
+      ocrModelsDirectory: "/tools/ocr-models",
       roots: ["/workspace"],
       sessionDirectory: "/sessions",
-      tesseractPath: "/tools/tesseract",
     });
     expect(() =>
       parseServerArguments([
@@ -49,8 +49,8 @@ describe("MCP server arguments", () => {
       roots: [],
     });
     expect(SERVER_HELP).toContain("exact 32-byte raw archive key");
-    expect(SERVER_HELP).toContain("--pdftoppm");
-    expect(SERVER_HELP).toContain("--tesseract");
+    expect(SERVER_HELP).toContain("--darkline");
+    expect(SERVER_HELP).toContain("--ocr-models");
   });
 
   test("serializes signal and transport shutdown while connect is in flight", async () => {

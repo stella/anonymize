@@ -17,10 +17,10 @@ on Node.js 22.23.3.
         "@stll/anonymize-mcp",
         "--root",
         "/absolute/path/to/workspace",
-        "--pdftoppm",
-        "/absolute/path/to/pdftoppm",
-        "--tesseract",
-        "/absolute/path/to/tesseract"
+        "--darkline",
+        "/absolute/path/to/darkline",
+        "--ocr-models",
+        "/absolute/path/to/ocr-models"
       ]
     }
   }
@@ -45,13 +45,23 @@ Tools:
 - `inspect_docx_file`
 
 `anonymize_pdf_file` accepts only absolute input/output PDF paths inside the
-configured roots plus bounded raster options and one explicit Tesseract language
-pack. Executable paths are server startup configuration and never tool input.
+configured roots plus bounded raster options and one explicit OCR language.
+The darkline executable and its OCR models are server startup configuration and
+never tool input; see
+[`@stll/anonymize-pdf`](https://github.com/stella/anonymize/tree/main/packages/document-pdf#install-darkline-and-the-ocr-models)
+for the install steps and the supported languages.
 The tool renders and OCRs locally, then publishes a fresh image-only PDF; it
 never overlays or copies source PDF objects. Its response contains aggregate
-page/detection/region counts and structural verification only—never document
-text, spans, mappings, or a claim of perfect OCR/detector recall. The certificate
-always reports `piiCleanGuaranteed=false`.
+page/detection/region counts, structural verification, and the page and position
+of areas that OCR did not read. It never contains document text, detected spans,
+mappings, or a claim of perfect OCR/detector recall. The certificate always
+reports `piiCleanGuaranteed=false`.
+
+The tool also looks for writing that OCR did not read, such as poor print,
+handwriting, stamps and signatures. By default it fills these areas, lists all of
+them in `unreadPages` and adds a `warning` for the user, which names the first 20.
+With `unreadAreas: "refuse"` it writes no output and returns a `validation_error`
+that names the first 20. The check does not find everything; see [what is reported and what is not](https://github.com/stella/anonymize/tree/main/packages/document-pdf#writing-that-was-not-read).
 
 By default, sessions live only in the MCP server process. Restoration therefore
 requires the same `sessionId` and the same running process that performed
