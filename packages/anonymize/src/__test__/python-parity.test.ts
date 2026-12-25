@@ -595,6 +595,8 @@ for pdf_unread_areas in [
     None,
     [],
     [{"left": 120.0, "bottom": 650.0, "right": 180.0, "top": 690.0}],
+    "",
+    123,
 ]:
     try:
         anonymize.anonymize_pdf_raster(
@@ -611,7 +613,7 @@ for pdf_unread_areas in [
         )
         pdf_unread_areas_codes.append("accepted")
     except anonymize.PdfRasterError as error:
-        assert "manualRegions" in str(error)
+        assert error.code != "unread-areas" or "manualRegions" in str(error)
         pdf_unread_areas_codes.append(error.code)
 from collections.abc import Sequence
 from stella_anonymize.pdf import _manual_regions
@@ -1670,6 +1672,8 @@ describe("python binding parity", () => {
         "accepted",
         "accepted",
         "unread-areas",
+        "invalid-contract",
+        "invalid-contract",
       ]);
       expect(python.pdf_observation_limit_errors).toEqual([
         { code: "limit-exceeded", calls: 0 },

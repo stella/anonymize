@@ -143,7 +143,16 @@ def _refuse_unread_areas(page: Mapping[str, Any], page_number: int) -> None:
     """Refuse areas that are not filled here, so that no writing stays visible."""
 
     areas = page.get("unreadAreas")
-    if areas is None or (isinstance(areas, Sequence) and len(areas) == 0):
+    if areas is None:
+        return
+    if isinstance(areas, (str, bytes, bytearray, memoryview)) or not isinstance(
+        areas, Sequence
+    ):
+        raise PdfRasterError(
+            "invalid-contract",
+            "invalid-contract: PDF unread areas must be a sequence of rectangles",
+        )
+    if len(areas) == 0:
         return
     raise PdfRasterError(
         "unread-areas",

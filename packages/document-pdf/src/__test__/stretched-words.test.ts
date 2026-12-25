@@ -149,27 +149,53 @@ describe("a word that takes up more room than its letters", () => {
     expect(findStretchedWords([line])).toEqual([]);
   });
 
+  /** A word on a line of height 10. */
+  const wordAt = (start: number, end: number, text: string): PlacedWord => ({
+    outline: [
+      { x: start, y: 0 },
+      { x: end, y: 0 },
+      { x: end, y: 10 },
+      { x: start, y: 10 },
+    ],
+    text,
+  });
+  /** Letters of the usual width, printed 5.56 wide at a font size of 10. */
+  const reference = ["an", "open", "hand", "and", "a", "good", "bond"].map(
+    (text, index) => wordAt(index * 30, index * 30 + text.length * 5.56, text),
+  );
+
   test("is not found when its outline covers several words that were read", () => {
-    const at = (start: number, end: number, text: string): PlacedWord => ({
-      outline: [
-        { x: start, y: 0 },
-        { x: end, y: 0 },
-        { x: end, y: 10 },
-        { x: start, y: 10 },
-      ],
-      text,
-    });
-    const alice = at(0, 25, "Alice");
-    const atherton = at(30, 73, "Atherton");
-    const of = at(0, 85, "of");
+    const alice = wordAt(0, 25, "Alice");
+    const atherton = wordAt(30, 73, "Atherton");
+    const of = wordAt(0, 85, "of");
     for (const line of [
       [alice, atherton, of],
       [alice, of, atherton],
       [of, alice, atherton],
     ]) {
-      expect(findStretchedWords([line])).toEqual([]);
+      expect(findStretchedWords([reference, line])).toEqual([]);
     }
   });
+
+  test.each([
+    // 9 letters and 2 spaces of 5.56: the limit is 1.5 * 61.16 = 91.74.
+    { texts: ["lil", "jill", "il"], read: 91, stretched: 92 },
+    // 7 letters of 8.3 and 2 spaces of 2.8: the limit is 1.5 * 63.7 = 95.55.
+    { texts: ["mm", "mmm", "mm"], read: 95, stretched: 96 },
+  ])(
+    "is compared with all words under its outline: %j",
+    ({ texts: [first = "", second = "", covering = ""], read, stretched }) => {
+      const line = (end: number) => [
+        wordAt(0, 30, first),
+        wordAt(40, 70, second),
+        wordAt(0, end, covering),
+      ];
+      expect(findStretchedWords([reference, line(read)])).toEqual([]);
+      const found = findStretchedWords([reference, line(stretched)]);
+      expect(found).toHaveLength(3);
+      expect(found).toEqual(expect.arrayContaining(line(stretched)));
+    },
+  );
 
   test.each(prints)(
     "does not depend on the slope of a short first word: %j",
