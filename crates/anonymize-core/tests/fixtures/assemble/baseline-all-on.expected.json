@@ -39964,6 +39964,406 @@
     },
     {
       "kind": "literal-with-options",
+      "pattern": "dowód osobisty",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "dowód osobisty nr",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "dowodem osobistym nr",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "dowodem osobistym serii",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "dowód osobisty serii",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "dowodu osobistego serii",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "nr dowodu",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "numer dowodu osobistego",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "nr dowodu osobistego",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "dowodu osobistego nr",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "seria i numer dowodu osobistego",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "dowód osobisty:",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "dowód osobisty nr:",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "dowodem osobistym nr:",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "dowodem osobistym serii:",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "dowód osobisty serii:",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "dowodu osobistego serii:",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "nr dowodu:",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "numer dowodu osobistego:",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "nr dowodu osobistego:",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "dowodu osobistego nr:",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "seria i numer dowodu osobistego:",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "dowód\nosobisty",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "dowód\nosobisty nr",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "dowód osobisty\nnr",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "dowodem\nosobistym nr",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "dowodem osobistym\nnr",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "dowodem\nosobistym serii",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "dowodem osobistym\nserii",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "dowód\nosobisty serii",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "dowód osobisty\nserii",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "dowodu\nosobistego serii",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "dowodu osobistego\nserii",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "nr\ndowodu",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "numer\ndowodu osobistego",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "numer dowodu\nosobistego",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "nr\ndowodu osobistego",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "nr dowodu\nosobistego",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "dowodu\nosobistego nr",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "dowodu osobistego\nnr",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "seria\ni numer dowodu osobistego",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "seria i\nnumer dowodu osobistego",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "seria i numer\ndowodu osobistego",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "seria i numer dowodu\nosobistego",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "paszport",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "paszport nr",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "nr paszportu",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "numer paszportu",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "paszportem nr",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "paszportu nr",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "paszport:",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "paszport nr:",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "nr paszportu:",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "numer paszportu:",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "paszportem nr:",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "paszportu nr:",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "paszport\nnr",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "nr\npaszportu",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "numer\npaszportu",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "paszportem\nnr",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "paszportu\nnr",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "karta pobytu",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "karta pobytu nr",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "numer karty pobytu",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "nr karty pobytu",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "kartą pobytu nr",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "karta pobytu:",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "karta pobytu nr:",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "numer karty pobytu:",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "nr karty pobytu:",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "kartą pobytu nr:",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "karta\npobytu",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "karta\npobytu nr",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "karta pobytu\nnr",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "numer\nkarty pobytu",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "numer karty\npobytu",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "nr\nkarty pobytu",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "nr karty\npobytu",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "kartą\npobytu nr",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "kartą pobytu\nnr",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
       "pattern": "sygn. akt",
       "case_insensitive": true
     },
@@ -39975,6 +40375,41 @@
     {
       "kind": "literal-with-options",
       "pattern": "sygnatura akt",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "sygnatura",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "sygn. akt nr",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "sygn. akt:",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "sygn.:",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "sygnatura akt:",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "sygnatura:",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "sygn. akt nr:",
       "case_insensitive": true
     },
     {
@@ -39995,6 +40430,26 @@
     {
       "kind": "literal-with-options",
       "pattern": "sygnatura\nakt",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "sygn.akt nr",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "sygn.\nakt nr",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "sygn.  akt nr",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "sygn. akt\nnr",
       "case_insensitive": true
     },
     {
@@ -40949,6 +41404,41 @@
     },
     {
       "kind": "literal-with-options",
+      "pattern": "identyfikator działki",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "identyfikator działki ewidencyjnej",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "identyfikator działki:",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "identyfikator działki ewidencyjnej:",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "identyfikator\ndziałki",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "identyfikator\ndziałki ewidencyjnej",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "identyfikator działki\newidencyjnej",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
       "pattern": "kw nr",
       "case_insensitive": true
     },
@@ -40969,6 +41459,16 @@
     },
     {
       "kind": "literal-with-options",
+      "pattern": "numer księgi wieczystej",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "nr księgi wieczystej",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
       "pattern": "kw nr:",
       "case_insensitive": true
     },
@@ -40985,6 +41485,16 @@
     {
       "kind": "literal-with-options",
       "pattern": "księdze wieczystej nr:",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "numer księgi wieczystej:",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "nr księgi wieczystej:",
       "case_insensitive": true
     },
     {
@@ -41020,6 +41530,81 @@
     {
       "kind": "literal-with-options",
       "pattern": "księdze wieczystej\nnr",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "numer\nksięgi wieczystej",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "numer księgi\nwieczystej",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "nr\nksięgi wieczystej",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "nr księgi\nwieczystej",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "kw",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "księga wieczysta",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "księgi wieczystej",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "księdze wieczystej",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "kw:",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "księga wieczysta:",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "księgi wieczystej:",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "księdze wieczystej:",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "księga\nwieczysta",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "księgi\nwieczystej",
+      "case_insensitive": true
+    },
+    {
+      "kind": "literal-with-options",
+      "pattern": "księdze\nwieczystej",
       "case_insensitive": true
     },
     {
@@ -90509,11 +91094,811 @@
         "include_trigger": false
       },
       {
+        "trigger": "dowód osobisty",
+        "label": "identity card number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?-i:[A-Z]{3})\\s{0,3}[0-9]{6})\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "dowód osobisty nr",
+        "label": "identity card number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?-i:[A-Z]{3})\\s{0,3}[0-9]{6})\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "dowodem osobistym nr",
+        "label": "identity card number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?-i:[A-Z]{3})\\s{0,3}[0-9]{6})\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "dowodem osobistym serii",
+        "label": "identity card number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?-i:[A-Z]{3})\\s{0,3}[0-9]{6})\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "dowód osobisty serii",
+        "label": "identity card number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?-i:[A-Z]{3})\\s{0,3}[0-9]{6})\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "dowodu osobistego serii",
+        "label": "identity card number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?-i:[A-Z]{3})\\s{0,3}[0-9]{6})\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "nr dowodu",
+        "label": "identity card number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?-i:[A-Z]{3})\\s{0,3}[0-9]{6})\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "numer dowodu osobistego",
+        "label": "identity card number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?-i:[A-Z]{3})\\s{0,3}[0-9]{6})\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "nr dowodu osobistego",
+        "label": "identity card number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?-i:[A-Z]{3})\\s{0,3}[0-9]{6})\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "dowodu osobistego nr",
+        "label": "identity card number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?-i:[A-Z]{3})\\s{0,3}[0-9]{6})\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "seria i numer dowodu osobistego",
+        "label": "identity card number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?-i:[A-Z]{3})\\s{0,3}[0-9]{6})\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "dowód osobisty:",
+        "label": "identity card number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?-i:[A-Z]{3})\\s{0,3}[0-9]{6})\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "dowód osobisty nr:",
+        "label": "identity card number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?-i:[A-Z]{3})\\s{0,3}[0-9]{6})\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "dowodem osobistym nr:",
+        "label": "identity card number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?-i:[A-Z]{3})\\s{0,3}[0-9]{6})\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "dowodem osobistym serii:",
+        "label": "identity card number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?-i:[A-Z]{3})\\s{0,3}[0-9]{6})\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "dowód osobisty serii:",
+        "label": "identity card number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?-i:[A-Z]{3})\\s{0,3}[0-9]{6})\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "dowodu osobistego serii:",
+        "label": "identity card number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?-i:[A-Z]{3})\\s{0,3}[0-9]{6})\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "nr dowodu:",
+        "label": "identity card number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?-i:[A-Z]{3})\\s{0,3}[0-9]{6})\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "numer dowodu osobistego:",
+        "label": "identity card number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?-i:[A-Z]{3})\\s{0,3}[0-9]{6})\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "nr dowodu osobistego:",
+        "label": "identity card number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?-i:[A-Z]{3})\\s{0,3}[0-9]{6})\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "dowodu osobistego nr:",
+        "label": "identity card number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?-i:[A-Z]{3})\\s{0,3}[0-9]{6})\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "seria i numer dowodu osobistego:",
+        "label": "identity card number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?-i:[A-Z]{3})\\s{0,3}[0-9]{6})\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "dowód\nosobisty",
+        "label": "identity card number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?-i:[A-Z]{3})\\s{0,3}[0-9]{6})\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "dowód\nosobisty nr",
+        "label": "identity card number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?-i:[A-Z]{3})\\s{0,3}[0-9]{6})\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "dowód osobisty\nnr",
+        "label": "identity card number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?-i:[A-Z]{3})\\s{0,3}[0-9]{6})\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "dowodem\nosobistym nr",
+        "label": "identity card number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?-i:[A-Z]{3})\\s{0,3}[0-9]{6})\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "dowodem osobistym\nnr",
+        "label": "identity card number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?-i:[A-Z]{3})\\s{0,3}[0-9]{6})\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "dowodem\nosobistym serii",
+        "label": "identity card number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?-i:[A-Z]{3})\\s{0,3}[0-9]{6})\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "dowodem osobistym\nserii",
+        "label": "identity card number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?-i:[A-Z]{3})\\s{0,3}[0-9]{6})\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "dowód\nosobisty serii",
+        "label": "identity card number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?-i:[A-Z]{3})\\s{0,3}[0-9]{6})\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "dowód osobisty\nserii",
+        "label": "identity card number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?-i:[A-Z]{3})\\s{0,3}[0-9]{6})\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "dowodu\nosobistego serii",
+        "label": "identity card number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?-i:[A-Z]{3})\\s{0,3}[0-9]{6})\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "dowodu osobistego\nserii",
+        "label": "identity card number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?-i:[A-Z]{3})\\s{0,3}[0-9]{6})\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "nr\ndowodu",
+        "label": "identity card number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?-i:[A-Z]{3})\\s{0,3}[0-9]{6})\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "numer\ndowodu osobistego",
+        "label": "identity card number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?-i:[A-Z]{3})\\s{0,3}[0-9]{6})\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "numer dowodu\nosobistego",
+        "label": "identity card number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?-i:[A-Z]{3})\\s{0,3}[0-9]{6})\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "nr\ndowodu osobistego",
+        "label": "identity card number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?-i:[A-Z]{3})\\s{0,3}[0-9]{6})\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "nr dowodu\nosobistego",
+        "label": "identity card number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?-i:[A-Z]{3})\\s{0,3}[0-9]{6})\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "dowodu\nosobistego nr",
+        "label": "identity card number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?-i:[A-Z]{3})\\s{0,3}[0-9]{6})\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "dowodu osobistego\nnr",
+        "label": "identity card number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?-i:[A-Z]{3})\\s{0,3}[0-9]{6})\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "seria\ni numer dowodu osobistego",
+        "label": "identity card number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?-i:[A-Z]{3})\\s{0,3}[0-9]{6})\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "seria i\nnumer dowodu osobistego",
+        "label": "identity card number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?-i:[A-Z]{3})\\s{0,3}[0-9]{6})\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "seria i numer\ndowodu osobistego",
+        "label": "identity card number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?-i:[A-Z]{3})\\s{0,3}[0-9]{6})\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "seria i numer dowodu\nosobistego",
+        "label": "identity card number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?-i:[A-Z]{3})\\s{0,3}[0-9]{6})\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "paszport",
+        "label": "passport number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?-i:[A-Z]{2})\\s{0,3}[0-9]{7})\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "paszport nr",
+        "label": "passport number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?-i:[A-Z]{2})\\s{0,3}[0-9]{7})\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "nr paszportu",
+        "label": "passport number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?-i:[A-Z]{2})\\s{0,3}[0-9]{7})\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "numer paszportu",
+        "label": "passport number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?-i:[A-Z]{2})\\s{0,3}[0-9]{7})\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "paszportem nr",
+        "label": "passport number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?-i:[A-Z]{2})\\s{0,3}[0-9]{7})\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "paszportu nr",
+        "label": "passport number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?-i:[A-Z]{2})\\s{0,3}[0-9]{7})\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "paszport:",
+        "label": "passport number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?-i:[A-Z]{2})\\s{0,3}[0-9]{7})\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "paszport nr:",
+        "label": "passport number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?-i:[A-Z]{2})\\s{0,3}[0-9]{7})\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "nr paszportu:",
+        "label": "passport number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?-i:[A-Z]{2})\\s{0,3}[0-9]{7})\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "numer paszportu:",
+        "label": "passport number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?-i:[A-Z]{2})\\s{0,3}[0-9]{7})\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "paszportem nr:",
+        "label": "passport number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?-i:[A-Z]{2})\\s{0,3}[0-9]{7})\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "paszportu nr:",
+        "label": "passport number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?-i:[A-Z]{2})\\s{0,3}[0-9]{7})\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "paszport\nnr",
+        "label": "passport number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?-i:[A-Z]{2})\\s{0,3}[0-9]{7})\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "nr\npaszportu",
+        "label": "passport number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?-i:[A-Z]{2})\\s{0,3}[0-9]{7})\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "numer\npaszportu",
+        "label": "passport number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?-i:[A-Z]{2})\\s{0,3}[0-9]{7})\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "paszportem\nnr",
+        "label": "passport number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?-i:[A-Z]{2})\\s{0,3}[0-9]{7})\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "paszportu\nnr",
+        "label": "passport number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?-i:[A-Z]{2})\\s{0,3}[0-9]{7})\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "karta pobytu",
+        "label": "identity card number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?-i:[A-Z]{2})\\s{0,3}[0-9]{7})\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "karta pobytu nr",
+        "label": "identity card number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?-i:[A-Z]{2})\\s{0,3}[0-9]{7})\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "numer karty pobytu",
+        "label": "identity card number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?-i:[A-Z]{2})\\s{0,3}[0-9]{7})\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "nr karty pobytu",
+        "label": "identity card number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?-i:[A-Z]{2})\\s{0,3}[0-9]{7})\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "kartą pobytu nr",
+        "label": "identity card number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?-i:[A-Z]{2})\\s{0,3}[0-9]{7})\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "karta pobytu:",
+        "label": "identity card number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?-i:[A-Z]{2})\\s{0,3}[0-9]{7})\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "karta pobytu nr:",
+        "label": "identity card number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?-i:[A-Z]{2})\\s{0,3}[0-9]{7})\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "numer karty pobytu:",
+        "label": "identity card number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?-i:[A-Z]{2})\\s{0,3}[0-9]{7})\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "nr karty pobytu:",
+        "label": "identity card number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?-i:[A-Z]{2})\\s{0,3}[0-9]{7})\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "kartą pobytu nr:",
+        "label": "identity card number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?-i:[A-Z]{2})\\s{0,3}[0-9]{7})\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "karta\npobytu",
+        "label": "identity card number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?-i:[A-Z]{2})\\s{0,3}[0-9]{7})\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "karta\npobytu nr",
+        "label": "identity card number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?-i:[A-Z]{2})\\s{0,3}[0-9]{7})\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "karta pobytu\nnr",
+        "label": "identity card number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?-i:[A-Z]{2})\\s{0,3}[0-9]{7})\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "numer\nkarty pobytu",
+        "label": "identity card number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?-i:[A-Z]{2})\\s{0,3}[0-9]{7})\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "numer karty\npobytu",
+        "label": "identity card number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?-i:[A-Z]{2})\\s{0,3}[0-9]{7})\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "nr\nkarty pobytu",
+        "label": "identity card number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?-i:[A-Z]{2})\\s{0,3}[0-9]{7})\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "nr karty\npobytu",
+        "label": "identity card number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?-i:[A-Z]{2})\\s{0,3}[0-9]{7})\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "kartą\npobytu nr",
+        "label": "identity card number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?-i:[A-Z]{2})\\s{0,3}[0-9]{7})\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "kartą pobytu\nnr",
+        "label": "identity card number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?-i:[A-Z]{2})\\s{0,3}[0-9]{7})\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
         "trigger": "sygn. akt",
         "label": "case number",
         "strategy": {
           "type": "match-pattern",
-          "pattern": "^[IVXLC]+\\s+[A-Z][A-Za-z]{0,3}\\s+\\d+/\\d{2,4}\\b"
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?:(?-i:[IVXLC]+\\s+[A-Z][A-Za-z]{0,3}(?:/[A-ZĄĆĘŁŃÓŚŹŻ][A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż]{1,3})?)|KIO)\\s+[0-9]+/(?:[0-9]{2}|[0-9]{4}))\\b"
         },
         "validations": [],
         "include_trigger": false
@@ -90523,7 +91908,7 @@
         "label": "case number",
         "strategy": {
           "type": "match-pattern",
-          "pattern": "^[IVXLC]+\\s+[A-Z][A-Za-z]{0,3}\\s+\\d+/\\d{2,4}\\b"
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?:(?-i:[IVXLC]+\\s+[A-Z][A-Za-z]{0,3}(?:/[A-ZĄĆĘŁŃÓŚŹŻ][A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż]{1,3})?)|KIO)\\s+[0-9]+/(?:[0-9]{2}|[0-9]{4}))\\b"
         },
         "validations": [],
         "include_trigger": false
@@ -90533,7 +91918,77 @@
         "label": "case number",
         "strategy": {
           "type": "match-pattern",
-          "pattern": "^[IVXLC]+\\s+[A-Z][A-Za-z]{0,3}\\s+\\d+/\\d{2,4}\\b"
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?:(?-i:[IVXLC]+\\s+[A-Z][A-Za-z]{0,3}(?:/[A-ZĄĆĘŁŃÓŚŹŻ][A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż]{1,3})?)|KIO)\\s+[0-9]+/(?:[0-9]{2}|[0-9]{4}))\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "sygnatura",
+        "label": "case number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?:(?-i:[IVXLC]+\\s+[A-Z][A-Za-z]{0,3}(?:/[A-ZĄĆĘŁŃÓŚŹŻ][A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż]{1,3})?)|KIO)\\s+[0-9]+/(?:[0-9]{2}|[0-9]{4}))\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "sygn. akt nr",
+        "label": "case number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?:(?-i:[IVXLC]+\\s+[A-Z][A-Za-z]{0,3}(?:/[A-ZĄĆĘŁŃÓŚŹŻ][A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż]{1,3})?)|KIO)\\s+[0-9]+/(?:[0-9]{2}|[0-9]{4}))\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "sygn. akt:",
+        "label": "case number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?:(?-i:[IVXLC]+\\s+[A-Z][A-Za-z]{0,3}(?:/[A-ZĄĆĘŁŃÓŚŹŻ][A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż]{1,3})?)|KIO)\\s+[0-9]+/(?:[0-9]{2}|[0-9]{4}))\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "sygn.:",
+        "label": "case number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?:(?-i:[IVXLC]+\\s+[A-Z][A-Za-z]{0,3}(?:/[A-ZĄĆĘŁŃÓŚŹŻ][A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż]{1,3})?)|KIO)\\s+[0-9]+/(?:[0-9]{2}|[0-9]{4}))\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "sygnatura akt:",
+        "label": "case number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?:(?-i:[IVXLC]+\\s+[A-Z][A-Za-z]{0,3}(?:/[A-ZĄĆĘŁŃÓŚŹŻ][A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż]{1,3})?)|KIO)\\s+[0-9]+/(?:[0-9]{2}|[0-9]{4}))\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "sygnatura:",
+        "label": "case number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?:(?-i:[IVXLC]+\\s+[A-Z][A-Za-z]{0,3}(?:/[A-ZĄĆĘŁŃÓŚŹŻ][A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż]{1,3})?)|KIO)\\s+[0-9]+/(?:[0-9]{2}|[0-9]{4}))\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "sygn. akt nr:",
+        "label": "case number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?:(?-i:[IVXLC]+\\s+[A-Z][A-Za-z]{0,3}(?:/[A-ZĄĆĘŁŃÓŚŹŻ][A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż]{1,3})?)|KIO)\\s+[0-9]+/(?:[0-9]{2}|[0-9]{4}))\\b"
         },
         "validations": [],
         "include_trigger": false
@@ -90543,7 +91998,7 @@
         "label": "case number",
         "strategy": {
           "type": "match-pattern",
-          "pattern": "^[IVXLC]+\\s+[A-Z][A-Za-z]{0,3}\\s+\\d+/\\d{2,4}\\b"
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?:(?-i:[IVXLC]+\\s+[A-Z][A-Za-z]{0,3}(?:/[A-ZĄĆĘŁŃÓŚŹŻ][A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż]{1,3})?)|KIO)\\s+[0-9]+/(?:[0-9]{2}|[0-9]{4}))\\b"
         },
         "validations": [],
         "include_trigger": false
@@ -90553,7 +92008,7 @@
         "label": "case number",
         "strategy": {
           "type": "match-pattern",
-          "pattern": "^[IVXLC]+\\s+[A-Z][A-Za-z]{0,3}\\s+\\d+/\\d{2,4}\\b"
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?:(?-i:[IVXLC]+\\s+[A-Z][A-Za-z]{0,3}(?:/[A-ZĄĆĘŁŃÓŚŹŻ][A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż]{1,3})?)|KIO)\\s+[0-9]+/(?:[0-9]{2}|[0-9]{4}))\\b"
         },
         "validations": [],
         "include_trigger": false
@@ -90563,7 +92018,7 @@
         "label": "case number",
         "strategy": {
           "type": "match-pattern",
-          "pattern": "^[IVXLC]+\\s+[A-Z][A-Za-z]{0,3}\\s+\\d+/\\d{2,4}\\b"
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?:(?-i:[IVXLC]+\\s+[A-Z][A-Za-z]{0,3}(?:/[A-ZĄĆĘŁŃÓŚŹŻ][A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż]{1,3})?)|KIO)\\s+[0-9]+/(?:[0-9]{2}|[0-9]{4}))\\b"
         },
         "validations": [],
         "include_trigger": false
@@ -90573,7 +92028,47 @@
         "label": "case number",
         "strategy": {
           "type": "match-pattern",
-          "pattern": "^[IVXLC]+\\s+[A-Z][A-Za-z]{0,3}\\s+\\d+/\\d{2,4}\\b"
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?:(?-i:[IVXLC]+\\s+[A-Z][A-Za-z]{0,3}(?:/[A-ZĄĆĘŁŃÓŚŹŻ][A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż]{1,3})?)|KIO)\\s+[0-9]+/(?:[0-9]{2}|[0-9]{4}))\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "sygn.akt nr",
+        "label": "case number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?:(?-i:[IVXLC]+\\s+[A-Z][A-Za-z]{0,3}(?:/[A-ZĄĆĘŁŃÓŚŹŻ][A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż]{1,3})?)|KIO)\\s+[0-9]+/(?:[0-9]{2}|[0-9]{4}))\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "sygn.\nakt nr",
+        "label": "case number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?:(?-i:[IVXLC]+\\s+[A-Z][A-Za-z]{0,3}(?:/[A-ZĄĆĘŁŃÓŚŹŻ][A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż]{1,3})?)|KIO)\\s+[0-9]+/(?:[0-9]{2}|[0-9]{4}))\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "sygn.  akt nr",
+        "label": "case number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?:(?-i:[IVXLC]+\\s+[A-Z][A-Za-z]{0,3}(?:/[A-ZĄĆĘŁŃÓŚŹŻ][A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż]{1,3})?)|KIO)\\s+[0-9]+/(?:[0-9]{2}|[0-9]{4}))\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "sygn. akt\nnr",
+        "label": "case number",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>(?:(?-i:[IVXLC]+\\s+[A-Z][A-Za-z]{0,3}(?:/[A-ZĄĆĘŁŃÓŚŹŻ][A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż]{1,3})?)|KIO)\\s+[0-9]+/(?:[0-9]{2}|[0-9]{4}))\\b"
         },
         "validations": [],
         "include_trigger": false
@@ -93506,383 +95001,328 @@
         "trigger": "działka nr",
         "label": "land parcel",
         "strategy": {
-          "type": "n-words",
-          "count": 1
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>[0-9]{1,6}(?:/[0-9]{1,5})?)\\b(?!/)"
         },
-        "validations": [
-          {
-            "type": "matches-pattern",
-            "pattern": "^\\d{1,6}(?:\\/\\d{1,5})?$"
-          }
-        ],
+        "validations": [],
         "include_trigger": false
       },
       {
         "trigger": "działka ewidencyjna nr",
         "label": "land parcel",
         "strategy": {
-          "type": "n-words",
-          "count": 1
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>[0-9]{1,6}(?:/[0-9]{1,5})?)\\b(?!/)"
         },
-        "validations": [
-          {
-            "type": "matches-pattern",
-            "pattern": "^\\d{1,6}(?:\\/\\d{1,5})?$"
-          }
-        ],
+        "validations": [],
         "include_trigger": false
       },
       {
         "trigger": "dz. ew. nr",
         "label": "land parcel",
         "strategy": {
-          "type": "n-words",
-          "count": 1
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>[0-9]{1,6}(?:/[0-9]{1,5})?)\\b(?!/)"
         },
-        "validations": [
-          {
-            "type": "matches-pattern",
-            "pattern": "^\\d{1,6}(?:\\/\\d{1,5})?$"
-          }
-        ],
+        "validations": [],
         "include_trigger": false
       },
       {
         "trigger": "dz. nr",
         "label": "land parcel",
         "strategy": {
-          "type": "n-words",
-          "count": 1
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>[0-9]{1,6}(?:/[0-9]{1,5})?)\\b(?!/)"
         },
-        "validations": [
-          {
-            "type": "matches-pattern",
-            "pattern": "^\\d{1,6}(?:\\/\\d{1,5})?$"
-          }
-        ],
+        "validations": [],
         "include_trigger": false
       },
       {
         "trigger": "numer ewidencyjny działki",
         "label": "land parcel",
         "strategy": {
-          "type": "n-words",
-          "count": 1
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>[0-9]{1,6}(?:/[0-9]{1,5})?)\\b(?!/)"
         },
-        "validations": [
-          {
-            "type": "matches-pattern",
-            "pattern": "^\\d{1,6}(?:\\/\\d{1,5})?$"
-          }
-        ],
+        "validations": [],
         "include_trigger": false
       },
       {
         "trigger": "działka nr:",
         "label": "land parcel",
         "strategy": {
-          "type": "n-words",
-          "count": 1
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>[0-9]{1,6}(?:/[0-9]{1,5})?)\\b(?!/)"
         },
-        "validations": [
-          {
-            "type": "matches-pattern",
-            "pattern": "^\\d{1,6}(?:\\/\\d{1,5})?$"
-          }
-        ],
+        "validations": [],
         "include_trigger": false
       },
       {
         "trigger": "działka ewidencyjna nr:",
         "label": "land parcel",
         "strategy": {
-          "type": "n-words",
-          "count": 1
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>[0-9]{1,6}(?:/[0-9]{1,5})?)\\b(?!/)"
         },
-        "validations": [
-          {
-            "type": "matches-pattern",
-            "pattern": "^\\d{1,6}(?:\\/\\d{1,5})?$"
-          }
-        ],
+        "validations": [],
         "include_trigger": false
       },
       {
         "trigger": "dz. ew. nr:",
         "label": "land parcel",
         "strategy": {
-          "type": "n-words",
-          "count": 1
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>[0-9]{1,6}(?:/[0-9]{1,5})?)\\b(?!/)"
         },
-        "validations": [
-          {
-            "type": "matches-pattern",
-            "pattern": "^\\d{1,6}(?:\\/\\d{1,5})?$"
-          }
-        ],
+        "validations": [],
         "include_trigger": false
       },
       {
         "trigger": "dz. nr:",
         "label": "land parcel",
         "strategy": {
-          "type": "n-words",
-          "count": 1
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>[0-9]{1,6}(?:/[0-9]{1,5})?)\\b(?!/)"
         },
-        "validations": [
-          {
-            "type": "matches-pattern",
-            "pattern": "^\\d{1,6}(?:\\/\\d{1,5})?$"
-          }
-        ],
+        "validations": [],
         "include_trigger": false
       },
       {
         "trigger": "numer ewidencyjny działki:",
         "label": "land parcel",
         "strategy": {
-          "type": "n-words",
-          "count": 1
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>[0-9]{1,6}(?:/[0-9]{1,5})?)\\b(?!/)"
         },
-        "validations": [
-          {
-            "type": "matches-pattern",
-            "pattern": "^\\d{1,6}(?:\\/\\d{1,5})?$"
-          }
-        ],
+        "validations": [],
         "include_trigger": false
       },
       {
         "trigger": "działka\nnr",
         "label": "land parcel",
         "strategy": {
-          "type": "n-words",
-          "count": 1
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>[0-9]{1,6}(?:/[0-9]{1,5})?)\\b(?!/)"
         },
-        "validations": [
-          {
-            "type": "matches-pattern",
-            "pattern": "^\\d{1,6}(?:\\/\\d{1,5})?$"
-          }
-        ],
+        "validations": [],
         "include_trigger": false
       },
       {
         "trigger": "działka\newidencyjna nr",
         "label": "land parcel",
         "strategy": {
-          "type": "n-words",
-          "count": 1
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>[0-9]{1,6}(?:/[0-9]{1,5})?)\\b(?!/)"
         },
-        "validations": [
-          {
-            "type": "matches-pattern",
-            "pattern": "^\\d{1,6}(?:\\/\\d{1,5})?$"
-          }
-        ],
+        "validations": [],
         "include_trigger": false
       },
       {
         "trigger": "działka ewidencyjna\nnr",
         "label": "land parcel",
         "strategy": {
-          "type": "n-words",
-          "count": 1
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>[0-9]{1,6}(?:/[0-9]{1,5})?)\\b(?!/)"
         },
-        "validations": [
-          {
-            "type": "matches-pattern",
-            "pattern": "^\\d{1,6}(?:\\/\\d{1,5})?$"
-          }
-        ],
+        "validations": [],
         "include_trigger": false
       },
       {
         "trigger": "dz.ew.nr",
         "label": "land parcel",
         "strategy": {
-          "type": "n-words",
-          "count": 1
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>[0-9]{1,6}(?:/[0-9]{1,5})?)\\b(?!/)"
         },
-        "validations": [
-          {
-            "type": "matches-pattern",
-            "pattern": "^\\d{1,6}(?:\\/\\d{1,5})?$"
-          }
-        ],
+        "validations": [],
         "include_trigger": false
       },
       {
         "trigger": "dz. ew.nr",
         "label": "land parcel",
         "strategy": {
-          "type": "n-words",
-          "count": 1
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>[0-9]{1,6}(?:/[0-9]{1,5})?)\\b(?!/)"
         },
-        "validations": [
-          {
-            "type": "matches-pattern",
-            "pattern": "^\\d{1,6}(?:\\/\\d{1,5})?$"
-          }
-        ],
+        "validations": [],
         "include_trigger": false
       },
       {
         "trigger": "dz.ew. nr",
         "label": "land parcel",
         "strategy": {
-          "type": "n-words",
-          "count": 1
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>[0-9]{1,6}(?:/[0-9]{1,5})?)\\b(?!/)"
         },
-        "validations": [
-          {
-            "type": "matches-pattern",
-            "pattern": "^\\d{1,6}(?:\\/\\d{1,5})?$"
-          }
-        ],
+        "validations": [],
         "include_trigger": false
       },
       {
         "trigger": "dz.\new. nr",
         "label": "land parcel",
         "strategy": {
-          "type": "n-words",
-          "count": 1
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>[0-9]{1,6}(?:/[0-9]{1,5})?)\\b(?!/)"
         },
-        "validations": [
-          {
-            "type": "matches-pattern",
-            "pattern": "^\\d{1,6}(?:\\/\\d{1,5})?$"
-          }
-        ],
+        "validations": [],
         "include_trigger": false
       },
       {
         "trigger": "dz.  ew. nr",
         "label": "land parcel",
         "strategy": {
-          "type": "n-words",
-          "count": 1
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>[0-9]{1,6}(?:/[0-9]{1,5})?)\\b(?!/)"
         },
-        "validations": [
-          {
-            "type": "matches-pattern",
-            "pattern": "^\\d{1,6}(?:\\/\\d{1,5})?$"
-          }
-        ],
+        "validations": [],
         "include_trigger": false
       },
       {
         "trigger": "dz. ew.\nnr",
         "label": "land parcel",
         "strategy": {
-          "type": "n-words",
-          "count": 1
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>[0-9]{1,6}(?:/[0-9]{1,5})?)\\b(?!/)"
         },
-        "validations": [
-          {
-            "type": "matches-pattern",
-            "pattern": "^\\d{1,6}(?:\\/\\d{1,5})?$"
-          }
-        ],
+        "validations": [],
         "include_trigger": false
       },
       {
         "trigger": "dz. ew.  nr",
         "label": "land parcel",
         "strategy": {
-          "type": "n-words",
-          "count": 1
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>[0-9]{1,6}(?:/[0-9]{1,5})?)\\b(?!/)"
         },
-        "validations": [
-          {
-            "type": "matches-pattern",
-            "pattern": "^\\d{1,6}(?:\\/\\d{1,5})?$"
-          }
-        ],
+        "validations": [],
         "include_trigger": false
       },
       {
         "trigger": "dz.nr",
         "label": "land parcel",
         "strategy": {
-          "type": "n-words",
-          "count": 1
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>[0-9]{1,6}(?:/[0-9]{1,5})?)\\b(?!/)"
         },
-        "validations": [
-          {
-            "type": "matches-pattern",
-            "pattern": "^\\d{1,6}(?:\\/\\d{1,5})?$"
-          }
-        ],
+        "validations": [],
         "include_trigger": false
       },
       {
         "trigger": "dz.\nnr",
         "label": "land parcel",
         "strategy": {
-          "type": "n-words",
-          "count": 1
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>[0-9]{1,6}(?:/[0-9]{1,5})?)\\b(?!/)"
         },
-        "validations": [
-          {
-            "type": "matches-pattern",
-            "pattern": "^\\d{1,6}(?:\\/\\d{1,5})?$"
-          }
-        ],
+        "validations": [],
         "include_trigger": false
       },
       {
         "trigger": "dz.  nr",
         "label": "land parcel",
         "strategy": {
-          "type": "n-words",
-          "count": 1
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>[0-9]{1,6}(?:/[0-9]{1,5})?)\\b(?!/)"
         },
-        "validations": [
-          {
-            "type": "matches-pattern",
-            "pattern": "^\\d{1,6}(?:\\/\\d{1,5})?$"
-          }
-        ],
+        "validations": [],
         "include_trigger": false
       },
       {
         "trigger": "numer\newidencyjny działki",
         "label": "land parcel",
         "strategy": {
-          "type": "n-words",
-          "count": 1
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>[0-9]{1,6}(?:/[0-9]{1,5})?)\\b(?!/)"
         },
-        "validations": [
-          {
-            "type": "matches-pattern",
-            "pattern": "^\\d{1,6}(?:\\/\\d{1,5})?$"
-          }
-        ],
+        "validations": [],
         "include_trigger": false
       },
       {
         "trigger": "numer ewidencyjny\ndziałki",
         "label": "land parcel",
         "strategy": {
-          "type": "n-words",
-          "count": 1
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>[0-9]{1,6}(?:/[0-9]{1,5})?)\\b(?!/)"
         },
-        "validations": [
-          {
-            "type": "matches-pattern",
-            "pattern": "^\\d{1,6}(?:\\/\\d{1,5})?$"
-          }
-        ],
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "identyfikator działki",
+        "label": "land parcel",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>[0-9]{6}_[0-9]\\.[0-9]{4}\\.(?:AR_[0-9]+\\.)?[0-9]+(?:/[0-9]+)?)\\b(?!/)"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "identyfikator działki ewidencyjnej",
+        "label": "land parcel",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>[0-9]{6}_[0-9]\\.[0-9]{4}\\.(?:AR_[0-9]+\\.)?[0-9]+(?:/[0-9]+)?)\\b(?!/)"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "identyfikator działki:",
+        "label": "land parcel",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>[0-9]{6}_[0-9]\\.[0-9]{4}\\.(?:AR_[0-9]+\\.)?[0-9]+(?:/[0-9]+)?)\\b(?!/)"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "identyfikator działki ewidencyjnej:",
+        "label": "land parcel",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>[0-9]{6}_[0-9]\\.[0-9]{4}\\.(?:AR_[0-9]+\\.)?[0-9]+(?:/[0-9]+)?)\\b(?!/)"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "identyfikator\ndziałki",
+        "label": "land parcel",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>[0-9]{6}_[0-9]\\.[0-9]{4}\\.(?:AR_[0-9]+\\.)?[0-9]+(?:/[0-9]+)?)\\b(?!/)"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "identyfikator\ndziałki ewidencyjnej",
+        "label": "land parcel",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>[0-9]{6}_[0-9]\\.[0-9]{4}\\.(?:AR_[0-9]+\\.)?[0-9]+(?:/[0-9]+)?)\\b(?!/)"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "identyfikator działki\newidencyjnej",
+        "label": "land parcel",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>[0-9]{6}_[0-9]\\.[0-9]{4}\\.(?:AR_[0-9]+\\.)?[0-9]+(?:/[0-9]+)?)\\b(?!/)"
+        },
+        "validations": [],
         "include_trigger": false
       },
       {
         "trigger": "KW nr",
         "label": "land parcel",
         "strategy": {
-          "type": "n-words",
-          "count": 1
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>[A-Z]{2}[0-9][A-Z]\\s{0,3}/\\s{0,3}[0-9]{1,8}\\s{0,3}/\\s{0,3}[0-9]|[0-9]{1,8}(?:/[0-9]{1,8})?)\\b(?!/)"
         },
         "validations": [],
         "include_trigger": false
@@ -93891,8 +95331,8 @@
         "trigger": "księga wieczysta nr",
         "label": "land parcel",
         "strategy": {
-          "type": "n-words",
-          "count": 1
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>[A-Z]{2}[0-9][A-Z]\\s{0,3}/\\s{0,3}[0-9]{1,8}\\s{0,3}/\\s{0,3}[0-9]|[0-9]{1,8}(?:/[0-9]{1,8})?)\\b(?!/)"
         },
         "validations": [],
         "include_trigger": false
@@ -93901,8 +95341,8 @@
         "trigger": "księgi wieczystej nr",
         "label": "land parcel",
         "strategy": {
-          "type": "n-words",
-          "count": 1
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>[A-Z]{2}[0-9][A-Z]\\s{0,3}/\\s{0,3}[0-9]{1,8}\\s{0,3}/\\s{0,3}[0-9]|[0-9]{1,8}(?:/[0-9]{1,8})?)\\b(?!/)"
         },
         "validations": [],
         "include_trigger": false
@@ -93911,8 +95351,28 @@
         "trigger": "księdze wieczystej nr",
         "label": "land parcel",
         "strategy": {
-          "type": "n-words",
-          "count": 1
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>[A-Z]{2}[0-9][A-Z]\\s{0,3}/\\s{0,3}[0-9]{1,8}\\s{0,3}/\\s{0,3}[0-9]|[0-9]{1,8}(?:/[0-9]{1,8})?)\\b(?!/)"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "numer księgi wieczystej",
+        "label": "land parcel",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>[A-Z]{2}[0-9][A-Z]\\s{0,3}/\\s{0,3}[0-9]{1,8}\\s{0,3}/\\s{0,3}[0-9]|[0-9]{1,8}(?:/[0-9]{1,8})?)\\b(?!/)"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "nr księgi wieczystej",
+        "label": "land parcel",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>[A-Z]{2}[0-9][A-Z]\\s{0,3}/\\s{0,3}[0-9]{1,8}\\s{0,3}/\\s{0,3}[0-9]|[0-9]{1,8}(?:/[0-9]{1,8})?)\\b(?!/)"
         },
         "validations": [],
         "include_trigger": false
@@ -93921,8 +95381,8 @@
         "trigger": "KW nr:",
         "label": "land parcel",
         "strategy": {
-          "type": "n-words",
-          "count": 1
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>[A-Z]{2}[0-9][A-Z]\\s{0,3}/\\s{0,3}[0-9]{1,8}\\s{0,3}/\\s{0,3}[0-9]|[0-9]{1,8}(?:/[0-9]{1,8})?)\\b(?!/)"
         },
         "validations": [],
         "include_trigger": false
@@ -93931,8 +95391,8 @@
         "trigger": "księga wieczysta nr:",
         "label": "land parcel",
         "strategy": {
-          "type": "n-words",
-          "count": 1
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>[A-Z]{2}[0-9][A-Z]\\s{0,3}/\\s{0,3}[0-9]{1,8}\\s{0,3}/\\s{0,3}[0-9]|[0-9]{1,8}(?:/[0-9]{1,8})?)\\b(?!/)"
         },
         "validations": [],
         "include_trigger": false
@@ -93941,8 +95401,8 @@
         "trigger": "księgi wieczystej nr:",
         "label": "land parcel",
         "strategy": {
-          "type": "n-words",
-          "count": 1
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>[A-Z]{2}[0-9][A-Z]\\s{0,3}/\\s{0,3}[0-9]{1,8}\\s{0,3}/\\s{0,3}[0-9]|[0-9]{1,8}(?:/[0-9]{1,8})?)\\b(?!/)"
         },
         "validations": [],
         "include_trigger": false
@@ -93951,8 +95411,28 @@
         "trigger": "księdze wieczystej nr:",
         "label": "land parcel",
         "strategy": {
-          "type": "n-words",
-          "count": 1
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>[A-Z]{2}[0-9][A-Z]\\s{0,3}/\\s{0,3}[0-9]{1,8}\\s{0,3}/\\s{0,3}[0-9]|[0-9]{1,8}(?:/[0-9]{1,8})?)\\b(?!/)"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "numer księgi wieczystej:",
+        "label": "land parcel",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>[A-Z]{2}[0-9][A-Z]\\s{0,3}/\\s{0,3}[0-9]{1,8}\\s{0,3}/\\s{0,3}[0-9]|[0-9]{1,8}(?:/[0-9]{1,8})?)\\b(?!/)"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "nr księgi wieczystej:",
+        "label": "land parcel",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>[A-Z]{2}[0-9][A-Z]\\s{0,3}/\\s{0,3}[0-9]{1,8}\\s{0,3}/\\s{0,3}[0-9]|[0-9]{1,8}(?:/[0-9]{1,8})?)\\b(?!/)"
         },
         "validations": [],
         "include_trigger": false
@@ -93961,8 +95441,8 @@
         "trigger": "KW\nnr",
         "label": "land parcel",
         "strategy": {
-          "type": "n-words",
-          "count": 1
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>[A-Z]{2}[0-9][A-Z]\\s{0,3}/\\s{0,3}[0-9]{1,8}\\s{0,3}/\\s{0,3}[0-9]|[0-9]{1,8}(?:/[0-9]{1,8})?)\\b(?!/)"
         },
         "validations": [],
         "include_trigger": false
@@ -93971,8 +95451,8 @@
         "trigger": "księga\nwieczysta nr",
         "label": "land parcel",
         "strategy": {
-          "type": "n-words",
-          "count": 1
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>[A-Z]{2}[0-9][A-Z]\\s{0,3}/\\s{0,3}[0-9]{1,8}\\s{0,3}/\\s{0,3}[0-9]|[0-9]{1,8}(?:/[0-9]{1,8})?)\\b(?!/)"
         },
         "validations": [],
         "include_trigger": false
@@ -93981,8 +95461,8 @@
         "trigger": "księga wieczysta\nnr",
         "label": "land parcel",
         "strategy": {
-          "type": "n-words",
-          "count": 1
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>[A-Z]{2}[0-9][A-Z]\\s{0,3}/\\s{0,3}[0-9]{1,8}\\s{0,3}/\\s{0,3}[0-9]|[0-9]{1,8}(?:/[0-9]{1,8})?)\\b(?!/)"
         },
         "validations": [],
         "include_trigger": false
@@ -93991,8 +95471,8 @@
         "trigger": "księgi\nwieczystej nr",
         "label": "land parcel",
         "strategy": {
-          "type": "n-words",
-          "count": 1
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>[A-Z]{2}[0-9][A-Z]\\s{0,3}/\\s{0,3}[0-9]{1,8}\\s{0,3}/\\s{0,3}[0-9]|[0-9]{1,8}(?:/[0-9]{1,8})?)\\b(?!/)"
         },
         "validations": [],
         "include_trigger": false
@@ -94001,8 +95481,8 @@
         "trigger": "księgi wieczystej\nnr",
         "label": "land parcel",
         "strategy": {
-          "type": "n-words",
-          "count": 1
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>[A-Z]{2}[0-9][A-Z]\\s{0,3}/\\s{0,3}[0-9]{1,8}\\s{0,3}/\\s{0,3}[0-9]|[0-9]{1,8}(?:/[0-9]{1,8})?)\\b(?!/)"
         },
         "validations": [],
         "include_trigger": false
@@ -94011,8 +95491,8 @@
         "trigger": "księdze\nwieczystej nr",
         "label": "land parcel",
         "strategy": {
-          "type": "n-words",
-          "count": 1
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>[A-Z]{2}[0-9][A-Z]\\s{0,3}/\\s{0,3}[0-9]{1,8}\\s{0,3}/\\s{0,3}[0-9]|[0-9]{1,8}(?:/[0-9]{1,8})?)\\b(?!/)"
         },
         "validations": [],
         "include_trigger": false
@@ -94021,8 +95501,158 @@
         "trigger": "księdze wieczystej\nnr",
         "label": "land parcel",
         "strategy": {
-          "type": "n-words",
-          "count": 1
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>[A-Z]{2}[0-9][A-Z]\\s{0,3}/\\s{0,3}[0-9]{1,8}\\s{0,3}/\\s{0,3}[0-9]|[0-9]{1,8}(?:/[0-9]{1,8})?)\\b(?!/)"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "numer\nksięgi wieczystej",
+        "label": "land parcel",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>[A-Z]{2}[0-9][A-Z]\\s{0,3}/\\s{0,3}[0-9]{1,8}\\s{0,3}/\\s{0,3}[0-9]|[0-9]{1,8}(?:/[0-9]{1,8})?)\\b(?!/)"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "numer księgi\nwieczystej",
+        "label": "land parcel",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>[A-Z]{2}[0-9][A-Z]\\s{0,3}/\\s{0,3}[0-9]{1,8}\\s{0,3}/\\s{0,3}[0-9]|[0-9]{1,8}(?:/[0-9]{1,8})?)\\b(?!/)"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "nr\nksięgi wieczystej",
+        "label": "land parcel",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>[A-Z]{2}[0-9][A-Z]\\s{0,3}/\\s{0,3}[0-9]{1,8}\\s{0,3}/\\s{0,3}[0-9]|[0-9]{1,8}(?:/[0-9]{1,8})?)\\b(?!/)"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "nr księgi\nwieczystej",
+        "label": "land parcel",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>[A-Z]{2}[0-9][A-Z]\\s{0,3}/\\s{0,3}[0-9]{1,8}\\s{0,3}/\\s{0,3}[0-9]|[0-9]{1,8}(?:/[0-9]{1,8})?)\\b(?!/)"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "KW",
+        "label": "land parcel",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>[A-Z]{2}[0-9][A-Z]\\s{0,3}/\\s{0,3}[0-9]{1,8}\\s{0,3}/\\s{0,3}[0-9])\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "księga wieczysta",
+        "label": "land parcel",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>[A-Z]{2}[0-9][A-Z]\\s{0,3}/\\s{0,3}[0-9]{1,8}\\s{0,3}/\\s{0,3}[0-9])\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "księgi wieczystej",
+        "label": "land parcel",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>[A-Z]{2}[0-9][A-Z]\\s{0,3}/\\s{0,3}[0-9]{1,8}\\s{0,3}/\\s{0,3}[0-9])\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "księdze wieczystej",
+        "label": "land parcel",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>[A-Z]{2}[0-9][A-Z]\\s{0,3}/\\s{0,3}[0-9]{1,8}\\s{0,3}/\\s{0,3}[0-9])\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "KW:",
+        "label": "land parcel",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>[A-Z]{2}[0-9][A-Z]\\s{0,3}/\\s{0,3}[0-9]{1,8}\\s{0,3}/\\s{0,3}[0-9])\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "księga wieczysta:",
+        "label": "land parcel",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>[A-Z]{2}[0-9][A-Z]\\s{0,3}/\\s{0,3}[0-9]{1,8}\\s{0,3}/\\s{0,3}[0-9])\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "księgi wieczystej:",
+        "label": "land parcel",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>[A-Z]{2}[0-9][A-Z]\\s{0,3}/\\s{0,3}[0-9]{1,8}\\s{0,3}/\\s{0,3}[0-9])\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "księdze wieczystej:",
+        "label": "land parcel",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>[A-Z]{2}[0-9][A-Z]\\s{0,3}/\\s{0,3}[0-9]{1,8}\\s{0,3}/\\s{0,3}[0-9])\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "księga\nwieczysta",
+        "label": "land parcel",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>[A-Z]{2}[0-9][A-Z]\\s{0,3}/\\s{0,3}[0-9]{1,8}\\s{0,3}/\\s{0,3}[0-9])\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "księgi\nwieczystej",
+        "label": "land parcel",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>[A-Z]{2}[0-9][A-Z]\\s{0,3}/\\s{0,3}[0-9]{1,8}\\s{0,3}/\\s{0,3}[0-9])\\b"
+        },
+        "validations": [],
+        "include_trigger": false
+      },
+      {
+        "trigger": "księdze\nwieczystej",
+        "label": "land parcel",
+        "strategy": {
+          "type": "match-pattern",
+          "pattern": "^[-–—.:\\s\"'„“”«»\\[(]{0,12}(?<value>[A-Z]{2}[0-9][A-Z]\\s{0,3}/\\s{0,3}[0-9]{1,8}\\s{0,3}/\\s{0,3}[0-9])\\b"
         },
         "validations": [],
         "include_trigger": false
@@ -192440,7 +194070,7 @@
     },
     "triggers": {
       "start": 1415,
-      "end": 6390
+      "end": 6507
     },
     "deny_list": {
       "start": 0,

@@ -1207,3 +1207,95 @@ fn czech_engine() -> PreparedEngine {
   PreparedEngine::new(prepared_search_config_from_binding(binding).unwrap())
     .unwrap()
 }
+
+#[test]
+fn polish_legal_identifiers_preserve_labels_and_surrounding_prose() {
+  let rows: Vec<[String; 4]> =
+    serde_json::from_str(include_str!("fixtures/polish-identifiers.json"))
+      .unwrap();
+  let cases: Vec<(&str, &str, &str, &str)> = rows
+    .iter()
+    .map(|[family, prefix, value, suffix]| {
+      (
+        family.as_str(),
+        prefix.as_str(),
+        value.as_str(),
+        suffix.as_str(),
+      )
+    })
+    .collect();
+  for language in ["pl", "en"] {
+    let config: PipelineConfig = serde_json::from_value(serde_json::json!({
+      "languages": [language],
+      "enableGazetteer": false,
+      "threshold": 0.3,
+      "enableTriggerPhrases": true,
+      "enableRegex": true,
+      "enableLegalForms": true,
+      "enableNameCorpus": true,
+      "enableDenyList": true,
+      "enableConfidenceBoost": true,
+      "enableCoreference": true,
+      "labels": [],
+      "workspaceId": "polish-identifiers"
+    }))
+    .unwrap();
+    let binding = assemble_static_search_config(&config, None, &[]).unwrap();
+    let engine = PreparedEngine::new(
+      prepared_search_config_from_binding(binding).unwrap(),
+    )
+    .unwrap();
+    for text in [
+      "działka nr 123/456789",
+      "działka nr 123/abc",
+      "działka nr 123/4/5",
+      "identyfikator działki 146501_1.0001.123/abc",
+    ] {
+      assert_eq!(redact(&engine, text), text);
+    }
+    for &(family, prefix, value, suffix) in cases.iter().chain(&[
+      ("id", "dowód osobisty serii ", "ABL 575412", "."),
+      ("id", "dowodu osobistego serii ", "ABL575412", "."),
+      ("kw", "w księdze wieczystej ", "WA1M/00987654/5", "."),
+      ("kw", "z księgi wieczystej ", "WA1M/00987654/5", "."),
+    ]) {
+      let text = format!("{prefix}{value}{suffix}");
+      let result = engine
+        .redact_static_entities(&text, &OperatorConfig::default())
+        .unwrap();
+      if language == "en" {
+        // International regexes can independently match numeric IDs.
+        if matches!(
+          family,
+          "id" | "passport" | "court" | "kw" | "residence" | "parcel"
+        ) {
+          assert!(
+            !result.resolved_entities.iter().any(|e| {
+              e.text == value
+                && matches!(
+                  e.label.as_str(),
+                  "identity card number"
+                    | "passport number"
+                    | "case number"
+                    | "land parcel"
+                )
+            }),
+            "{text}"
+          );
+        }
+      } else if value.is_empty() {
+        assert_eq!(result.redaction.redacted_text, text);
+        assert!(result.resolved_entities.is_empty(), "{text}");
+      } else {
+        assert_eq!(result.resolved_entities.len(), 1, "{family}: {text}");
+        let hit = &result.resolved_entities[0];
+        let start = usize::try_from(hit.start).unwrap();
+        let end = usize::try_from(hit.end).unwrap();
+        assert_eq!(text.get(start..end), Some(value), "{text}");
+        assert!(!result.redaction.redacted_text.contains(value), "{text}");
+        assert!(result.redaction.redacted_text.starts_with(prefix), "{text}");
+        assert!(result.redaction.redacted_text.ends_with(suffix), "{text}");
+      }
+    }
+  }
+}

@@ -108,7 +108,7 @@
         {
           "type": "copy",
           "start": 126,
-          "end": 6390
+          "end": 6507
         }
       ]
     },
@@ -218,7 +218,7 @@
         "triggers",
         "end"
       ],
-      "value": 6267
+      "value": 6384
     },
     {
       "type": "set",

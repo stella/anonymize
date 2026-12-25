@@ -354,6 +354,50 @@ struct Candidate {
   trimmed: bool,
 }
 
+impl Candidate {
+  fn is_court_docket(&self, full_text: &str) -> bool {
+    // A docket such as "II SA/Wa 123/24" can look like a company ending in
+    // SA. The seat of the court tells the two apart.
+    let is_court_suffix = full_text
+      .get(self.suffix_start..self.suffix_end)
+      .is_some_and(|suffix| suffix.trim() == "SA");
+    is_court_suffix
+      && full_text
+        .get(self.suffix_end..)
+        .and_then(|tail| tail.strip_prefix('/'))
+        .and_then(|tail| {
+          POLISH_COURT_SEATS
+            .iter()
+            .find_map(|seat| tail.strip_prefix(seat))
+        })
+        .is_some_and(|tail| {
+          tail.starts_with(char::is_whitespace)
+            && opens_with_docket_number(tail)
+        })
+      && full_text
+        .get(self.start..self.suffix_start)
+        .and_then(|name| name.split_whitespace().next_back())
+        .is_some_and(is_roman_numeral)
+  }
+}
+
+/// Seats of the Polish regional administrative courts, as dockets write them.
+const POLISH_COURT_SEATS: [&str; 16] = [
+  "Bd", "Bk", "Gd", "Gl", "Go", "Ke", "Kr", "Lu", "Łd", "Ol", "Op", "Po", "Rz",
+  "Sz", "Wa", "Wr",
+];
+
+/// Whether the text opens with a running number and a year ("123/24").
+fn opens_with_docket_number(text: &str) -> bool {
+  let is_digit = |ch: char| ch.is_ascii_digit();
+  let text = text.trim_start();
+  text.starts_with(is_digit)
+    && text
+      .trim_start_matches(is_digit)
+      .strip_prefix('/')
+      .is_some_and(|year| year.starts_with(is_digit))
+}
+
 pub(crate) fn process_legal_form_matches(
   matches: &[SearchMatch],
   slice: PatternSlice,
@@ -452,14 +496,17 @@ pub(crate) fn process_legal_form_matches(
       continue;
     }
 
-    candidates.push(Candidate {
+    let candidate = Candidate {
       start: candidate_start,
       suffix_start: effective_suffix_start,
       matched_suffix_start: suffix_start,
       suffix_end,
       end: candidate_end,
       trimmed: candidate_start != walker_start,
-    });
+    };
+    if !candidate.is_court_docket(full_text) {
+      candidates.push(candidate);
+    }
   }
 
   let candidates = drop_overlapping(candidates, full_text, data);
@@ -467,6 +514,11 @@ pub(crate) fn process_legal_form_matches(
   for candidate in candidates {
     process_candidate(&mut entities, full_text, &candidate, data);
   }
+  retain_longest_per_start(&mut entities);
+  Ok(entities)
+}
+
+fn retain_longest_per_start(entities: &mut Vec<PipelineEntity>) {
   let mut seen_spans = HashSet::new();
   entities.retain(|entity| seen_spans.insert((entity.start, entity.end)));
   let emitted_spans = entities
@@ -478,7 +530,6 @@ pub(crate) fn process_legal_form_matches(
       .iter()
       .any(|&(start, end)| start == entity.start && end > entity.end)
   });
-  Ok(entities)
 }
 
 const MAX_INSTITUTIONAL_COMPLEMENT_TOKENS: usize = 12;
@@ -4248,6 +4299,35 @@ mod tests {
       ("Bank für Internationalen Zahlungsausgleich AG", "AG"),
     ] {
       assert_eq!(legal_form_entities(text, &[suffix], &[]), [text]);
+    }
+  }
+
+  #[test]
+  fn roman_docket_prefixes_are_not_organization_names() {
+    for text in [
+      "II SA/Wa 123/24",
+      "IV SA/Łd 17/2025",
+      "Wyrok II SA/Wa 123/24",
+    ] {
+      assert_eq!(
+        legal_form_entities(text, &["SA"], &[]),
+        Vec::<String>::new()
+      );
+    }
+    assert_eq!(
+      legal_form_entities("Étoile SA/Paris", &["SA"], &[]),
+      ["Étoile SA"]
+    );
+    assert_eq!(
+      legal_form_entities("Acme II GmbH/DE 2025", &["GmbH"], &[]),
+      ["Acme II GmbH"]
+    );
+    for (text, name) in [
+      ("Acme II SA/DE 2025", "Acme II SA"),
+      ("Alpha II SA/Lyon 69001", "Alpha II SA"),
+      ("Alpha II SA/Wa 12", "Alpha II SA"),
+    ] {
+      assert_eq!(legal_form_entities(text, &["SA"], &[]), [name]);
     }
   }
 
