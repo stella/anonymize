@@ -1,3 +1,4 @@
+use std::ffi::OsString;
 use std::path::PathBuf;
 
 /// The side of the page whose size in pixels is given.
@@ -43,7 +44,7 @@ pub(crate) enum Error {
 impl Request {
   /// Every argument has the form `--name=value` and is given exactly once.
   pub(crate) fn from_args(
-    args: impl Iterator<Item = String>,
+    args: impl Iterator<Item = OsString>,
   ) -> Result<Self, Error> {
     let mut source = None;
     let mut page = None;
@@ -53,6 +54,7 @@ impl Request {
     let mut language = None;
     let mut output = None;
     for arg in args {
+      let arg = arg.into_string().map_err(|_| Error::Usage)?;
       let (name, value) = arg.split_once('=').ok_or(Error::Usage)?;
       let is_repeated = match name {
         "--source" => source.replace(PathBuf::from(value)).is_some(),
@@ -93,6 +95,8 @@ fn positive(value: &str) -> Result<u32, Error> {
 
 #[cfg(test)]
 mod tests {
+  use std::ffi::OsString;
+
   use super::{Error, Request, Side};
 
   const ARGS: [&str; 7] = [
@@ -106,7 +110,7 @@ mod tests {
   ];
 
   fn parse(args: &[&str]) -> Result<Request, Error> {
-    Request::from_args(args.iter().map(ToString::to_string))
+    Request::from_args(args.iter().map(OsString::from))
   }
 
   #[test]
@@ -142,6 +146,19 @@ mod tests {
       more.push(extra);
       assert!(parse(&more).is_err(), "with {extra}");
     }
+  }
+
+  #[cfg(unix)]
+  #[test]
+  fn refuses_an_argument_that_is_not_utf_8() {
+    use std::os::unix::ffi::OsStringExt as _;
+
+    let args = ARGS
+      .iter()
+      .skip(1)
+      .map(OsString::from)
+      .chain([OsString::from_vec(b"--source=\xff.pdf".to_vec())]);
+    assert!(matches!(Request::from_args(args), Err(Error::Usage)));
   }
 
   #[test]

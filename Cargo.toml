@@ -158,39 +158,40 @@ strip = "symbols"
 debug = "line-tables-only"
 
 # darkline changes these libraries. Cargo applies patches only from the workspace
-# that builds, so darkline's own patch section has no effect here.
+# that builds, so darkline's own patch section has no effect here. The commit is
+# darkline 1.5.16.
 [patch.crates-io.hayro-cmap]
 git = "https://github.com/anomalyco/darkline"
-tag = "v1.5.16"
+rev = "073867bc060e92b60db8003161f83003710ba6e4"
 
 [patch.crates-io.hayro-font]
 git = "https://github.com/anomalyco/darkline"
-tag = "v1.5.16"
+rev = "073867bc060e92b60db8003161f83003710ba6e4"
 
 [patch.crates-io.hayro-interpret]
 git = "https://github.com/anomalyco/darkline"
-tag = "v1.5.16"
+rev = "073867bc060e92b60db8003161f83003710ba6e4"
 
 [patch.crates-io.hayro-jbig2]
 git = "https://github.com/anomalyco/darkline"
-tag = "v1.5.16"
+rev = "073867bc060e92b60db8003161f83003710ba6e4"
 
 [patch.crates-io.hayro-jpeg2000]
 git = "https://github.com/anomalyco/darkline"
-tag = "v1.5.16"
+rev = "073867bc060e92b60db8003161f83003710ba6e4"
 
 [patch.crates-io.hayro-syntax]
 git = "https://github.com/anomalyco/darkline"
-tag = "v1.5.16"
+rev = "073867bc060e92b60db8003161f83003710ba6e4"
 
 [patch.crates-io.vello_common]
 git = "https://github.com/anomalyco/darkline"
-tag = "v1.5.16"
+rev = "073867bc060e92b60db8003161f83003710ba6e4"
 
 [patch.crates-io.vello_cpu]
 git = "https://github.com/anomalyco/darkline"
-tag = "v1.5.16"
+rev = "073867bc060e92b60db8003161f83003710ba6e4"
 
 [patch.crates-io.zune-jpeg]
 git = "https://github.com/anomalyco/darkline"
-tag = "v1.5.16"
+rev = "073867bc060e92b60db8003161f83003710ba6e4"

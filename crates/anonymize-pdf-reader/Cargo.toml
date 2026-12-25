@@ -35,13 +35,13 @@ thiserror = "2"
 [dependencies.reader-core]
 version = "0.1.0"
 git = "https://github.com/anomalyco/darkline"
-tag = "v1.5.16"
+rev = "073867bc060e92b60db8003161f83003710ba6e4"
 features = ["system-fonts"]
 
 [dependencies.reader-ocr]
 version = "0.1.0"
 git = "https://github.com/anomalyco/darkline"
-tag = "v1.5.16"
+rev = "073867bc060e92b60db8003161f83003710ba6e4"
 default-features = false
 features = ["paddle"]
 

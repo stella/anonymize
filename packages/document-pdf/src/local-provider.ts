@@ -645,7 +645,8 @@ const wordBounds = (
     drawnPage,
     pageGeometry,
   );
-  if (bounds.left >= bounds.right || bounds.bottom >= bounds.top) {
+  // Written so that an edge that is not a number is refused too.
+  if (!(bounds.left < bounds.right) || !(bounds.bottom < bounds.top)) {
     throw invalidOutput("the PDF reader emitted out-of-page OCR geometry");
   }
   return bounds;

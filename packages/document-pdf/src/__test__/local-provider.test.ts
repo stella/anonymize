@@ -544,12 +544,12 @@ describe("local PDF provider", () => {
     );
     // Two libraries and the nine that darkline changes.
     expect(sources).toEqual(
-      Array.from({ length: 11 }, () => `tag = "v${version}"`),
+      Array.from({ length: 11 }, () => `rev = "${revision}"`),
     );
     const locked = repositoryFile("Cargo.lock").match(
       /(?<=anomalyco\/darkline)[^"]*/gu,
     );
-    expect(new Set(locked)).toEqual(new Set([`?tag=v${version}#${revision}`]));
+    expect(new Set(locked)).toEqual(new Set([`?rev=${revision}#${revision}`]));
     expect(repositoryFile("crates/anonymize-pdf-reader/src/page.rs")).toContain(
       `DARKLINE_VERSION: &str = "${version}"`,
     );
@@ -679,6 +679,14 @@ describe("local PDF provider", () => {
     withWord({ quad: word.quad.slice(1) }),
     withWord({ quad: [[72, null], ...word.quad.slice(1)] }),
     withWord({ quad: word.quad.map(() => [72, 80]) }),
+    withWord({
+      quad: [
+        [-1e308, -1e308],
+        [1e308, -1e308],
+        [1e308, 1e308],
+        [-1e308, 1e308],
+      ],
+    }),
     withWord({ confidence: null }),
     withWord({ confidence: 50 }),
     { lines: [[{ ...ALICE, left: 700 }]] },

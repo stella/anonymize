@@ -34,7 +34,7 @@ fn abort_on_panic() {
 
 fn main() -> ExitCode {
   abort_on_panic();
-  let report = request::Request::from_args(std::env::args().skip(1))
+  let report = request::Request::from_args(std::env::args_os().skip(1))
     .and_then(|request| page::read(&request));
   match report {
     Ok(report) => {
