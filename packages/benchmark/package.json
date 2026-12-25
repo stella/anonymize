@@ -29,10 +29,10 @@
     "bench:performance:providers": "bun src/performance/providers/run.ts"
   },
   "dependencies": {
-    "@openredaction/core": "2.0.4",
+    "@openredaction/core": "2.0.7",
     "@stll/anonymize": "workspace:^",
     "@stll/anonymize-data": "^0.0.10",
-    "hyparquet": "1.35.1"
+    "hyparquet": "1.35.2"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

@@ -38,6 +38,7 @@ ignorePatterns = [
   # stll-rust-policy --check owns the generated TOML array layout.
   "/Cargo.toml",
   "crates/anonymize-napi/Cargo.toml",
+  "packages/benchmark/native/nym-adapter/Cargo.toml",
   "bun.lock",
   "**/.turbo/**",
   "**/dist/**",

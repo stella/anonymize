@@ -1,5 +1,5 @@
 {
-  "kind": "workspace",
+  "kind": "repository",
   "testRunner": "nextest",
   "exceptions": [
     {
@@ -28,6 +28,54 @@
         }
       ],
       "reason": "Keep transforms reproducible by requiring explicit time and randomness inputs."
+    },
+    {
+      "file": "fuzz/Cargo.toml",
+      "path": ["profile", "release", "strip"],
+      "value": "none",
+      "reason": "Keep the debug information that symbolizes fuzzing crashes."
+    },
+    {
+      "file": "packages/benchmark/native/nym-adapter/Cargo.toml",
+      "path": ["workspace", "lints", "clippy", "arithmetic_side_effects"],
+      "value": "allow",
+      "reason": "Keep the reproduced model scoring arithmetic and its bounds-checked offsets unchanged in this local benchmark."
+    },
+    {
+      "file": "packages/benchmark/native/nym-adapter/Cargo.toml",
+      "path": ["workspace", "lints", "clippy", "indexing_slicing"],
+      "value": "allow",
+      "reason": "Keep the reproduced model scoring arithmetic and its bounds-checked offsets unchanged in this local benchmark."
+    },
+    {
+      "file": "packages/benchmark/native/nym-adapter/Cargo.toml",
+      "path": ["workspace", "lints", "clippy", "string_slice"],
+      "value": "allow",
+      "reason": "Keep the reproduced model scoring arithmetic and its bounds-checked offsets unchanged in this local benchmark."
+    },
+    {
+      "file": "fuzz/Cargo.toml",
+      "path": ["workspace", "lints", "clippy", "arithmetic_side_effects"],
+      "value": "allow",
+      "reason": "Fuzz targets report failures by panicking and compile the core crate's test support outside a test build."
+    },
+    {
+      "file": "fuzz/Cargo.toml",
+      "path": ["workspace", "lints", "clippy", "expect_used"],
+      "value": "allow",
+      "reason": "Fuzz targets report failures by panicking and compile the core crate's test support outside a test build."
+    },
+    {
+      "file": "fuzz/Cargo.toml",
+      "path": ["workspace", "lints", "clippy", "indexing_slicing"],
+      "value": "allow",
+      "reason": "Fuzz targets report failures by panicking and compile the core crate's test support outside a test build."
+    },
+    {
+      "file": "fuzz/Cargo.toml",
+      "path": ["workspace", "lints", "clippy", "panic"],
+      "value": "allow",
+      "reason": "Fuzz targets report failures by panicking and compile the core crate's test support outside a test build."
     }
   ]
 }
