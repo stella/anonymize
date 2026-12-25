@@ -1,5 +1,12 @@
 # @stll/anonymize-docx
 
+## 4.2.0
+
+### Patch Changes
+
+- Updated dependencies [[`526c5bd`](https://github.com/stella/anonymize/commit/526c5bdf5146c10959ad6ce80292ecbf8dda85dc), [`ee633d2`](https://github.com/stella/anonymize/commit/ee633d2192cfe68292f5de30449ee2d2e96c7567), [`ee633d2`](https://github.com/stella/anonymize/commit/ee633d2192cfe68292f5de30449ee2d2e96c7567), [`ee633d2`](https://github.com/stella/anonymize/commit/ee633d2192cfe68292f5de30449ee2d2e96c7567), [`6c658ca`](https://github.com/stella/anonymize/commit/6c658caf5b8e5f2226b2150760c2faa9d27d3704), [`ee633d2`](https://github.com/stella/anonymize/commit/ee633d2192cfe68292f5de30449ee2d2e96c7567), [`ee633d2`](https://github.com/stella/anonymize/commit/ee633d2192cfe68292f5de30449ee2d2e96c7567), [`a7c0afb`](https://github.com/stella/anonymize/commit/a7c0afb8e97475e85764ec971e22561111b760b8), [`ee47b37`](https://github.com/stella/anonymize/commit/ee47b37fda170d12aa0e4fdf8378e4741b7df18e), [`5db6631`](https://github.com/stella/anonymize/commit/5db663175faa24723b40a177c8def9dee193c86c), [`ee633d2`](https://github.com/stella/anonymize/commit/ee633d2192cfe68292f5de30449ee2d2e96c7567), [`ee633d2`](https://github.com/stella/anonymize/commit/ee633d2192cfe68292f5de30449ee2d2e96c7567)]:
+  - @stll/anonymize@4.2.0
+
 ## 4.1.2
 
 ### Patch Changes

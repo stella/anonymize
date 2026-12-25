@@ -1,5 +1,9 @@
 # @stll/anonymize-linux-x64-gnu
 
+## 4.2.0
+
+No changes in this release.
+
 ## 4.1.2
 
 No changes in this release.
