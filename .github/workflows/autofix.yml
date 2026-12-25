@@ -15,4 +15,4 @@ permissions:
 
 jobs:
   dependabot-bun-dedupe:
-    uses: stella/.github/.github/workflows/dependabot-bun-dedupe.yml@42219c64320be8892db2d5d9a2426eb720ed855c
+    uses: stella/.github/.github/workflows/dependabot-bun-dedupe.yml@5498aa0fc51842a46b550846e60f517ab0059910

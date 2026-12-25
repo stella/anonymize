@@ -38,7 +38,7 @@ jobs:
           )
         )
       )
-    uses: stella/.github/.github/workflows/cla.yml@42219c64320be8892db2d5d9a2426eb720ed855c
+    uses: stella/.github/.github/workflows/cla.yml@5498aa0fc51842a46b550846e60f517ab0059910
     with:
       # Automation accounts cannot sign a CLA, so any app that opens PRs here
       # has to be listed or its every PR fails the check permanently.

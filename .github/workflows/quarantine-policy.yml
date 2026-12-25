@@ -13,4 +13,4 @@ jobs:
     if: github.repository == 'stella/anonymize'
     permissions:
       contents: read
-    uses: stella/.github/.github/workflows/quarantine-policy.yml@42219c64320be8892db2d5d9a2426eb720ed855c
+    uses: stella/.github/.github/workflows/quarantine-policy.yml@5498aa0fc51842a46b550846e60f517ab0059910
