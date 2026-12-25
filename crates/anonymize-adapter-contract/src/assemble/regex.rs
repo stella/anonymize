@@ -123,7 +123,21 @@ const NATIVE_REGEX_VALIDATOR_IDS: &[&str] = &[
   "us.rtn",
 ];
 
-const NATIVE_REGEX_TABLE_JSON: &str = include_str!("native-regex-table.json");
+const NATIVE_REGEX_TABLE_NAME: &str = "native-regex-table.json";
+
+/// `native-regex-table.json`, compressed by the build script.
+const NATIVE_REGEX_TABLE_LZ4: &[u8] =
+  include_bytes!(concat!(env!("OUT_DIR"), "/native-regex-table.json.lz4"));
+
+fn native_regex_table() -> Result<Vec<RawRegexRow>, AssembleError> {
+  let unreadable = |message: String| AssembleError::DataParse {
+    name: NATIVE_REGEX_TABLE_NAME.to_string(),
+    message,
+  };
+  let json = lz4_flex::block::decompress_size_prepended(NATIVE_REGEX_TABLE_LZ4)
+    .map_err(|error| unreadable(error.to_string()))?;
+  serde_json::from_slice(&json).map_err(|error| unreadable(error.to_string()))
+}
 
 /// One row of the embedded static regex table: the already-native pattern plus
 /// the raw meta fields needed to reproduce `toNativeRegexMeta` (including its
@@ -425,11 +439,7 @@ pub(super) fn build_regex(
   let mut meta = Vec::new();
 
   if ctx.enable_regex() {
-    let table: Vec<RawRegexRow> = serde_json::from_str(NATIVE_REGEX_TABLE_JSON)
-      .map_err(|error| AssembleError::DataParse {
-        name: "native-regex-table.json".to_string(),
-        message: error.to_string(),
-      })?;
+    let table = native_regex_table()?;
     // The written-out forms ("name at example dot com") follow the first row
     // of their label, once.
     let mut written_out_emails = Some(build_obfuscated_email_patterns(
