@@ -92,7 +92,7 @@ for (const [name, document] of Object.entries(hostilePdfs())) {
       ocrLanguage: "en",
       timeoutMs: 20_000,
     });
-    assert.ok(BLANK_PDFS.has(name), `${name} was not refused`);
+    assert.equal(BLANK_PDFS.has(name), true, `${name} was not refused`);
     assert.deepEqual(
       pages.map(({ observation }) => observation.text),
       [""],
