@@ -32,6 +32,8 @@ pub(crate) enum Error {
   Page(#[from] reader_core::Error),
   #[error("the page could not be drawn completely")]
   IncompletePage,
+  #[error("the PDF is damaged, so parts of the page may be missing")]
+  Damaged,
   #[error("the text could not be read: {0}")]
   Text(#[from] reader_ocr::OcrError),
   #[error("the page image could not be written: {0}")]

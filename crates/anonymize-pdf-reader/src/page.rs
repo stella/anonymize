@@ -45,6 +45,11 @@ fn draw(document: &Document, request: &Request) -> Result<Bitmap, Error> {
       &CancelToken::new(),
     )?
     .require_complete(page)?;
+  // The library repairs what it can, but does not say what it had to leave out.
+  // Drawing reads more of the file, so this is asked afterwards.
+  if !document.repairs().is_empty() {
+    return Err(Error::Damaged);
+  }
   let is_opaque = image
     .data
     .as_chunks::<RGBA_BYTES>()

@@ -153,7 +153,24 @@ const imagePage = (width: number, height: number): Buffer =>
     resources: "/XObject << /I 5 0 R >>",
   });
 
-/** Damaged and hostile files. None of them contains anything to read. */
+/**
+ * The hostile files that may give an empty page instead of a refusal. Their pages
+ * show nothing, or only a picture that cannot be decoded.
+ */
+export const BLANK_PDFS: ReadonlySet<string> = new Set([
+  "dictionaries nested 100000 deep in the page content",
+  "saved states nested 1000000 deep",
+  "forms nested 5000 deep",
+  "a form that draws itself",
+  "a page of 2000000000 points",
+  "a page without a size",
+  "a picture of 100000 by 100000 pixels",
+  "a picture of 2147483647 by 2147483647 pixels",
+  "a picture of -1 by -1 pixels",
+  "a content stream of 1 GiB",
+]);
+
+/** Damaged and hostile files. */
 export const hostilePdfs = (): Readonly<Record<string, Buffer>> => {
   const page = textPage();
   const table = page.lastIndexOf("xref\n0 ");

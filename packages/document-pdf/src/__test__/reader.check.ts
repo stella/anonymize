@@ -14,7 +14,13 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
 import { installedReaderFiles } from "../reader-files";
-import { hostilePdfs, MADE_UP_WORDS, scanPage, textPage } from "./made-up-pdfs";
+import {
+  BLANK_PDFS,
+  hostilePdfs,
+  MADE_UP_WORDS,
+  scanPage,
+  textPage,
+} from "./made-up-pdfs";
 
 const TIME_LIMIT_MS = 20_000;
 const MIB = 1024 * 1024;
@@ -98,13 +104,19 @@ describe("PDF reader", () => {
   );
 
   test.each(Object.entries(hostilePdfs()))(
-    "refuses %s",
+    "ends safely with %s",
     async (name, document) => {
       const result = await read(document);
       console.log(
         `${name}: ${result.signal ?? `exit code ${result.exitCode}`}, ${result.milliseconds} ms, ${result.megabytes} MiB, ${wordsIn(result.report).length} words, ${result.reason}`,
       );
       expect(result.megabytes).toBeLessThan(MEMORY_LIMIT_MIB);
+      if (BLANK_PDFS.has(name) && result.exitCode === 0) {
+        expect(result.reason).toBe("");
+        expect(wordsIn(result.report)).toEqual([]);
+        expect(existsSync(result.output)).toBeTrue();
+        return;
+      }
       expect(result.exitCode).not.toBe(0);
       expect(result.report).toBe("");
       expect(existsSync(result.output)).toBeFalse();

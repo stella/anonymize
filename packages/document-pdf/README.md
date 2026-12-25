@@ -193,6 +193,7 @@ The check has limits. Review the output when a missed word matters:
   identity card, may be filled only in part.
 - A shaded banner with a small title is filled as one picture when it also holds a
   logo or other writing that was not read.
+- A picture that cannot be decoded is left out of the page and not reported.
 - An area is a rectangle. It can also cover words next to it that were read,
   mostly in tables with narrow rows.
 

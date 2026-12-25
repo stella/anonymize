@@ -15,6 +15,7 @@ import {
 import { getDefaultNativePipeline } from "@stll/anonymize/native-node";
 
 import {
+  BLANK_PDFS,
   hostilePdfs,
   MADE_UP_WORDS,
   scanPage,
@@ -80,21 +81,32 @@ const leftBefore = readdirSync(tmpdir()).filter((name) =>
 );
 for (const [name, document] of Object.entries(hostilePdfs())) {
   const started = performance.now();
-  await assert.rejects(
-    renderPdfWithDarkline({ document, ocrLanguage: "en", timeoutMs: 20_000 }),
-    (error) => {
-      assert.ok(
-        error instanceof PdfLocalProviderError ||
-          error instanceof PdfInspectionError,
-        String(error),
-      );
-      console.log(
-        `${name}: ${error.message.slice(0, 160)} (${Math.round(performance.now() - started)} ms)`,
-      );
-      return true;
-    },
-    name,
-  );
+  /** @param {string} outcome */
+  const log = (outcome) =>
+    console.log(
+      `${name}: ${outcome} (${Math.round(performance.now() - started)} ms)`,
+    );
+  try {
+    const { pages } = await renderPdfWithDarkline({
+      document,
+      ocrLanguage: "en",
+      timeoutMs: 20_000,
+    });
+    assert.ok(BLANK_PDFS.has(name), `${name} was not refused`);
+    assert.deepEqual(
+      pages.map(({ observation }) => observation.text),
+      [""],
+    );
+    log("an empty page");
+  } catch (error) {
+    if (
+      !(error instanceof PdfLocalProviderError) &&
+      !(error instanceof PdfInspectionError)
+    ) {
+      throw error;
+    }
+    log(error.message.slice(0, 160));
+  }
 }
 assert.deepEqual(
   readdirSync(tmpdir()).filter((name) => name.startsWith(PRIVATE_FOLDER)),
