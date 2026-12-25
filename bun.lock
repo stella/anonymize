@@ -19,7 +19,7 @@
     },
     "packages/anonymize": {
       "name": "@stll/anonymize",
-      "version": "4.2.1",
+      "version": "4.2.2",
       "bin": {
         "stella-anonymize-build-native-package": "./scripts/build-native-pipeline-package.mjs",
       },
@@ -36,36 +36,36 @@
         "vite": "^8.4.3",
       },
       "optionalDependencies": {
-        "@stll/anonymize-darwin-arm64": "4.2.1",
-        "@stll/anonymize-darwin-x64": "4.2.1",
-        "@stll/anonymize-linux-arm64-gnu": "4.2.1",
-        "@stll/anonymize-linux-x64-gnu": "4.2.1",
-        "@stll/anonymize-win32-x64-msvc": "4.2.1",
+        "@stll/anonymize-darwin-arm64": "4.2.2",
+        "@stll/anonymize-darwin-x64": "4.2.2",
+        "@stll/anonymize-linux-arm64-gnu": "4.2.2",
+        "@stll/anonymize-linux-x64-gnu": "4.2.2",
+        "@stll/anonymize-win32-x64-msvc": "4.2.2",
       },
     },
     "packages/anonymize-darwin-arm64": {
       "name": "@stll/anonymize-darwin-arm64",
-      "version": "4.2.1",
+      "version": "4.2.2",
     },
     "packages/anonymize-darwin-x64": {
       "name": "@stll/anonymize-darwin-x64",
-      "version": "4.2.1",
+      "version": "4.2.2",
     },
     "packages/anonymize-linux-arm64-gnu": {
       "name": "@stll/anonymize-linux-arm64-gnu",
-      "version": "4.2.1",
+      "version": "4.2.2",
     },
     "packages/anonymize-linux-x64-gnu": {
       "name": "@stll/anonymize-linux-x64-gnu",
-      "version": "4.2.1",
+      "version": "4.2.2",
     },
     "packages/anonymize-win32-x64-msvc": {
       "name": "@stll/anonymize-win32-x64-msvc",
-      "version": "4.2.1",
+      "version": "4.2.2",
     },
     "packages/anonymize/wasm": {
       "name": "@stll/anonymize-wasm",
-      "version": "4.2.1",
+      "version": "4.2.2",
       "dependencies": {
         "@stll/anonymize-data": "^0.0.10",
       },
@@ -93,15 +93,15 @@
     },
     "packages/cli": {
       "name": "@stll/anonymize-cli",
-      "version": "4.2.1",
+      "version": "4.2.2",
       "bin": {
         "anonymize": "./dist/cli.mjs",
       },
       "dependencies": {
-        "@stll/anonymize": "^4.2.1",
+        "@stll/anonymize": "^4.2.2",
         "@stll/anonymize-data": "^0.0.10",
-        "@stll/anonymize-docx": "^4.2.1",
-        "@stll/anonymize-pdf": "^4.2.1",
+        "@stll/anonymize-docx": "^4.2.2",
+        "@stll/anonymize-pdf": "^4.2.2",
       },
       "devDependencies": {
         "@stll/typescript-config": "0.10.0",
@@ -134,9 +134,9 @@
     },
     "packages/document-docx": {
       "name": "@stll/anonymize-docx",
-      "version": "4.2.1",
+      "version": "4.2.2",
       "dependencies": {
-        "@stll/anonymize": "^4.2.1",
+        "@stll/anonymize": "^4.2.2",
       },
       "devDependencies": {
         "@stll/typescript-config": "0.10.0",
@@ -146,9 +146,9 @@
     },
     "packages/document-pdf": {
       "name": "@stll/anonymize-pdf",
-      "version": "4.2.1",
+      "version": "4.2.2",
       "dependencies": {
-        "@stll/anonymize": "4.2.1",
+        "@stll/anonymize": "4.2.2",
       },
       "devDependencies": {
         "@stll/typescript-config": "0.10.0",
@@ -158,15 +158,15 @@
     },
     "packages/mcp": {
       "name": "@stll/anonymize-mcp",
-      "version": "4.2.1",
+      "version": "4.2.2",
       "bin": {
         "stella-anonymize-mcp": "./dist/server-entry.mjs",
       },
       "dependencies": {
         "@modelcontextprotocol/server": "^2.5.0",
-        "@stll/anonymize": "4.2.1",
-        "@stll/anonymize-docx": "^4.2.1",
-        "@stll/anonymize-pdf": "4.2.1",
+        "@stll/anonymize": "4.2.2",
+        "@stll/anonymize-docx": "^4.2.2",
+        "@stll/anonymize-pdf": "4.2.2",
         "fs-native-extensions": "^1.6.0",
         "zod": "^4.6.7",
       },

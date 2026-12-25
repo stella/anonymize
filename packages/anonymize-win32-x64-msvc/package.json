@@ -1,6 +1,6 @@
 {
   "name": "@stll/anonymize-win32-x64-msvc",
-  "version": "4.2.1",
+  "version": "4.2.2",
   "description": "Windows x64 MSVC native binding for @stll/anonymize",
   "keywords": [
     "anonymization",
