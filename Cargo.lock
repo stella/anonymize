@@ -2284,7 +2284,7 @@ dependencies = [
 
 [[package]]
 name = "stella-anonymize-adapter-contract"
-version = "5.0.0"
+version = "5.0.1"
 dependencies = [
  "blake3",
  "lz4_flex",
@@ -2299,7 +2299,7 @@ dependencies = [
 
 [[package]]
 name = "stella-anonymize-binding-core"
-version = "5.0.0"
+version = "5.0.1"
 dependencies = [
  "serde",
  "serde_json",
@@ -2310,7 +2310,7 @@ dependencies = [
 
 [[package]]
 name = "stella-anonymize-core"
-version = "5.0.0"
+version = "5.0.1"
 dependencies = [
  "bon",
  "chacha20poly1305",
@@ -2335,7 +2335,7 @@ dependencies = [
 
 [[package]]
 name = "stella-anonymize-docx-core"
-version = "5.0.0"
+version = "5.0.1"
 dependencies = [
  "percent-encoding",
  "quick-xml",
@@ -2349,7 +2349,7 @@ dependencies = [
 
 [[package]]
 name = "stella-anonymize-napi"
-version = "5.0.0"
+version = "5.0.1"
 dependencies = [
  "blake3",
  "napi",
@@ -2365,7 +2365,7 @@ dependencies = [
 
 [[package]]
 name = "stella-anonymize-pdf-core"
-version = "5.0.0"
+version = "5.0.1"
 dependencies = [
  "lopdf",
  "num-traits",
@@ -2377,7 +2377,7 @@ dependencies = [
 
 [[package]]
 name = "stella-anonymize-pdf-reader"
-version = "5.0.0"
+version = "5.0.1"
 dependencies = [
  "cap",
  "reader-core",
@@ -2388,7 +2388,7 @@ dependencies = [
 
 [[package]]
 name = "stella-anonymize-py"
-version = "5.0.0"
+version = "5.0.1"
 dependencies = [
  "pyo3",
  "pyo3-build-config",
@@ -2403,7 +2403,7 @@ dependencies = [
 
 [[package]]
 name = "stella-anonymize-wasm"
-version = "5.0.0"
+version = "5.0.1"
 dependencies = [
  "js-sys",
  "serde",
@@ -2418,7 +2418,7 @@ dependencies = [
 
 [[package]]
 name = "stella-document-rules-core"
-version = "5.0.0"
+version = "5.0.1"
 dependencies = [
  "proptest",
  "salsa",

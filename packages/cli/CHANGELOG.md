@@ -1,5 +1,14 @@
 # @stll/anonymize-cli
 
+## 5.0.1
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @stll/anonymize@5.0.1
+  - @stll/anonymize-docx@5.0.1
+  - @stll/anonymize-pdf@5.0.1
+
 ## 5.0.0
 
 ### Major Changes

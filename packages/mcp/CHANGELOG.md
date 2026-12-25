@@ -1,5 +1,15 @@
 # @stll/anonymize-mcp
 
+## 5.0.1
+
+### Patch Changes
+
+- [#730](https://github.com/stella/anonymize/pull/730) [`e1b00f0`](https://github.com/stella/anonymize/commit/e1b00f0eb3d268abe957e044e59d79ff37212252) Thanks [@jan-kubica](https://github.com/jan-kubica)! - Use the MCP server SDK 2.6.0.
+- Updated dependencies []:
+  - @stll/anonymize@5.0.1
+  - @stll/anonymize-docx@5.0.1
+  - @stll/anonymize-pdf@5.0.1
+
 ## 5.0.0
 
 ### Major Changes
