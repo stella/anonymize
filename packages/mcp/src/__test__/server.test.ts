@@ -13,8 +13,8 @@ describe("MCP server arguments", () => {
       parseServerArguments([
         "--root",
         "/workspace",
-        "--darkline",
-        "/tools/darkline",
+        "--pdf-reader",
+        "/tools/pdf-reader",
         "--ocr-models",
         "/tools/ocr-models",
         "--session-dir",
@@ -23,7 +23,7 @@ describe("MCP server arguments", () => {
         "/key",
       ]),
     ).toEqual({
-      darklinePath: "/tools/darkline",
+      pdfReaderPath: "/tools/pdf-reader",
       help: false,
       keyFile: "/key",
       ocrModelsDirectory: "/tools/ocr-models",
@@ -49,7 +49,7 @@ describe("MCP server arguments", () => {
       roots: [],
     });
     expect(SERVER_HELP).toContain("exact 32-byte raw archive key");
-    expect(SERVER_HELP).toContain("--darkline");
+    expect(SERVER_HELP).toContain("--pdf-reader");
     expect(SERVER_HELP).toContain("--ocr-models");
   });
 

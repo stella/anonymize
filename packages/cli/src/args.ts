@@ -57,7 +57,7 @@ DOCX workflows:
 
 PDF workflows:
   Run "anonymize pdf --help" for destructive local PDF anonymization with
-  darkline into a verified fresh image-only output.
+  included OCR into a verified fresh image-only output.
 
 Feedback:
   Run "anonymize feedback --help" to report a bug or gap. It sanitizes your

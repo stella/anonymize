@@ -23,7 +23,7 @@ import { promisify } from "node:util";
 import { extractDocxText } from "@stll/anonymize-docx";
 import { inspectPdf } from "@stll/anonymize-pdf";
 
-import { installFakeDarkline } from "../../../document-pdf/src/__test__/fake-darkline";
+import { installFakeReader } from "../../../document-pdf/src/__test__/fake-reader";
 import {
   createAnonymizeMcpServer,
   LocalAnonymizeService,
@@ -719,13 +719,13 @@ describe("local MCP surface", () => {
       ),
     );
     await Promise.all(inputs.map((input) => writeFile(input, fixture)));
-    const { darklinePath, ocrModelsDirectory } = await installFakeDarkline(
+    const { readerPath, ocrModelsDirectory } = await installFakeReader(
       root,
-      "darkline",
+      "reader",
       { exclusiveLockPath: ocrLock },
     );
     const service = new LocalAnonymizeService(await PathScope.create([root]), {
-      pdfProvider: { darklinePath, ocrModelsDirectory },
+      pdfProvider: { readerPath, ocrModelsDirectory },
     });
 
     const audits = await Promise.all(
@@ -779,13 +779,13 @@ describe("local MCP surface", () => {
         ),
       ),
     );
-    const { darklinePath, ocrModelsDirectory } = await installFakeDarkline(
+    const { readerPath, ocrModelsDirectory } = await installFakeReader(
       root,
-      "darkline",
+      "reader",
       { ink: [{ left: 112, top: 80, width: 24, height: 12 }] },
     );
     const service = new LocalAnonymizeService(await PathScope.create([root]), {
-      pdfProvider: { darklinePath, ocrModelsDirectory },
+      pdfProvider: { readerPath, ocrModelsDirectory },
     });
     const anonymize = (outputPath: string, unreadAreas: "redact" | "refuse") =>
       service.anonymizePdf({
@@ -817,7 +817,7 @@ describe("local MCP surface", () => {
     expect(await rejectionOf(readFile(refusedPath))).toBeInstanceOf(Error);
   });
 
-  test("names what to install when the PDF toolchain is incomplete", async () => {
+  test("says how to repair the installation when the PDF toolchain is incomplete", async () => {
     const root = await temporaryDirectory();
     const inputPath = join(root, "input.pdf");
     const outputPath = join(root, "output.pdf");
@@ -830,23 +830,23 @@ describe("local MCP surface", () => {
         ),
       ),
     );
-    const { darklinePath, ocrModelsDirectory } = await installFakeDarkline(
+    const { readerPath, ocrModelsDirectory } = await installFakeReader(
       root,
-      "darkline",
-      { versionOutput: "darkline 0.0.1" },
+      "reader",
+      { report: { darkline: "0.0.1" } },
     );
     const cases = [
       {
-        pdfProvider: { darklinePath: join(root, "absent"), ocrModelsDirectory },
-        hint: "--darkline",
+        pdfProvider: { readerPath: join(root, "absent"), ocrModelsDirectory },
+        hint: "Linux on x64 with glibc",
       },
       {
-        pdfProvider: { darklinePath, ocrModelsDirectory: join(root, "absent") },
-        hint: "fetch-models.sh",
+        pdfProvider: { readerPath, ocrModelsDirectory: join(root, "absent") },
+        hint: "install @stll/anonymize-pdf again",
       },
       {
-        pdfProvider: { darklinePath, ocrModelsDirectory },
-        hint: "darkline 0.0.1 is installed",
+        pdfProvider: { readerPath, ocrModelsDirectory },
+        hint: "belongs to another version",
       },
     ];
     for (const { hint, pdfProvider } of cases) {
@@ -965,7 +965,7 @@ describe("local MCP surface", () => {
       expect(properties).not.toHaveProperty("text");
       expect(properties).not.toHaveProperty("document");
       expect(properties).not.toHaveProperty("mapping");
-      expect(properties).not.toHaveProperty("darklinePath");
+      expect(properties).not.toHaveProperty("readerPath");
       expect(properties).not.toHaveProperty("ocrModelsDirectory");
     }
     const capabilities = await client.callTool({

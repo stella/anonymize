@@ -16,11 +16,7 @@ on Node.js 22.23.3.
         "-y",
         "@stll/anonymize-mcp",
         "--root",
-        "/absolute/path/to/workspace",
-        "--darkline",
-        "/absolute/path/to/darkline",
-        "--ocr-models",
-        "/absolute/path/to/ocr-models"
+        "/absolute/path/to/workspace"
       ]
     }
   }
@@ -46,10 +42,10 @@ Tools:
 
 `anonymize_pdf_file` accepts only absolute input/output PDF paths inside the
 configured roots plus bounded raster options and one explicit OCR language.
-The darkline executable and its OCR models are server startup configuration and
-never tool input; see
-[`@stll/anonymize-pdf`](https://github.com/stella/anonymize/tree/main/packages/document-pdf#install-darkline-and-the-ocr-models)
-for the install steps and the supported languages.
+The PDF reader and its OCR models are included. Other ones can be set only at
+server startup, with `--pdf-reader` and `--ocr-models`, never as tool input; see
+[`@stll/anonymize-pdf`](https://github.com/stella/anonymize/tree/main/packages/document-pdf#rendering-and-ocr-on-this-computer)
+for the supported systems and languages.
 The tool renders and OCRs locally, then publishes a fresh image-only PDF; it
 never overlays or copies source PDF objects. Its response contains aggregate
 page/detection/region counts, structural verification, and the page and position

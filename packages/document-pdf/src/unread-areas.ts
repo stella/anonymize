@@ -1,4 +1,9 @@
-import type { OpaqueRgbImage } from "./png-codec";
+/** Rows from the top, three bytes for every pixel. */
+export type RgbImage = {
+  height: number;
+  pixels: Uint8Array;
+  width: number;
+};
 
 export type PixelPoint = { x: number; y: number };
 
@@ -70,10 +75,7 @@ const TINTS: readonly Tone[] = [
   (red, green, blue) => (510 + red + green - 2 * blue) / 4,
 ];
 
-const toGray = (
-  { height, pixels, width }: OpaqueRgbImage,
-  tone: Tone,
-): GrayImage => {
+const toGray = ({ height, pixels, width }: RgbImage, tone: Tone): GrayImage => {
   const values = new Int16Array(width * height);
   for (let pixel = 0; pixel < values.length; pixel += 1) {
     const red = pixels[pixel * 3] ?? 0;
@@ -85,7 +87,7 @@ const toGray = (
 };
 
 /** Whether any pixel is tinted enough for a contrast between two tints. */
-const hasTints = ({ pixels }: OpaqueRgbImage): boolean => {
+const hasTints = ({ pixels }: RgbImage): boolean => {
   for (let index = 0; index < pixels.length; index += 3) {
     const red = pixels[index] ?? 0;
     const green = pixels[index + 1] ?? 0;
@@ -711,7 +713,7 @@ const unreadBoxes = (
 
 export type FindUnreadAreasOptions = {
   dpi: number;
-  image: OpaqueRgbImage;
+  image: RgbImage;
   /** Outlines of the recognized words, in pixels. */
   words: readonly WordOutline[];
 };

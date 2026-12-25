@@ -18,9 +18,9 @@ import {
 } from "@stll/anonymize-pdf";
 
 import {
-  type FakeDarkline,
-  installFakeDarkline,
-} from "../../../document-pdf/src/__test__/fake-darkline";
+  type FakeReader,
+  installFakeReader,
+} from "../../../document-pdf/src/__test__/fake-reader";
 import { UsageError } from "../args";
 import { type PdfCliPipeline, runPdfCommand } from "../pdf";
 
@@ -42,13 +42,13 @@ const fixture = readFileSync(
 
 let directory = "";
 let inputPath = "";
-let fake: FakeDarkline;
+let fake: FakeReader;
 
 beforeAll(async () => {
   directory = await mkdtemp(join(tmpdir(), "anonymize pdf cli test-"));
   inputPath = join(directory, "input.pdf");
   await writeFile(inputPath, fixture, { flag: "wx", mode: 0o600 });
-  fake = await installFakeDarkline(directory, "darkline");
+  fake = await installFakeReader(directory, "reader");
 });
 
 afterAll(async () => {
@@ -86,8 +86,8 @@ const args = (outputPath: string, sourcePath = inputPath): string[] => [
   "en",
   "--dpi",
   "72",
-  "--darkline",
-  fake.darklinePath,
+  "--pdf-reader",
+  fake.readerPath,
   "--ocr-models",
   fake.ocrModelsDirectory,
   "--quiet",
@@ -116,17 +116,17 @@ describe("PDF CLI workflow", () => {
   });
 
   describe("a page with a word that OCR left out", () => {
-    let incomplete: FakeDarkline;
+    let incomplete: FakeReader;
 
     beforeAll(async () => {
-      incomplete = await installFakeDarkline(directory, "incomplete", {
+      incomplete = await installFakeReader(directory, "incomplete", {
         ink: [{ left: 112, top: 80, width: 24, height: 12 }],
       });
     });
 
     const incompleteArgs = (outputPath: string, ...options: string[]) => [
       ...args(outputPath).map((value) =>
-        value === fake.darklinePath ? incomplete.darklinePath : value,
+        value === fake.readerPath ? incomplete.readerPath : value,
       ),
       ...options,
     ];
@@ -190,7 +190,7 @@ describe("PDF CLI workflow", () => {
     });
   });
 
-  test("rejects an OCR language darkline cannot read as a usage failure", async () => {
+  test("rejects an OCR language that cannot be read as a usage failure", async () => {
     let pipelineCalls = 0;
     const argv = args(join(directory, "language-output.pdf")).map((value) =>
       value === "en" ? "ru" : value,

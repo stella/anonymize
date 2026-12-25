@@ -1,5 +1,8 @@
 # Attribution
 
+The PDF reader in the `reader` folder, its fonts and its OCR models have their
+own licence texts in [THIRD-PARTY-LICENSES.txt](./THIRD-PARTY-LICENSES.txt).
+
 PDF structures are parsed by `lopdf`, distributed under the MIT License.
 
 - Copyright (c) 2016 Junfeng Liu

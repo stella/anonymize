@@ -54,11 +54,10 @@ Run `anonymize --help` for the full reference, including the
 
 ## PDF workflows
 
-PDF anonymization uses a locally installed darkline, reads one explicit OCR
-language, and writes a verified fresh image-only document. Install darkline and
-its OCR models first; the
-[install steps](https://github.com/stella/anonymize/tree/main/packages/document-pdf#install-darkline-and-the-ocr-models)
-cover macOS, Linux and Windows.
+PDF anonymization renders the pages and reads their text on this computer, in one
+explicit OCR language, and writes a verified fresh image-only document. The PDF
+reader and its OCR models are included; they run on
+[macOS, Linux with glibc, and Windows](https://github.com/stella/anonymize/tree/main/packages/document-pdf#rendering-and-ocr-on-this-computer).
 It never overlays black boxes on retained source content and refuses to
 overwrite the input, a symlink input, or an existing output.
 

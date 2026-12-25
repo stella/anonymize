@@ -8,15 +8,14 @@ import {
   stat,
   writeFile,
 } from "node:fs/promises";
-import { homedir, tmpdir } from "node:os";
+import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
 
 import { loadNativeAnonymizeBinding } from "@stll/anonymize";
 
 import darkline from "../darkline.json";
 import { decodePdfInspection } from "./native-codec";
-import { decodeOpaquePng } from "./png-codec";
-import type { OpaqueRgbImage } from "./png-codec";
+import { installedReaderFiles, PDF_READER_SYSTEMS } from "./reader-files";
 import { findStretchedWords, type PlacedWord } from "./stretched-words";
 import type {
   PdfGlyphObservation,
@@ -25,7 +24,12 @@ import type {
   PdfRect,
 } from "./types";
 import { findUnreadAreas } from "./unread-areas";
-import type { PixelPoint, PixelRect, WordOutline } from "./unread-areas";
+import type {
+  PixelPoint,
+  PixelRect,
+  RgbImage,
+  WordOutline,
+} from "./unread-areas";
 
 const LOCAL_PROVIDER_ID = "darkline-local";
 const RENDERER_NAME = "darkline";
@@ -34,18 +38,14 @@ const OCR_ENGINE = "paddle";
 const OCR_DETECTOR = "PP-OCRv6_small_det";
 const OCR_RECOGNIZER = "PP-OCRv6_small_rec";
 const OCR_MODELS = `${OCR_DETECTOR}+${OCR_RECOGNIZER}`;
-/** Without it darkline reads a sideways scan as if it were upright. */
+/** Without it a sideways scan is read as if it were upright. */
 const OCR_ORIENTATION = "PP-LCNet_x1_0_doc_ori";
 const OCR_MODEL_FILES = ["inference.onnx", "inference.yml"] as const;
-const RENDER_SCHEMA = "reader.render/1";
-const OCR_SCHEMA = "reader.ocr/1";
+const REPORT_SCHEMA = "stella.pdf-reader/1";
 const PROCESS_OUTPUT_MAX_BYTES = 64 * 1024 * 1024;
 const PDF_DOCUMENT_MAX_BYTES = 64 * 1024 * 1024;
 const PDF_RASTER_MAX_PAGE_BYTES = 128 * 1024 * 1024;
 const PDF_RASTER_MAX_TOTAL_BYTES = 512 * 1024 * 1024;
-/** RGBA adds one byte to every RGB pixel; stored PNG data adds little more. */
-const RENDERED_FILE_MAX_BYTES =
-  (PDF_RASTER_MAX_PAGE_BYTES / 3) * 4 + 1024 * 1024;
 const PDF_MAX_PAGES = 10_000;
 const PDF_MAX_GLYPHS = 5_000_000;
 const PDF_MAX_OBSERVED_TEXT_UTF8_BYTES = 64 * 1024 * 1024;
@@ -56,15 +56,14 @@ const MAX_DPI = 600;
 const MIN_TIMEOUT_MS = 100;
 const MAX_TIMEOUT_MS = 300_000;
 const POINTS_PER_INCH = 72;
-/** Page sizes are reported to two decimals. */
-const PAGE_SIZE_TOLERANCE_POINTS = 0.02;
+const RGB_BYTES = 3;
 const TEMP_PREFIX = "stella-anonymize-pdf-";
 /** The only ambient variables a child process receives. */
-const INHERITED_ENVIRONMENT = ["PATH", "PATHEXT", "SystemRoot"] as const;
+const INHERITED_ENVIRONMENT = ["SystemRoot"] as const;
 
 /**
- * Languages whose alphabet the recognizer's character list contains. darkline
- * accepts other tags without a warning and returns text in the wrong alphabet.
+ * Languages whose alphabet the recognizer's character list contains. It accepts
+ * other tags without a warning and returns text in the wrong alphabet.
  */
 export const PDF_OCR_LANGUAGES = [
   "bs",
@@ -104,12 +103,8 @@ export type PdfOcrLanguage = (typeof PDF_OCR_LANGUAGES)[number];
 export const isPdfOcrLanguage = (value: string): value is PdfOcrLanguage =>
   PDF_OCR_LANGUAGES.some((language) => language === value);
 
-/**
- * The one darkline release this adapter accepts. Another release may read the
- * same page differently, and text it misses would stay in the output.
- */
+/** The darkline release whose libraries draw and read the pages. */
 export const PDF_DARKLINE_VERSION: string = darkline.version;
-const DARKLINE_RELEASE_URL = `https://github.com/anomalyco/darkline/releases/tag/v${darkline.version}`;
 
 export const PDF_LOCAL_PROVIDER_ERROR_CODES = {
   cleanupFailed: "cleanup-failed",
@@ -141,16 +136,17 @@ export type RenderPdfWithDarklineOptions = {
   /** The one language the document is read in, for example `cs`. */
   ocrLanguage: PdfOcrLanguage;
   dpi?: number | undefined;
-  /** Default: `darkline` on PATH. */
-  darklinePath?: string | undefined;
-  /** Default: `~/.cache/reader-ocr/models`. */
+  /** Another build of the PDF reader. Default: the one in this package. */
+  readerPath?: string | undefined;
+  /** Default: the models in this package. */
   ocrModelsDirectory?: string | undefined;
+  /** For each page. Default: 120000. */
   timeoutMs?: number | undefined;
 };
 
 export type LocalPdfRasterPage = {
   observation: PdfPageObservation;
-  /** Writing darkline left out or read with little confidence. */
+  /** Writing that OCR left out or read with little confidence. */
   unreadAreas: readonly PdfRect[];
   widthPixels: number;
   heightPixels: number;
@@ -163,10 +159,10 @@ export type LocalPdfRasterObservation = {
 };
 
 type ResolvedLocalProviderOptions = {
-  darklinePath: string;
   dpi: number;
   ocrLanguage: PdfOcrLanguage;
   ocrModelsDirectory: string;
+  readerPath: string;
   timeoutMs: number;
 };
 
@@ -176,15 +172,21 @@ const providerError = (
 ): PdfLocalProviderError =>
   new PdfLocalProviderError(code, `${code}: ${message}`);
 
+const readerNotStarted = (reason: string): PdfLocalProviderError =>
+  providerError(
+    PDF_LOCAL_PROVIDER_ERROR_CODES.executableFailed,
+    `the PDF reader did not start (${reason}); it runs on ${Object.values(PDF_READER_SYSTEMS).join(", ")}; if this is one of them, install @stll/anonymize-pdf again`,
+  );
+
 const validateOptions = (
   options: RenderPdfWithDarklineOptions,
 ): ResolvedLocalProviderOptions => {
   const dpi = options.dpi ?? DEFAULT_DPI;
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
-  const darklinePath = options.darklinePath ?? "darkline";
+  const installed = installedReaderFiles();
+  const readerPath = options.readerPath ?? installed.readerPath;
   const ocrModelsDirectory =
-    options.ocrModelsDirectory ??
-    join(homedir(), ".cache", "reader-ocr", "models");
+    options.ocrModelsDirectory ?? installed.ocrModelsDirectory;
   if (
     !Number.isInteger(dpi) ||
     dpi < MIN_DPI ||
@@ -192,8 +194,8 @@ const validateOptions = (
     !Number.isInteger(timeoutMs) ||
     timeoutMs < MIN_TIMEOUT_MS ||
     timeoutMs > MAX_TIMEOUT_MS ||
-    !darklinePath ||
-    /\p{Cc}/u.test(darklinePath) ||
+    readerPath === "" ||
+    /\p{Cc}/u.test(readerPath ?? "") ||
     !ocrModelsDirectory ||
     /\p{Cc}/u.test(ocrModelsDirectory)
   ) {
@@ -208,19 +210,19 @@ const validateOptions = (
       `the OCR language must be one of ${PDF_OCR_LANGUAGES.join(", ")}`,
     );
   }
+  if (readerPath === null) {
+    throw readerNotStarted(
+      `there is none for ${process.platform} on ${process.arch}`,
+    );
+  }
   return {
-    darklinePath,
     dpi,
     ocrLanguage: options.ocrLanguage,
     ocrModelsDirectory: resolve(ocrModelsDirectory),
+    // A name without a folder would otherwise be searched on PATH.
+    readerPath: resolve(readerPath),
     timeoutMs,
   };
-};
-
-const ocrModelsCommand = (directory: string): string => {
-  const script = `https://raw.githubusercontent.com/anomalyco/darkline/${darkline.revision}/crates/ocr/scripts/fetch-models.sh`;
-  const quoted = `'${directory.replaceAll("'", String.raw`'\''`)}'`;
-  return `curl -fsSL ${script} | READER_OCR_MODELS=${quoted} sh`;
 };
 
 const assertOcrModels = async (directory: string): Promise<void> => {
@@ -232,22 +234,21 @@ const assertOcrModels = async (directory: string): Promise<void> => {
       if (metadata?.isFile() === true && metadata.size > 0) continue;
       throw providerError(
         PDF_LOCAL_PROVIDER_ERROR_CODES.ocrModelsMissing,
-        `the OCR model ${model} is not installed; download the models with this command (on Windows, in Git Bash): ${ocrModelsCommand(directory)}`,
+        `the OCR model ${model} is missing from ${directory}; install @stll/anonymize-pdf again`,
       );
     }
   }
 };
 
-type RunDarklineOptions = {
-  executable: string;
+type RunReaderOptions = {
+  readerPath: string;
   args: readonly string[];
+  pageNumber: number;
   privateHome: string;
   timeoutMs: number;
-  /** What to report when the process does not finish successfully. */
-  failure: (reason: string) => PdfLocalProviderError;
 };
 
-/** darkline's own error text is left out: it can name files. */
+/** The reader's own error text is left out: it can quote the document. */
 const failureReason = (error: ExecException, timeoutMs: number): string => {
   if (typeof error.code === "string") return error.code;
   if (error.killed === true) return `took longer than ${timeoutMs} ms`;
@@ -255,9 +256,18 @@ const failureReason = (error: ExecException, timeoutMs: number): string => {
   return `exit code ${error.code ?? "unknown"}`;
 };
 
+/** What the system answers when it cannot start a program. */
+const NOT_STARTED: ReadonlySet<string> = new Set([
+  "EACCES",
+  "ENOENT",
+  "ENOEXEC",
+  "EPERM",
+  "UNKNOWN",
+]);
+
 /**
- * darkline writes logs and caches below the home folder, so every such folder
- * points into the private directory that is removed with the page images.
+ * Every folder for logs, caches and temporary files points into the private
+ * directory that is removed with the page images.
  */
 const childEnvironment = (privateHome: string): NodeJS.ProcessEnv => {
   const environment: NodeJS.ProcessEnv = {
@@ -276,18 +286,19 @@ const childEnvironment = (privateHome: string): NodeJS.ProcessEnv => {
   return environment;
 };
 
-const runDarkline = ({
-  executable,
+const runReader = ({
+  readerPath,
   args,
+  pageNumber,
   privateHome,
   timeoutMs,
-  failure,
-}: RunDarklineOptions): Promise<Buffer> =>
+}: RunReaderOptions): Promise<Buffer> =>
   new Promise((resolveOutput, reject) => {
     execFile(
-      executable,
+      readerPath,
       args,
       {
+        cwd: privateHome,
         encoding: "buffer",
         env: childEnvironment(privateHome),
         killSignal: "SIGKILL",
@@ -296,11 +307,19 @@ const runDarkline = ({
         windowsHide: true,
       },
       (error, stdout) => {
-        if (error !== null) {
-          reject(failure(failureReason(error, timeoutMs)));
+        if (error === null) {
+          resolveOutput(stdout);
           return;
         }
-        resolveOutput(stdout);
+        const reason = failureReason(error, timeoutMs);
+        reject(
+          NOT_STARTED.has(reason)
+            ? readerNotStarted(reason)
+            : providerError(
+                PDF_LOCAL_PROVIDER_ERROR_CODES.pageFailed,
+                `page ${pageNumber} could not be drawn and read (${reason})`,
+              ),
+        );
       },
     );
   });
@@ -314,22 +333,6 @@ const decodeUtf8 = (value: Uint8Array, context: string): string => {
   } catch {
     throw invalidOutput(`local PDF ${context} is not valid UTF-8`);
   }
-};
-
-const parseVersion = (output: Uint8Array): string => {
-  const [name, version, ...rest] = decodeUtf8(output, "version probe")
-    .trim()
-    .split(" ");
-  if (name !== "darkline" || version === undefined || rest.length > 0) {
-    throw invalidOutput("the configured executable is not darkline");
-  }
-  if (version !== PDF_DARKLINE_VERSION) {
-    throw providerError(
-      PDF_LOCAL_PROVIDER_ERROR_CODES.unsupportedVersion,
-      `darkline ${version} is installed, but only version ${PDF_DARKLINE_VERSION} is accepted; install it from ${DARKLINE_RELEASE_URL}`,
-    );
-  }
-  return version;
 };
 
 type InspectedPageGeometry = {
@@ -401,7 +404,7 @@ const assertProjectedRasterLimits = (
       page,
       dpi,
     );
-    const pageBytes = widthPixels * heightPixels * 3;
+    const pageBytes = widthPixels * heightPixels * RGB_BYTES;
     totalBytes += pageBytes;
     if (
       !Number.isSafeInteger(widthPixels) ||
@@ -431,38 +434,54 @@ const parseJson = (json: string): unknown => {
     const value: unknown = JSON.parse(json);
     return value;
   } catch {
-    throw invalidOutput("darkline emitted an unreadable report");
+    throw invalidOutput("the PDF reader emitted an unreadable report");
   }
 };
 
-const parseReport = (
-  output: Uint8Array,
-  schema: typeof OCR_SCHEMA | typeof RENDER_SCHEMA,
-): JsonRecord => {
+const parseReport = (output: Uint8Array, pageNumber: number): JsonRecord => {
   const report = parseJson(decodeUtf8(output, "report"));
-  if (!isRecord(report) || report["schema"] !== schema) {
-    throw invalidOutput("darkline emitted an unsupported report");
+  if (!isRecord(report) || report["schema"] !== REPORT_SCHEMA) {
+    throw invalidOutput("the PDF reader emitted an unsupported report");
+  }
+  if (
+    report["darkline"] !== PDF_DARKLINE_VERSION ||
+    report["engine"] !== `${OCR_ENGINE}:${OCR_MODELS}`
+  ) {
+    throw providerError(
+      PDF_LOCAL_PROVIDER_ERROR_CODES.unsupportedVersion,
+      "the PDF reader belongs to another version of @stll/anonymize-pdf",
+    );
+  }
+  if (report["page"] !== pageNumber) {
+    throw invalidOutput("the PDF reader read another page");
   }
   return report;
 };
 
-const recordsFrom = (value: unknown): readonly JsonRecord[] => {
-  if (!Array.isArray(value) || !value.every(isRecord)) {
-    throw invalidOutput("darkline emitted an invalid report list");
+const listFrom = (value: unknown): readonly unknown[] => {
+  if (!Array.isArray(value)) {
+    throw invalidOutput("the PDF reader emitted an invalid report list");
+  }
+  return value;
+};
+
+const recordFrom = (value: unknown): JsonRecord => {
+  if (!isRecord(value)) {
+    throw invalidOutput("the PDF reader emitted an invalid report list");
   }
   return value;
 };
 
 const textFrom = (value: unknown): string => {
   if (typeof value !== "string" || !value.trim() || /\p{Cc}/u.test(value)) {
-    throw invalidOutput("darkline emitted invalid OCR text");
+    throw invalidOutput("the PDF reader emitted invalid OCR text");
   }
   return value;
 };
 
 const finiteFrom = (value: unknown): number => {
   if (typeof value !== "number" || !Number.isFinite(value)) {
-    throw invalidOutput("darkline emitted invalid geometry");
+    throw invalidOutput("the PDF reader emitted invalid geometry");
   }
   return value;
 };
@@ -472,32 +491,20 @@ const finiteFrom = (value: unknown): number => {
  * projection by one pixel. Any other size is a different page or resolution.
  */
 const renderedPixelSize = (
-  output: Uint8Array,
-  pageNumber: number,
+  report: JsonRecord,
   projected: PixelSize,
 ): PixelSize => {
-  const [page, ...others] = recordsFrom(
-    parseReport(output, RENDER_SCHEMA)["outputs"],
-  );
-  if (
-    page === undefined ||
-    others.length > 0 ||
-    page["page"] !== pageNumber ||
-    page["truncated"] !== false
-  ) {
-    throw invalidOutput("darkline did not render the complete requested page");
-  }
-  const height = finiteFrom(page["height"]);
-  const width = finiteFrom(page["width"]);
+  const height = finiteFrom(report["height"]);
+  const width = finiteFrom(report["width"]);
   const isProjected = (actual: number, expected: number): boolean =>
     actual === expected || actual === expected + 1;
   if (
     !isProjected(height, projected.height) ||
     !isProjected(width, projected.width)
   ) {
-    throw invalidOutput("darkline rendered unexpected page dimensions");
+    throw invalidOutput("the PDF reader drew unexpected page dimensions");
   }
-  if (height * width * 3 > PDF_RASTER_MAX_PAGE_BYTES) {
+  if (height * width * RGB_BYTES > PDF_RASTER_MAX_PAGE_BYTES) {
     throw providerError(
       PDF_LOCAL_PROVIDER_ERROR_CODES.limitExceeded,
       "rendered page pixels exceed their byte limit",
@@ -508,91 +515,24 @@ const renderedPixelSize = (
 
 const readRenderedPage = async (
   path: string,
-  size: PixelSize,
-): Promise<OpaqueRgbImage> => {
+  { height, width }: PixelSize,
+): Promise<RgbImage> => {
   const metadata = await lstat(path).catch(() => null);
-  if (metadata === null || !metadata.isFile()) {
-    throw invalidOutput("rendered page output must be a regular file");
+  if (
+    metadata?.isFile() !== true ||
+    metadata.size !== width * height * RGB_BYTES
+  ) {
+    throw invalidOutput("the PDF reader did not write the complete page");
   }
-  if (metadata.size > RENDERED_FILE_MAX_BYTES) {
-    throw providerError(
-      PDF_LOCAL_PROVIDER_ERROR_CODES.limitExceeded,
-      "rendered page output exceeds its byte limit",
-    );
+  const pixels = await readFile(path);
+  if (pixels.byteLength !== metadata.size) {
+    throw invalidOutput("the PDF reader did not write the complete page");
   }
-  const image = decodeOpaquePng(await readFile(path), size);
-  if (image === null) {
-    throw invalidOutput("darkline must emit complete opaque RGBA8 PNG pages");
-  }
-  return image;
-};
-
-type PixelPage = {
-  document: Uint8Array;
-  widthPoints: number;
-  heightPoints: number;
+  return { height, pixels, width };
 };
 
 /**
- * Wrap the exact pixels that are later published as a one-page PDF. darkline
- * leaves annotations and form values out when it recognizes a source page but
- * draws them when it renders one, so OCR of the source would miss visible text.
- */
-const wrapPixels = (image: OpaqueRgbImage, dpi: number): PixelPage => {
-  const widthPoints = (image.width * POINTS_PER_INCH) / dpi;
-  const heightPoints = (image.height * POINTS_PER_INCH) / dpi;
-  const width = widthPoints.toFixed(6);
-  const height = heightPoints.toFixed(6);
-  const drawing = `q ${width} 0 0 ${height} 0 0 cm /I Do Q`;
-  const chunks: Uint8Array[] = [Buffer.from("%PDF-1.4\n", "latin1")];
-  const offsets: number[] = [];
-  let length = 9;
-  const append = (chunk: Uint8Array): void => {
-    chunks.push(chunk);
-    length += chunk.byteLength;
-  };
-  const appendObject = (dictionary: string, stream?: Uint8Array): void => {
-    offsets.push(length);
-    append(Buffer.from(`${offsets.length} 0 obj\n${dictionary}\n`, "latin1"));
-    if (stream !== undefined) {
-      append(Buffer.from("stream\n", "latin1"));
-      append(stream);
-      append(Buffer.from("\nendstream\n", "latin1"));
-    }
-    append(Buffer.from("endobj\n", "latin1"));
-  };
-  appendObject("<< /Type /Catalog /Pages 2 0 R >>");
-  appendObject("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-  appendObject(
-    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${width} ${height}] /Resources << /XObject << /I 5 0 R >> >> /Contents 4 0 R >>`,
-  );
-  appendObject(
-    `<< /Length ${drawing.length} >>`,
-    Buffer.from(drawing, "latin1"),
-  );
-  appendObject(
-    `<< /Type /XObject /Subtype /Image /Width ${image.width} /Height ${image.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Length ${image.pixels.byteLength} >>`,
-    image.pixels,
-  );
-  const entries = offsets.map(
-    (offset) => `${String(offset).padStart(10, "0")} 00000 n \n`,
-  );
-  const size = offsets.length + 1;
-  append(
-    Buffer.from(
-      `xref\n0 ${size}\n0000000000 65535 f \n${entries.join("")}trailer\n<< /Size ${size} /Root 1 0 R >>\nstartxref\n${length}\n%%EOF\n`,
-      "latin1",
-    ),
-  );
-  return {
-    document: Buffer.concat(chunks),
-    heightPoints,
-    widthPoints,
-  };
-};
-
-/**
- * darkline trims a word box to the pixel rows that hold enough ink, which cuts
+ * OCR trims a word box to the pixel rows that hold enough ink, which cuts
  * off a lone accent, comma or descender. These margins, in box heights, cover
  * the largest overshoot measured across fonts and sizes: 0.37 above the box,
  * 0.22 below it and two pixels at its sides.
@@ -600,7 +540,7 @@ const wrapPixels = (image: OpaqueRgbImage, dpi: number): PixelPage => {
 const WORD_MARGIN = { above: 0.45, below: 0.3, side: 0.1 } as const;
 
 /**
- * darkline leaves out words it recognizes with a confidence below 0.5. Most of
+ * OCR leaves out words it recognizes with a confidence below 0.5. Most of
  * the words from there up to this limit are wrong, or are no words at all.
  */
 const MIN_WORD_CONFIDENCE = 0.8;
@@ -617,14 +557,14 @@ const isReadFromStrokes = (text: string): boolean =>
 
 const pointFrom = (value: unknown): PixelPoint => {
   if (!Array.isArray(value) || value.length !== 2) {
-    throw invalidOutput("darkline emitted invalid geometry");
+    throw invalidOutput("the PDF reader emitted invalid geometry");
   }
   return { x: finiteFrom(value[0]), y: finiteFrom(value[1]) };
 };
 
 const outlineFrom = (value: unknown): WordOutline => {
   if (!Array.isArray(value) || value.length !== 4) {
-    throw invalidOutput("darkline emitted invalid geometry");
+    throw invalidOutput("the PDF reader emitted invalid geometry");
   }
   return [
     pointFrom(value[0]),
@@ -637,7 +577,7 @@ const outlineFrom = (value: unknown): WordOutline => {
 const confidenceFrom = (value: unknown): number => {
   const confidence = finiteFrom(value);
   if (confidence < 0 || confidence > 1) {
-    throw invalidOutput("darkline emitted an invalid confidence");
+    throw invalidOutput("the PDF reader emitted an invalid confidence");
   }
   return confidence;
 };
@@ -689,7 +629,7 @@ const pageRect = (
 
 const wordBounds = (
   outline: WordOutline,
-  pixelPage: PixelPage,
+  drawnPage: PageSize,
   pageGeometry: InspectedPageGeometry,
 ): PdfRect => {
   const corners = cornersWithMargin(outline);
@@ -702,69 +642,50 @@ const wordBounds = (
       right: Math.max(...horizontal),
       bottom: Math.max(...vertical),
     },
-    { height: pixelPage.heightPoints, width: pixelPage.widthPoints },
+    drawnPage,
     pageGeometry,
   );
   if (bounds.left >= bounds.right || bounds.bottom >= bounds.top) {
-    throw invalidOutput("darkline emitted out-of-page OCR geometry");
+    throw invalidOutput("the PDF reader emitted out-of-page OCR geometry");
   }
   return bounds;
 };
 
-type ParseOcrOptions = {
-  output: Uint8Array;
+type ParseTextOptions = {
+  report: JsonRecord;
+  /** The drawn page in points, which its whole pixels round up. */
+  drawnPage: PageSize;
   pageGeometry: InspectedPageGeometry;
   pageIndex: number;
-  pixelPage: PixelPage;
 };
 
 type RecognizedPage = {
   observation: PdfPageObservation;
-  /** Outlines of all reported words, in points of the pixel page. */
+  /** Outlines of all reported words, in points of the drawn page. */
   outlines: readonly WordOutline[];
   /** Words that are likely wrong, or whose outline hides an unread word. */
   doubtful: readonly PdfRect[];
 };
 
-const parseOcr = ({
-  output,
+const parseText = ({
+  report,
+  drawnPage,
   pageGeometry,
   pageIndex,
-  pixelPage,
-}: ParseOcrOptions): RecognizedPage => {
-  const report = parseReport(output, OCR_SCHEMA);
-  const isPageSize = (value: unknown, expected: number): boolean =>
-    Math.abs(finiteFrom(value) - expected) <= PAGE_SIZE_TOLERANCE_POINTS;
-  if (
-    report["page"] !== 1 ||
-    report["engine"] !== `${OCR_ENGINE}:${OCR_MODELS}` ||
-    !isPageSize(report["width"], pixelPage.widthPoints) ||
-    !isPageSize(report["height"], pixelPage.heightPoints) ||
-    !recordsFrom(report["regions"]).some(
-      (region) => region["whole_page"] === true,
-    )
-  ) {
-    throw invalidOutput("darkline did not recognize the complete page");
-  }
+}: ParseTextOptions): RecognizedPage => {
   const glyphs: PdfGlyphObservation[] = [];
   const placedLines: PlacedWord[][] = [];
   const doubtful = new Set<PlacedWord>();
   let text = "";
-  for (const line of recordsFrom(report["lines"])) {
-    const lineText = textFrom(line["text"]);
-    if (text) text += "\n";
-    const lineStart = text.length;
-    text += lineText;
+  for (const line of listFrom(report["lines"])) {
     const placed: PlacedWord[] = [];
     placedLines.push(placed);
-    let cursor = 0;
-    for (const word of recordsFrom(line["words"])) {
+    for (const word of listFrom(line).map(recordFrom)) {
       const wordText = textFrom(word["text"]);
-      const start = lineText.indexOf(wordText, cursor);
-      if (start === -1 || lineText.slice(cursor, start).trim()) {
-        throw invalidOutput("darkline emitted words that do not match a line");
-      }
-      cursor = start + wordText.length;
+      if (placed.length > 0) text += " ";
+      else if (text) text += "\n";
+      const start = text.length;
+      text += wordText;
       const placedWord = {
         outline: outlineFrom(word["quad"]),
         text: wordText,
@@ -777,23 +698,20 @@ const parseOcr = ({
         doubtful.add(placedWord);
       }
       glyphs.push({
-        start: lineStart + start,
-        end: lineStart + cursor,
-        bounds: wordBounds(placedWord.outline, pixelPage, pageGeometry),
+        start,
+        end: text.length,
+        bounds: wordBounds(placedWord.outline, drawnPage, pageGeometry),
         source: "ocr",
       });
     }
-    if (lineText.slice(cursor).trim()) {
-      throw invalidOutput("darkline emitted line text without geometry");
-    }
   }
-  if (report["word_count"] !== glyphs.length) {
-    throw invalidOutput("darkline emitted an incomplete word list");
+  if (report["wordCount"] !== glyphs.length) {
+    throw invalidOutput("the PDF reader emitted an incomplete word list");
   }
   for (const word of findStretchedWords(placedLines)) doubtful.add(word);
   return {
     doubtful: Array.from(doubtful, ({ outline }) =>
-      wordBounds(outline, pixelPage, pageGeometry),
+      wordBounds(outline, drawnPage, pageGeometry),
     ),
     observation: {
       pageIndex,
@@ -865,74 +783,50 @@ type ObservePageOptions = {
 
 const observePage = async ({
   directory,
-  options: { darklinePath, dpi, ocrLanguage, ocrModelsDirectory, timeoutMs },
+  options: { dpi, ocrLanguage, ocrModelsDirectory, readerPath, timeoutMs },
   pageGeometry,
   pageIndex,
   privateHome,
   sourcePath,
 }: ObservePageOptions): Promise<LocalPdfRasterPage> => {
   const pageNumber = pageIndex + 1;
-  const renderedPath = join(directory, `page-${pageNumber}.png`);
-  const pixelPath = join(directory, `page-${pageNumber}.pdf`);
+  const pixelPath = join(directory, `page-${pageNumber}.rgb`);
   try {
     const projected = projectedPixelSize(pageGeometry, dpi);
-    // darkline's own DPI option ignores UserUnit; a target size does not.
     const longSide =
       projected.width >= projected.height
         ? `--width=${projected.width}`
         : `--height=${projected.height}`;
-    const rendered = await runDarkline({
-      executable: darklinePath,
-      args: [
-        "--json",
-        "render",
-        sourcePath,
-        `--pages=${pageNumber}`,
-        longSide,
-        "--background=white",
-        "--format=png",
-        `--output=${renderedPath}`,
-      ],
-      privateHome,
-      timeoutMs,
-      failure: (reason) =>
-        providerError(
-          PDF_LOCAL_PROVIDER_ERROR_CODES.pageFailed,
-          `darkline could not render page ${pageNumber} (${reason})`,
-        ),
-    });
-    const image = await readRenderedPage(
-      renderedPath,
-      renderedPixelSize(rendered, pageNumber, projected),
+    const report = parseReport(
+      await runReader({
+        readerPath,
+        args: [
+          `--source=${sourcePath}`,
+          `--page=${pageNumber}`,
+          longSide,
+          `--dpi=${dpi}`,
+          `--models=${ocrModelsDirectory}`,
+          `--language=${ocrLanguage}`,
+          `--output=${pixelPath}`,
+        ],
+        pageNumber,
+        privateHome,
+        timeoutMs,
+      }),
+      pageNumber,
     );
-    const pixelPage = wrapPixels(image, dpi);
-    await writeFile(pixelPath, pixelPage.document, { flag: "wx", mode: 0o600 });
-    const recognized = await runDarkline({
-      executable: darklinePath,
-      args: [
-        "--json",
-        "ocr",
-        pixelPath,
-        "--force",
-        "--no-cache",
-        `--engine=${OCR_ENGINE}`,
-        `--models=${ocrModelsDirectory}`,
-        `--lang=${ocrLanguage}`,
-        `--dpi=${dpi}`,
-      ],
-      privateHome,
-      timeoutMs,
-      failure: (reason) =>
-        providerError(
-          PDF_LOCAL_PROVIDER_ERROR_CODES.pageFailed,
-          `darkline could not recognize the text of page ${pageNumber} (${reason})`,
-        ),
-    });
-    const { doubtful, observation, outlines } = parseOcr({
-      output: recognized,
+    const image = await readRenderedPage(
+      pixelPath,
+      renderedPixelSize(report, projected),
+    );
+    const { doubtful, observation, outlines } = parseText({
+      report,
+      drawnPage: {
+        height: (image.height * POINTS_PER_INCH) / dpi,
+        width: (image.width * POINTS_PER_INCH) / dpi,
+      },
       pageGeometry,
       pageIndex,
-      pixelPage,
     });
     const toPixels = ({ x, y }: PixelPoint): PixelPoint => ({
       x: (x * dpi) / POINTS_PER_INCH,
@@ -959,15 +853,14 @@ const observePage = async ({
       pixels: image.pixels,
     };
   } finally {
-    await removePageFile(renderedPath);
     await removePageFile(pixelPath);
   }
 };
 
 /**
- * Render every page with an installed darkline and recognize the text in those
- * same pixels. No page is skipped because it has a text layer: darkline does
- * not report whether a text layer covers everything visible on its page.
+ * Draw every page and recognize the text in those same pixels, each page in its
+ * own process. No page is skipped because it has a text layer: that layer may
+ * not cover everything visible on its page.
  */
 export const renderPdfWithDarkline = async (
   options: RenderPdfWithDarklineOptions,
@@ -976,24 +869,10 @@ export const renderPdfWithDarkline = async (
   const pageGeometry = inspectPageGeometry(options.document);
   assertProjectedRasterLimits(pageGeometry, resolved.dpi);
   await assertOcrModels(resolved.ocrModelsDirectory);
-  // Absolute, so that no path below it can look like an option to darkline.
   const directory = await mkdtemp(join(resolve(tmpdir()), TEMP_PREFIX));
   try {
     const privateHome = join(directory, "home");
     await mkdir(privateHome, { mode: 0o700 });
-    const version = parseVersion(
-      await runDarkline({
-        executable: resolved.darklinePath,
-        args: ["--version"],
-        privateHome,
-        timeoutMs: resolved.timeoutMs,
-        failure: (reason) =>
-          providerError(
-            PDF_LOCAL_PROVIDER_ERROR_CODES.executableFailed,
-            `darkline did not start (${reason}); install version ${PDF_DARKLINE_VERSION} from ${DARKLINE_RELEASE_URL} and put it on PATH or pass its path`,
-          ),
-      }),
-    );
     const sourcePath = join(directory, "source.pdf");
     await writeFile(sourcePath, options.document, { flag: "wx", mode: 0o600 });
     const pages: LocalPdfRasterPage[] = [];
@@ -1028,7 +907,7 @@ export const renderPdfWithDarkline = async (
       provider: {
         providerId: LOCAL_PROVIDER_ID,
         rendererName: RENDERER_NAME,
-        rendererVersion: version,
+        rendererVersion: PDF_DARKLINE_VERSION,
         ocrName: OCR_NAME,
         ocrVersion: OCR_MODELS,
         ocrLanguage: resolved.ocrLanguage,

@@ -1,7 +1,10 @@
 import { describe, expect, test } from "bun:test";
 
-import type { OpaqueRgbImage } from "../png-codec";
-import { findUnreadAreas, type WordOutline } from "../unread-areas";
+import {
+  findUnreadAreas,
+  type RgbImage,
+  type WordOutline,
+} from "../unread-areas";
 
 const PAGE_POINTS = { height: 200, width: 300 };
 
@@ -17,7 +20,7 @@ const placeAt =
     y: origin.y + along * Math.sin(angle) + down * Math.cos(angle),
   });
 
-const blankPage = ({ dpi, paper = 255 }: Ink): OpaqueRgbImage => {
+const blankPage = ({ dpi, paper = 255 }: Ink): RgbImage => {
   const width = Math.round((PAGE_POINTS.width * dpi) / 72);
   const height = Math.round((PAGE_POINTS.height * dpi) / 72);
   return {
@@ -31,7 +34,7 @@ type Bar = { down: number; from: number; thick: number; to: number };
 
 /** Paint a bar along the line, or across it when it is taller than long. */
 const paint = (
-  image: OpaqueRgbImage,
+  image: RgbImage,
   place: Place,
   { down, from, thick, to }: Bar,
   { dpi, value }: Ink,
@@ -52,7 +55,7 @@ type Word = { letters: number; outline: WordOutline; size: number };
 
 /** Letters shaped like an 8 in the proportions of printed text. */
 const writeWord = (
-  image: OpaqueRgbImage,
+  image: RgbImage,
   place: Place,
   { letters, size }: Omit<Word, "outline">,
   ink: Ink,
@@ -92,7 +95,7 @@ const writeWord = (
 };
 
 /** Average every pixel with its neighbors up to `reach` pixels away. */
-const blurred = (image: OpaqueRgbImage, reach: number): OpaqueRgbImage => {
+const blurred = (image: RgbImage, reach: number): RgbImage => {
   const smooth = (pixels: Uint8Array, step: number): Uint8Array =>
     pixels.map((_, index) => {
       let [sum, count] = [0, 0];
@@ -112,9 +115,9 @@ type Color = readonly [red: number, green: number, blue: number];
 
 /** Print the ink of a page in one color and its white paper in another. */
 const colored = (
-  image: OpaqueRgbImage,
+  image: RgbImage,
   { ink, paper }: { ink: Color; paper: Color },
-): OpaqueRgbImage => ({
+): RgbImage => ({
   ...image,
   pixels: image.pixels.map(
     (value, index) => (value === 255 ? paper : ink)[index % 3] ?? 0,
@@ -123,7 +126,7 @@ const colored = (
 
 /** A thin line through points that bend, as a pen draws them. */
 const drawStroke = (
-  image: OpaqueRgbImage,
+  image: RgbImage,
   points: readonly { x: number; y: number }[],
   ink: Ink,
 ): void => {
@@ -154,7 +157,7 @@ type Shade = (across: number, down: number) => number;
 
 /** Fill a rectangle, in points, with a shade for each place in it. */
 const shadeArea = (
-  image: OpaqueRgbImage,
+  image: RgbImage,
   dpi: number,
   area: { height: number; left: number; top: number; width: number },
   shade: Shade,
@@ -181,7 +184,7 @@ const portrait: Shade = (across, down) => {
 };
 
 const inkOutside = (
-  { height, pixels, width }: OpaqueRgbImage,
+  { height, pixels, width }: RgbImage,
   areas: ReturnType<typeof findUnreadAreas>,
   paper: number,
 ): number => {

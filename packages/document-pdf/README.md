@@ -71,89 +71,41 @@ original pixels are absent rather than hidden underneath it. The tradeoff is
 intentional loss of searchability, accessibility, links, forms, signatures,
 and other interactive behavior.
 
-### Install darkline and the OCR models
+### Rendering and OCR on this computer
 
-The adapter needs two things on the computer: the `darkline` program and its OCR
-models. It never downloads either of them.
+This package contains a small program that draws the pages and reads their text,
+and the OCR models it needs. Nothing else has to be installed, nothing is
+downloaded when it runs, and no document leaves the computer. The program is
+built from the libraries of [darkline](https://github.com/anomalyco/darkline) in
+the version in `darkline.json`, and the models are the FP16 variants of PP-OCRv6
+small and PP-LCNet that `models.json` names with their SHA-256.
+[THIRD-PARTY-LICENSES.txt](./THIRD-PARTY-LICENSES.txt) has the licences of all
+libraries, fonts and models in it.
 
-It accepts exactly darkline 1.5.11, the version in `darkline.json`. Another
-version may read the same page differently, and text it misses would stay in the
-output. The steps below keep this version in its own folder, away from a
-darkline desktop app that updates itself.
+It runs on:
 
-**1. Download darkline.** Pick the file for your computer from the
-[release page](https://github.com/anomalyco/darkline/releases/tag/v1.5.11):
+| System  | Processor            | Note                                      |
+| ------- | -------------------- | ----------------------------------------- |
+| macOS   | Apple silicon, Intel |                                           |
+| Linux   | x64, ARM64           | with glibc; Alpine Linux is not supported |
+| Windows | x64                  |                                           |
 
-| Computer           | File                                      | Tried with this package |
-| ------------------ | ----------------------------------------- | ----------------------- |
-| Mac, Apple silicon | `darkline-1.5.11-darwin-arm64.tar.gz`     | Yes                     |
-| Mac, Intel         | `darkline-1.5.11-darwin-x64.tar.gz`       | No                      |
-| Linux, x64         | `darkline-1.5.11-linux-x64-musl.tar.gz`   | Yes                     |
-| Linux, ARM64       | `darkline-1.5.11-linux-arm64-musl.tar.gz` | Yes                     |
-| Windows, x64       | `darkline-1.5.11-windows-x64.exe`         | No                      |
+Every page is read in its own process, one after the other. That process works
+in a private temporary folder, gets a minimal environment, and ends after
+`timeoutMs` or when it needs more than 4 GiB of memory. A page that cannot be
+drawn and read completely stops the whole document: no output is written, and the
+error says why.
 
-On macOS or Linux, set `FILE` to that name and run:
+| Error                 | Meaning                                                                                  |
+| --------------------- | ---------------------------------------------------------------------------------------- |
+| `page-failed`         | A page is damaged, took too long or needed too much memory. The message names the page.  |
+| `executable-failed`   | There is no program for this system, or it did not start. The message names the systems. |
+| `ocr-models-missing`  | A model is missing from the package. Install the package again.                          |
+| `unsupported-version` | The program belongs to another version of this package. Install the package again.       |
 
-```sh
-FILE=darkline-1.5.11-darwin-arm64.tar.gz
-mkdir -p ~/darkline-1.5.11 && cd ~/darkline-1.5.11
-curl -fLO https://github.com/anomalyco/darkline/releases/download/v1.5.11/$FILE
-curl -fLO https://github.com/anomalyco/darkline/releases/download/v1.5.11/SHA256SUMS
-grep " $FILE$" SHA256SUMS | shasum -a 256 --check
-tar -xzf $FILE
-./darkline --version
-```
-
-The check must print `OK`, and the last line must print `darkline 1.5.11`. If
-your Linux has no `shasum`, use `sha256sum --check` instead.
-
-On Windows, run this in PowerShell. It must print `True`, then
-`darkline 1.5.11`:
-
-```powershell
-$File = "darkline-1.5.11-windows-x64.exe"
-$Release = "https://github.com/anomalyco/darkline/releases/download/v1.5.11"
-New-Item -ItemType Directory -Force "$HOME\darkline-1.5.11" | Set-Location
-Invoke-WebRequest -UseBasicParsing "$Release/$File" -OutFile darkline.exe
-Invoke-WebRequest -UseBasicParsing "$Release/SHA256SUMS" -OutFile SHA256SUMS
-(Select-String -Pattern " $([regex]::Escape($File))$" SHA256SUMS).Line.StartsWith((Get-FileHash darkline.exe).Hash.ToLower())
-.\darkline.exe --version
-```
-
-**2. Download the OCR models,** about 51 MB. The publisher's script checks every
-file against its SHA-256 and puts them in `~/.cache/reader-ocr/models`:
-
-```sh
-curl -fsSL https://raw.githubusercontent.com/anomalyco/darkline/3360cfbe61c7937c3c0ff44a260b689c84911cb3/crates/ocr/scripts/fetch-models.sh | sh
-```
-
-On Windows, run it in Git Bash, which is part of Git for Windows.
-
-**3. Say where darkline is.** Pass the full path of the program in that folder,
-for example `/opt/darkline-1.5.11/darkline`, as `darklinePath`, or as
-`--darkline` to the CLI and the MCP server. Without it, `darkline` on `PATH` is
-used. Pass `ocrModelsDirectory` or `--ocr-models` only when the models are in
-another folder.
-
-If something is missing, no output is written and the error says what to do:
-
-| Error                 | Meaning                                                                                           |
-| --------------------- | ------------------------------------------------------------------------------------------------- |
-| `executable-failed`   | darkline was not found or did not start. The message links to the release page.                   |
-| `unsupported-version` | Another darkline version is installed. The message names it and links to the right one.           |
-| `ocr-models-missing`  | A model is missing. The message contains the download command from step 2, for the folder in use. |
-| `page-failed`         | darkline crashed, stopped or took too long on one page. The message names the page.               |
-
-### Local darkline adapter
-
-The package does not bundle renderer/OCR binaries or silently select a language.
-Its optional Node adapter invokes a locally installed
-[darkline](https://github.com/anomalyco/darkline) directly (without a shell),
-sequentially, in a private temporary directory with bounded output and
-timeouts. The child process receives a minimal environment, and its home folder
-is that same temporary directory. The adapter renders and removes one page at a
-time so document-wide limits are enforced without first materializing every
-page raster.
+`readerPath` and `ocrModelsDirectory` name another build of the program or
+another folder with the same models, for example for a system without a program.
+A program on `PATH` is never used.
 
 ```ts
 import { anonymizePdfRaster, renderPdfWithDarkline } from "@stll/anonymize-pdf";
@@ -170,21 +122,21 @@ const result = anonymizePdfRaster({
 });
 ```
 
-- Every page is recognized, including pages with a text layer. darkline does not
-  report whether a text layer covers everything visible on its page.
+- Every page is recognized, including pages with a text layer: that layer may not
+  cover everything visible on its page.
 - OCR reads the rendered pixels that are published, not the source page, so
   annotations and form values drawn on the page are observed too.
 - `PDF_OCR_LANGUAGES` lists the accepted languages: those whose alphabet the
   recognizer can output. Other languages are refused.
-- Writing that darkline does not read is listed in `unreadAreas` of each page;
+- Writing that OCR does not read is listed in `unreadAreas` of each page;
   see [Writing that was not read](#writing-that-was-not-read).
 - Word boxes are widened to cover accents and descenders, which can clip the
   neighbouring lines of tightly set text.
 
 ### Writing that was not read
 
-darkline leaves out words that it recognizes with a confidence below 0.5, and it
-does not say so. Such a word cannot be detected. The adapter therefore reports
+OCR leaves out words that it recognizes with a confidence below 0.5, and it does
+not say so. Such a word cannot be detected. The adapter therefore reports
 four kinds of areas in `unreadAreas`, in displayed-page PDF points:
 
 - Writing in the rendered pixels that no recognized word covers. This includes
@@ -193,9 +145,9 @@ four kinds of areas in `unreadAreas`, in displayed-page PDF points:
   handwriting, with hardly any recognized word, is one area.
 - Words with a confidence below 0.8. Most of them are read wrongly.
 - Capital words of four letters or more that are only `W` and `M`, with at least
-  one `W`; punctuation does not count. darkline often reads a signature as `WWWWW`
+  one `W`; punctuation does not count. OCR often reads a signature as `WWWWW`
   or `WMWWWW`, with a high confidence.
-- Words that take up much more room than their letters need. darkline can drop an
+- Words that take up much more room than their letters need. OCR can drop an
   unreadable word in the middle of a line and join the words on both sides into
   one, for example `contoX054` for `conto IT60 X054`.
 
@@ -232,9 +184,8 @@ The check has limits. Review the output when a missed word matters:
 - It can miss single characters, mostly right beside a read word, very small or
   very pale print on a grainy scan, and a short unread word between two long ones.
 - A word that is read wrongly with a high confidence is not reported.
-- Low resolution weakens it most. On 6 made-up test pages scanned like a fax, at
-  100 DPI, it reported 9 of 21 unread words; on 104 pages scanned at 150 to 300
-  DPI, 191 of 201. Scan at 300 DPI when you can.
+- Low resolution weakens it most, above all a fax at 100 DPI. Scan at 300 DPI when
+  you can.
 - Handwriting, a stamp, a signature or a drawing that is read as words with a high
   confidence is not reported. Detection still sees those words.
 - A plain shape with straight edges and without writing in it is not reported.
@@ -258,7 +209,7 @@ verification proves a fresh image-only structure and the requested destructive
 pixel rewrite, not perfect OCR or detector recall. Browser rendering is not
 part of this surface. Raster anonymization is a Node and Python
 document-profile capability; PDF inspection remains available through the
-byte-oriented core runtimes. The darkline adapter is separately named
+byte-oriented core runtimes. The local renderer and OCR are separately named
 as the Node-only `document.pdf.observe-raster-local` capability.
 
 Raster certificates use `PDF_RASTER_CERTIFICATE_CONTRACT_VERSION` (2), including

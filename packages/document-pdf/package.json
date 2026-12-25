@@ -16,7 +16,9 @@
     "dist",
     "LICENSE",
     "NOTICE",
-    "README.md"
+    "reader",
+    "README.md",
+    "THIRD-PARTY-LICENSES.txt"
   ],
   "publishConfig": {
     "access": "public"

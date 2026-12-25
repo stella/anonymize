@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { mkdir, mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
-import { dirname, isAbsolute, join, relative } from "node:path";
+import { basename, dirname, isAbsolute, join, relative } from "node:path";
 
 import darkline from "../../darkline.json";
 import {
@@ -15,10 +15,8 @@ import {
   PdfUnreadAreasError,
   renderPdfWithDarkline,
 } from "../index";
-import {
-  type FakeDarklineBehavior,
-  installFakeDarkline,
-} from "./fake-darkline";
+import { installedReaderFiles } from "../reader-files";
+import { type FakeReaderBehavior, installFakeReader } from "./fake-reader";
 import { publishedPixels } from "./published-pixels";
 
 const rejectionOf = async (promise: Promise<unknown>) => {
@@ -82,9 +80,9 @@ afterAll(async () => {
   if (fakeDirectory) await rm(fakeDirectory, { force: true, recursive: true });
 });
 
-const install = (behavior?: FakeDarklineBehavior) => {
+const install = (behavior?: FakeReaderBehavior) => {
   installed += 1;
-  return installFakeDarkline(fakeDirectory, String(installed), behavior);
+  return installFakeReader(fakeDirectory, String(installed), behavior);
 };
 
 type FakeCall = {
@@ -107,17 +105,17 @@ const callsFrom = async (path: string): Promise<readonly FakeCall[]> =>
     .split("\n")
     .map((entry) => {
       const call: unknown = JSON.parse(entry);
-      if (!isFakeCall(call)) throw new Error("unexpected fake darkline call");
+      if (!isFakeCall(call)) throw new Error("unexpected fake reader call");
       return call;
     });
 
-const renderWith = async (behavior: FakeDarklineBehavior) => {
-  const { darklinePath, ocrModelsDirectory } = await install(behavior);
+const renderWith = async (behavior: FakeReaderBehavior) => {
+  const { readerPath, ocrModelsDirectory } = await install(behavior);
   return renderPdfWithDarkline({
     document: source,
     dpi: 72,
     ocrLanguage: "en",
-    darklinePath,
+    readerPath,
     ocrModelsDirectory,
   });
 };
@@ -152,8 +150,8 @@ const nothingFound = {
   }),
 };
 
-describe("local darkline PDF provider", () => {
-  test("renders and OCRs sequentially into the destructive rewrite contract", async () => {
+describe("local PDF provider", () => {
+  test("draws and reads every page into the destructive rewrite contract", async () => {
     const rendered = await renderWith({ lines: [[ALICE, BOB]] });
     expect(rendered.pages[0]?.observation.glyphs).toMatchObject([
       { start: 0, end: 5 },
@@ -218,7 +216,7 @@ describe("local darkline PDF provider", () => {
     });
   });
 
-  test("fills a word that darkline left out of its report", async () => {
+  test("fills a word that OCR left out of its report", async () => {
     const rendered = await renderWith({ ink: [BOB], lines: [[ALICE]] });
     expect(rendered.pages[0]?.observation.text).toBe("Alice");
     const [area, ...others] = rendered.pages[0]?.unreadAreas ?? [];
@@ -357,22 +355,20 @@ describe("local darkline PDF provider", () => {
     expect(detections).toBe(0);
   });
 
-  test("recognizes exactly the pixels it returns, not the source page", async () => {
-    const { callsPath, darklinePath, ocrModelsDirectory } = await install();
+  test("returns exactly the pixels the reader wrote", async () => {
+    const { callsPath, readerPath, ocrModelsDirectory } = await install();
     const rendered = await renderPdfWithDarkline({
       document: source,
       dpi: 72,
       ocrLanguage: "en",
-      darklinePath,
+      readerPath,
       ocrModelsDirectory,
     });
-    const [, render, ocr] = await callsFrom(callsPath);
+    const [call] = await callsFrom(callsPath);
     const published = createHash("sha256")
       .update(rendered.pages[0]?.pixels ?? new Uint8Array())
       .digest("hex");
-    expect(render?.pixelSha256).toBe(published);
-    expect(ocr?.pixelSha256).toBe(published);
-    expect(ocr?.args[2]).not.toBe(render?.args[2]);
+    expect(call?.pixelSha256).toBe(published);
   });
 
   test("covers accents and descenders outside the reported word box", async () => {
@@ -391,11 +387,7 @@ describe("local darkline PDF provider", () => {
       [80, 72],
     ];
     const rotated = await renderWith({
-      ocrReport: {
-        lines: [
-          { text: "Alice", words: [{ text: "Alice", quad, confidence: 1 }] },
-        ],
-      },
+      report: { lines: [[{ text: "Alice", quad, confidence: 1 }]] },
     });
     const turned = rotated.pages[0]?.observation.glyphs[0]?.bounds;
     expect(turned?.left).toBeCloseTo(80 - 3.6, 6);
@@ -413,21 +405,21 @@ describe("local darkline PDF provider", () => {
   });
 
   test("passes no ambient environment and leaves no files behind", async () => {
-    const { callsPath, darklinePath, ocrModelsDirectory } = await install();
+    const { callsPath, readerPath, ocrModelsDirectory } = await install();
     process.env["STELLA_TEST_SECRET"] = "synthetic";
     try {
       await renderPdfWithDarkline({
         document: source,
         dpi: 72,
         ocrLanguage: "cs",
-        darklinePath,
+        readerPath,
         ocrModelsDirectory,
       });
     } finally {
       delete process.env["STELLA_TEST_SECRET"];
     }
     const calls = await callsFrom(callsPath);
-    expect(calls).toHaveLength(3);
+    expect(calls).toHaveLength(1);
     for (const { environment } of calls) {
       expect(environment).not.toHaveProperty("STELLA_TEST_SECRET");
       const home = environment["HOME"] ?? "";
@@ -436,19 +428,19 @@ describe("local darkline PDF provider", () => {
       expect(environment["TMPDIR"]).toBe(home);
       expect(existsSync(dirname(home))).toBeFalse();
     }
-    expect(calls[2]?.args).toEqual(
-      expect.arrayContaining([
-        "--engine=paddle",
-        "--force",
-        "--lang=cs",
-        `--models=${ocrModelsDirectory}`,
-        "--no-cache",
-      ]),
-    );
+    expect(calls[0]?.args).toEqual([
+      expect.stringMatching(/^--source=.*source\.pdf$/u),
+      "--page=1",
+      "--height=792",
+      "--dpi=72",
+      `--models=${ocrModelsDirectory}`,
+      "--language=cs",
+      expect.stringMatching(/^--output=.*page-1\.rgb$/u),
+    ]);
   });
 
   test("leaves no files behind for any spelling of the temporary folder", async () => {
-    const { callsPath, darklinePath, ocrModelsDirectory } = await install();
+    const { callsPath, readerPath, ocrModelsDirectory } = await install();
     const temporary = join(fakeDirectory, "temporary files");
     await mkdir(temporary);
     const before = process.env["TMPDIR"];
@@ -464,7 +456,7 @@ describe("local darkline PDF provider", () => {
           document: source,
           dpi: 72,
           ocrLanguage: "en",
-          darklinePath,
+          readerPath,
           ocrModelsDirectory,
         });
         expect(await readdir(temporary)).toEqual([]);
@@ -474,19 +466,18 @@ describe("local darkline PDF provider", () => {
       else process.env["TMPDIR"] = before;
     }
     const calls = await callsFrom(callsPath);
-    for (const { args } of calls.filter(
-      ({ args: [first] }) => first === "--json",
-    )) {
-      expect(isAbsolute(args[2] ?? "")).toBeTrue();
+    expect(calls).toHaveLength(4);
+    for (const { args } of calls) {
+      expect(isAbsolute(args[0]?.replace("--source=", "") ?? "")).toBeTrue();
     }
   });
 
   test("rejects paths with control characters before execution", async () => {
-    const { callsPath, darklinePath, ocrModelsDirectory } = await install();
+    const { callsPath, readerPath, ocrModelsDirectory } = await install();
     for (const paths of [
-      { darklinePath: `${darklinePath}\n`, ocrModelsDirectory },
-      { darklinePath: `\u001b[2J${darklinePath}`, ocrModelsDirectory },
-      { darklinePath, ocrModelsDirectory: `${ocrModelsDirectory}\u0085` },
+      { readerPath: `${readerPath}\n`, ocrModelsDirectory },
+      { readerPath: `\u001b[2J${readerPath}`, ocrModelsDirectory },
+      { readerPath, ocrModelsDirectory: `${ocrModelsDirectory}\u0085` },
     ]) {
       expect(
         await rejectionOf(
@@ -503,8 +494,8 @@ describe("local darkline PDF provider", () => {
   });
 
   test("rejects mixed, option-shaped and unreadable OCR languages before execution", async () => {
-    const { callsPath, darklinePath, ocrModelsDirectory } = await install();
-    // darkline would read the last three in the wrong alphabet without an error.
+    const { callsPath, readerPath, ocrModelsDirectory } = await install();
+    // The models would read the last three in the wrong alphabet without an error.
     for (const language of ["cs+de", "--psm", "", "eng", "ru", "el", "vi"]) {
       expect(
         await rejectionOf(
@@ -513,7 +504,7 @@ describe("local darkline PDF provider", () => {
             dpi: 72,
             // @ts-expect-error JavaScript callers can pass any string.
             ocrLanguage: language,
-            darklinePath,
+            readerPath,
             ocrModelsDirectory,
           }),
         ),
@@ -525,42 +516,46 @@ describe("local darkline PDF provider", () => {
     expect(existsSync(callsPath)).toBeFalse();
   });
 
-  test("accepts only the pinned darkline version", async () => {
-    const [major = 0, minor = 0, patch = 0] = darkline.version
-      .split(".")
-      .map(Number);
-    for (const version of [
-      `${major}.${minor}.${patch + 1}`,
-      `${major + 1}.0.0`,
-      `${major}.${minor - 1}.99`,
-      `${darkline.version}-beta.1`,
+  test("accepts only a reader of its own version", async () => {
+    for (const report of [
+      { darkline: "1.0.0" },
+      { darkline: null },
+      { engine: "vision" },
+      { engine: "paddle:PP-OCRv6_tiny_det+PP-OCRv6_tiny_rec" },
     ]) {
-      expect(
-        await rejectionOf(renderWith({ versionOutput: `darkline ${version}` })),
-      ).toMatchObject({
+      expect(await rejectionOf(renderWith({ report }))).toMatchObject({
         code: PDF_LOCAL_PROVIDER_ERROR_CODES.unsupportedVersion,
-        message: expect.stringContaining(`releases/tag/v${darkline.version}`),
-      });
-    }
-    for (const versionOutput of ["", `other ${darkline.version}`]) {
-      expect(await rejectionOf(renderWith({ versionOutput }))).toMatchObject({
-        code: PDF_LOCAL_PROVIDER_ERROR_CODES.invalidOutput,
       });
     }
   });
 
-  test("documents the pinned release in the install steps", () => {
-    const readme = readFileSync(
-      join(import.meta.dir, "../../README.md"),
-      "utf8",
+  test("builds the reader from one commit of darkline", () => {
+    const repositoryFile = (path: string): string =>
+      readFileSync(join(import.meta.dir, "../../../..", path), "utf8");
+    const { revision, version } = darkline;
+    const manifests = ["crates/anonymize-pdf-reader/Cargo.toml", "Cargo.toml"];
+    const sources = manifests.flatMap((path) =>
+      Array.from(
+        repositoryFile(path).matchAll(
+          /^git = "https:\/\/github\.com\/anomalyco\/darkline"\n(.*)$/gmu,
+        ),
+        ([, pin]) => pin,
+      ),
     );
-    const versions = readme.match(/(?<=darkline[- ]|\/v)\d+\.\d+\.\d+/gu);
-    const revisions = readme.match(/\b[0-9a-f]{40}\b/gu);
-    expect(new Set(versions)).toEqual(new Set([darkline.version]));
-    expect(new Set(revisions)).toEqual(new Set([darkline.revision]));
+    // Two libraries and the nine that darkline changes.
+    expect(sources).toEqual(
+      Array.from({ length: 11 }, () => `tag = "v${version}"`),
+    );
+    const locked = repositoryFile("Cargo.lock").match(
+      /(?<=anomalyco\/darkline)[^"]*/gu,
+    );
+    expect(new Set(locked)).toEqual(new Set([`?tag=v${version}#${revision}`]));
+    expect(repositoryFile("crates/anonymize-pdf-reader/src/page.rs")).toContain(
+      `DARKLINE_VERSION: &str = "${version}"`,
+    );
   });
 
-  test("says where to get darkline when it is missing", async () => {
+  test("names the supported systems when there is no reader", async () => {
     const { ocrModelsDirectory } = await install();
     expect(
       await rejectionOf(
@@ -568,42 +563,56 @@ describe("local darkline PDF provider", () => {
           document: source,
           dpi: 72,
           ocrLanguage: "en",
-          darklinePath: join(fakeDirectory, "missing"),
+          readerPath: join(fakeDirectory, "missing"),
           ocrModelsDirectory,
         }),
       ),
     ).toMatchObject({
       code: PDF_LOCAL_PROVIDER_ERROR_CODES.executableFailed,
-      message: expect.stringMatching(
-        /ENOENT.*releases\/tag\/v.*pass its path$/u,
-      ),
+      message: expect.stringMatching(/ENOENT.*macOS.*glibc.*Windows/u),
     });
+    expect(installedReaderFiles("linux", "x64").readerPath).toEndWith(
+      join("reader", "linux-x64", "stella-anonymize-pdf-reader"),
+    );
+    expect(installedReaderFiles("win32", "x64").readerPath).toEndWith(".exe");
+    for (const [platform, architecture] of [
+      ["freebsd", "x64"],
+      ["win32", "arm64"],
+      ["linux", "ia32"],
+    ]) {
+      expect(
+        installedReaderFiles(platform, architecture).readerPath,
+      ).toBeNull();
+    }
   });
 
-  test("names the command that installs missing OCR models", async () => {
-    const { callsPath, darklinePath } = await install();
-    const ocrModelsDirectory = join(fakeDirectory, "client's models");
-    expect(
-      await rejectionOf(
-        renderPdfWithDarkline({
-          document: source,
-          dpi: 72,
-          ocrLanguage: "en",
-          darklinePath,
-          ocrModelsDirectory,
-        }),
-      ),
-    ).toMatchObject({
-      code: PDF_LOCAL_PROVIDER_ERROR_CODES.ocrModelsMissing,
-      message: expect.stringContaining(
-        `(on Windows, in Git Bash): curl -fsSL https://raw.githubusercontent.com/anomalyco/darkline/${darkline.revision}/crates/ocr/scripts/fetch-models.sh | READER_OCR_MODELS='${fakeDirectory}/client'\\''s models' sh`,
-      ),
-    });
+  test("never searches PATH for a reader", async () => {
+    const { callsPath, readerPath, ocrModelsDirectory } = await install();
+    const before = process.env["PATH"];
+    process.env["PATH"] = `${dirname(readerPath)}:${before ?? ""}`;
+    try {
+      expect(
+        await rejectionOf(
+          renderPdfWithDarkline({
+            document: source,
+            dpi: 72,
+            ocrLanguage: "en",
+            readerPath: basename(readerPath),
+            ocrModelsDirectory,
+          }),
+        ),
+      ).toMatchObject({
+        code: PDF_LOCAL_PROVIDER_ERROR_CODES.executableFailed,
+      });
+    } finally {
+      if (before === undefined) delete process.env["PATH"];
+      else process.env["PATH"] = before;
+    }
     expect(existsSync(callsPath)).toBeFalse();
   });
 
   test("requires the model that recognizes sideways pages", async () => {
-    const { callsPath, darklinePath, ocrModelsDirectory } = await install();
+    const { callsPath, readerPath, ocrModelsDirectory } = await install();
     await rm(
       join(ocrModelsDirectory, "PP-LCNet_x1_0_doc_ori", "inference.onnx"),
     );
@@ -613,7 +622,7 @@ describe("local darkline PDF provider", () => {
           document: source,
           dpi: 72,
           ocrLanguage: "en",
-          darklinePath,
+          readerPath,
           ocrModelsDirectory,
         }),
       ),
@@ -624,19 +633,20 @@ describe("local darkline PDF provider", () => {
     expect(existsSync(callsPath)).toBeFalse();
   });
 
-  const malformedPages: readonly FakeDarklineBehavior[] = [
-    { pageAlpha: 254 },
+  const malformedPages: readonly FakeReaderBehavior[] = [
     { pageBytesDropped: 1 },
-    { pageBytesDropped: 40 },
+    { pageBytesDropped: 612 * 3 },
     { pagePoints: { width: 612, height: 700 } },
-    { renderPage: { truncated: true } },
-    { renderPage: { page: 2 } },
-    { renderPage: { width: 611 } },
-    { renderPage: { height: 794 } },
-    { renderPage: { width: "612" } },
+    { report: { page: 2 } },
+    { report: { width: 611 } },
+    { report: { height: 794 } },
+    { report: { width: "612" } },
+    { output: "" },
+    { output: "{" },
+    { output: "[]" },
   ];
   test.each(malformedPages)(
-    "fails closed on malformed renderer output: %j",
+    "fails closed on malformed page output: %j",
     async (behavior) => {
       expect(await rejectionOf(renderWith(behavior))).toMatchObject({
         code: PDF_LOCAL_PROVIDER_ERROR_CODES.invalidOutput,
@@ -654,33 +664,23 @@ describe("local darkline PDF provider", () => {
       [72, 92],
     ],
   };
-  const line = (fields: Readonly<Record<string, unknown>>) => ({
-    ocrReport: {
-      word_count: 1,
-      lines: [{ text: "Alice", words: [word], ...fields }],
-    },
+  const withWord = (fields: Readonly<Record<string, unknown>>) => ({
+    report: { wordCount: 1, lines: [[{ ...word, ...fields }]] },
   });
-  const incompleteReports: readonly FakeDarklineBehavior[] = [
-    { ocrReport: { schema: "reader.ocr/2" } },
-    { ocrReport: { engine: "vision" } },
-    { ocrReport: { engine: "paddle:PP-OCRv6_tiny_det+PP-OCRv6_tiny_rec" } },
-    { ocrReport: { page: 2 } },
-    { ocrReport: { width: 300 } },
-    { ocrReport: { regions: [] } },
-    { ocrReport: { regions: [{ whole_page: false }] } },
-    { ocrReport: { word_count: 2 } },
-    { ocrReport: { lines: null } },
-    line({ text: "Alice Bob" }),
-    line({ text: "Bob Alice" }),
-    line({ text: "Bob" }),
-    line({ words: [] }),
-    line({ text: "Ali\u0000ce" }),
-    line({ words: [{ ...word, text: "" }] }),
-    line({ words: [{ ...word, quad: word.quad.slice(1) }] }),
-    line({ words: [{ ...word, quad: [[72, null], ...word.quad.slice(1)] }] }),
-    line({ words: [{ ...word, quad: word.quad.map(() => [72, 80]) }] }),
-    line({ words: [{ ...word, confidence: undefined }] }),
-    line({ words: [{ ...word, confidence: 50 }] }),
+  const incompleteReports: readonly FakeReaderBehavior[] = [
+    { report: { schema: "stella.pdf-reader/2" } },
+    { report: { wordCount: 2 } },
+    { report: { wordCount: null } },
+    { report: { lines: null } },
+    { report: { lines: [null] } },
+    { report: { lines: [["Alice"]] } },
+    withWord({ text: "Ali\u0000ce" }),
+    withWord({ text: "" }),
+    withWord({ quad: word.quad.slice(1) }),
+    withWord({ quad: [[72, null], ...word.quad.slice(1)] }),
+    withWord({ quad: word.quad.map(() => [72, 80]) }),
+    withWord({ confidence: null }),
+    withWord({ confidence: 50 }),
     { lines: [[{ ...ALICE, left: 700 }]] },
   ];
   test.each(incompleteReports)(
@@ -693,15 +693,18 @@ describe("local darkline PDF provider", () => {
   );
 
   test.each([
-    ["render", { signal: "SIGSEGV" }, "page 2 (stopped by SIGSEGV)"],
-    ["render", { exitCode: 6 }, "page 2 (exit code 6)"],
-    ["ocr", { signal: "SIGABRT" }, "page 2 (stopped by SIGABRT)"],
-    ["ocr", { signal: "SIGKILL" }, "page 2 (stopped by SIGKILL)"],
+    [
+      { signal: "SIGSEGV" },
+      "page 2 could not be drawn and read (stopped by SIGSEGV)",
+    ],
+    [{ signal: "SIGABRT" }, "(stopped by SIGABRT)"],
+    [{ signal: "SIGKILL" }, "(stopped by SIGKILL)"],
+    [{ exitCode: 6 }, "(exit code 6)"],
   ] as const)(
-    "rejects the document when darkline dies after its output: %s %j",
-    async (step, end, message) => {
-      const { callsPath, darklinePath, ocrModelsDirectory } = await install({
-        ends: { step, page: 2, ...end },
+    "rejects the document when the reader dies after its output: %j",
+    async (end, message) => {
+      const { callsPath, readerPath, ocrModelsDirectory } = await install({
+        ends: { page: 2, ...end },
       });
       expect(
         await rejectionOf(
@@ -709,7 +712,7 @@ describe("local darkline PDF provider", () => {
             document: pdfWithPageSize(612, 792, 2),
             dpi: 72,
             ocrLanguage: "en",
-            darklinePath,
+            readerPath,
             ocrModelsDirectory,
           }),
         ),
@@ -723,14 +726,14 @@ describe("local darkline PDF provider", () => {
     },
   );
 
-  test("rejects projected raster limits before invoking darkline", async () => {
+  test("rejects projected raster limits before starting the reader", async () => {
     expect(
       await rejectionOf(
         renderPdfWithDarkline({
           document: pdfWithPageSize(100_000, 100_000),
           dpi: 72,
           ocrLanguage: "en",
-          darklinePath: join(fakeDirectory, "must-not-run-darkline"),
+          readerPath: join(fakeDirectory, "must-not-run"),
           ocrModelsDirectory: join(fakeDirectory, "must-not-be-read"),
         }),
       ),
@@ -740,14 +743,14 @@ describe("local darkline PDF provider", () => {
   });
 
   test("keeps fractional native page geometry instead of pixel rounding", async () => {
-    const { darklinePath, ocrModelsDirectory } = await install({
+    const { readerPath, ocrModelsDirectory } = await install({
       pagePoints: { width: 595.28, height: 841.89 },
     });
     const rendered = await renderPdfWithDarkline({
       document: pdfWithPageSize(595.28, 841.89),
       dpi: 72,
       ocrLanguage: "en",
-      darklinePath,
+      readerPath,
       ocrModelsDirectory,
     });
 
@@ -758,14 +761,14 @@ describe("local darkline PDF provider", () => {
   });
 
   test("accepts an A4 page scanned at 100 DPI", async () => {
-    const { darklinePath, ocrModelsDirectory } = await install({
+    const { readerPath, ocrModelsDirectory } = await install({
       pagePoints: { width: 595.44, height: 841.68 },
     });
     const observed = await renderPdfWithDarkline({
       document: pdfWithPageSize(595.44, 841.68),
       dpi: 300,
       ocrLanguage: "en",
-      darklinePath,
+      readerPath,
       ocrModelsDirectory,
     });
     expect(observed.pages[0]).toMatchObject({
@@ -775,8 +778,8 @@ describe("local darkline PDF provider", () => {
   });
 
   test("bounds hung executables with a timeout", async () => {
-    const { darklinePath, ocrModelsDirectory } = await install({
-      versionDelayMs: 1000,
+    const { readerPath, ocrModelsDirectory } = await install({
+      delayMs: 10_000,
     });
     expect(
       await rejectionOf(
@@ -784,13 +787,14 @@ describe("local darkline PDF provider", () => {
           document: source,
           dpi: 72,
           ocrLanguage: "en",
-          darklinePath,
+          readerPath,
           ocrModelsDirectory,
-          timeoutMs: 100,
+          timeoutMs: 1000,
         }),
       ),
     ).toMatchObject({
-      code: PDF_LOCAL_PROVIDER_ERROR_CODES.executableFailed,
+      code: PDF_LOCAL_PROVIDER_ERROR_CODES.pageFailed,
+      message: expect.stringContaining("took longer than 1000 ms"),
     });
   });
 });

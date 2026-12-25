@@ -9,7 +9,6 @@ import {
   anonymizePdfRaster,
   describeUnreadPages,
   isPdfOcrLanguage,
-  PDF_DARKLINE_VERSION,
   PDF_DOCUMENT_MAX_BYTES,
   PDF_OCR_LANGUAGES,
   PDF_UNREAD_AREA_ACTIONS,
@@ -47,7 +46,7 @@ type PdfCommand =
       ocrLanguage: PdfOcrLanguage;
       dpi: number;
       timeoutMs: number;
-      darklinePath?: string | undefined;
+      readerPath?: string | undefined;
       ocrModelsDirectory?: string | undefined;
       fillRgb: readonly [number, number, number];
       unreadAreas: PdfUnreadAreaAction;
@@ -59,12 +58,12 @@ type PdfCommand =
 const PDF_HELP = `Usage:
   anonymize pdf anonymize [options] <input.pdf>
 
-Render and OCR every page with a locally installed darkline
-${PDF_DARKLINE_VERSION}, run stella detection, and write a verified,
-fresh image-only PDF. The command never overwrites the input or an existing
-output and rejects symlink inputs. Searchability, accessibility, signatures,
-forms, links, metadata, attachments, and other interactive structure are
-deliberately removed.
+Render and OCR every page on this computer, run stella detection, and write a
+verified, fresh image-only PDF. The PDF reader and its OCR models are part of
+this program; nothing is downloaded. The command never overwrites the input or
+an existing output and rejects symlink inputs. Searchability, accessibility,
+signatures, forms, links, metadata, attachments, and other interactive
+structure are deliberately removed.
 
 Required options:
   -o, --output <path>          New PDF output path
@@ -72,9 +71,10 @@ Required options:
 
 Provider options:
       --dpi <n>                Integer render DPI from 72 to 600 (default: 300)
-      --darkline <path>        darkline executable (default: darkline on PATH)
-      --ocr-models <dir>       OCR models (default: ~/.cache/reader-ocr/models)
-      --timeout-ms <n>         Per-process timeout, 100-300000 (default: 120000)
+      --pdf-reader <path>      Another build of the PDF reader (default: the
+                               included one)
+      --ocr-models <dir>       OCR models (default: the included ones)
+      --timeout-ms <n>         Timeout per page, 100-300000 (default: 120000)
       --fill-rgb <r,g,b>       Destructive fill color (default: 0,0,0)
       --unread-areas <action>  What to do with writing that OCR did not read,
                                for example poor print, handwriting, stamps and
@@ -96,10 +96,9 @@ Output options:
 
 OCR languages: ${PDF_OCR_LANGUAGES.join(" ")}
 
-The OCR models are never downloaded automatically; when they are missing, the
-error prints the command that installs them. The certificate proves a fresh
-image-only structure and requested pixel rewrite; it does not prove perfect OCR
-or detector recall and always reports piiCleanGuaranteed=false.
+The certificate proves a fresh image-only structure and requested pixel
+rewrite; it does not prove perfect OCR or detector recall and always reports
+piiCleanGuaranteed=false.
 `;
 
 const PDF_PARSE_CONFIG = {
@@ -109,7 +108,7 @@ const PDF_PARSE_CONFIG = {
     output: { type: "string", short: "o" },
     "ocr-language": { type: "string" },
     dpi: { type: "string" },
-    darkline: { type: "string" },
+    "pdf-reader": { type: "string" },
     "ocr-models": { type: "string" },
     "timeout-ms": { type: "string" },
     "fill-rgb": { type: "string" },
@@ -240,7 +239,7 @@ const parsePdfCommand = (argv: readonly string[]): PdfCommand => {
       100,
       300_000,
     ),
-    darklinePath: parsed.values.darkline,
+    readerPath: parsed.values["pdf-reader"],
     ocrModelsDirectory: parsed.values["ocr-models"],
     fillRgb: fillOption(parsed.values["fill-rgb"]),
     unreadAreas: unreadAreasOption(parsed.values["unread-areas"]),
@@ -412,7 +411,7 @@ export const runPdfCommand = async ({
     ocrLanguage: command.ocrLanguage,
     dpi: command.dpi,
     timeoutMs: command.timeoutMs,
-    darklinePath: command.darklinePath,
+    readerPath: command.readerPath,
     ocrModelsDirectory: command.ocrModelsDirectory,
   });
   const result = anonymizePdfRaster({

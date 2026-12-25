@@ -40,7 +40,6 @@ import {
 import {
   anonymizePdfRaster,
   describeUnreadPages,
-  PDF_DARKLINE_VERSION,
   PDF_DOCUMENT_MAX_BYTES,
   PDF_LOCAL_PROVIDER_ERROR_CODES,
   PDF_OCR_LANGUAGES,
@@ -102,12 +101,9 @@ const mapPdfToolchainError = (error: unknown): unknown => {
     );
   switch (error.code) {
     case PDF_LOCAL_PROVIDER_ERROR_CODES.executableFailed:
-      return unavailable(
-        `Install darkline ${PDF_DARKLINE_VERSION} on PATH, or start the server with --darkline.`,
-      );
     case PDF_LOCAL_PROVIDER_ERROR_CODES.ocrModelsMissing:
     case PDF_LOCAL_PROVIDER_ERROR_CODES.unsupportedVersion:
-      // These messages name the missing dependency and how to install it.
+      // These messages name the missing part and how to repair the installation.
       return unavailable(error.message);
     case PDF_LOCAL_PROVIDER_ERROR_CODES.pageFailed:
       return new AnonymizeSurfaceError("validation_error", error.message, {
@@ -898,7 +894,7 @@ const pdfInput: z.ZodObject<{
 });
 
 export type LocalPdfProviderConfiguration = {
-  darklinePath?: string | undefined;
+  readerPath?: string | undefined;
   ocrModelsDirectory?: string | undefined;
 };
 
