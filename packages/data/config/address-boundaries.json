@@ -1,6 +1,7 @@
 {
   "_comment": "Boundary words that signal the end of an address span. Multi-language. Used by address seed detector to stop expansion.",
   "cs": [
+    "dále",
     "jednající",
     "jednajícím",
     "jejímž jménem",
@@ -150,6 +151,7 @@
     "DIČ",
     "IČ DPH",
     "bankové spojenie",
+    "ďalej",
     "číslo účtu",
     "konajúci",
     "konajúca",

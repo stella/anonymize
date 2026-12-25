@@ -21,6 +21,11 @@ use crate::labels::{ADDRESS_LABEL, PERSON_LABEL};
 use crate::resolution::{DetectionSource, PipelineEntity};
 use crate::types::Result;
 
+/// Names that must be sure before a list vouches for its other members.
+const MIN_SURE_LIST_NAMES: usize = 2;
+const MAX_LIST_JOINT_BYTES: usize = 24;
+/// "ml.", "st.", "jun."
+const MAX_GENERATION_BYTES: usize = 4;
 /// Shortest name the clues may announce: one word alone is too ambiguous.
 const MIN_NAME_WORDS: usize = 2;
 /// Longest name, in words, and longest gap between two of them.
@@ -71,6 +76,8 @@ pub struct PersonClueWeights {
   pub personal_data: i32,
   /// The document already named somebody with this surname.
   pub introduced: i32,
+  /// The name stands in a list with two or more names that are sure.
+  pub listed: i32,
   /// Per word that is no name: listed, or written in lower case elsewhere in
   /// the document.
   pub common_word: i32,
@@ -101,6 +108,7 @@ pub struct PersonClueData {
   pub common_endings: Vec<String>,
   pub common_words: Vec<String>,
   pub places: Vec<String>,
+  pub list_words: Vec<String>,
   pub post_nominals: Vec<String>,
   pub legal_forms: Vec<String>,
 }
@@ -116,6 +124,7 @@ impl PersonClueData {
       &self.common_endings,
       &self.common_words,
       &self.places,
+      &self.list_words,
       &self.post_nominals,
       &self.legal_forms,
     ]
@@ -136,6 +145,7 @@ pub(super) struct PreparedPersonClues {
   common_endings: Vec<String>,
   common_words: HashSet<String>,
   places: Phrases,
+  list_words: HashSet<String>,
   post_nominal_words: HashSet<String>,
   post_nominals: Suffixes,
   legal_forms: Suffixes,
@@ -154,6 +164,7 @@ impl PreparedPersonClues {
       common_endings: data.common_endings,
       common_words: lower_string_set(data.common_words),
       places: Phrases::read_backwards(&data.places),
+      list_words: lower_string_set(data.list_words),
       post_nominal_words: data
         .post_nominals
         .iter()
@@ -640,16 +651,43 @@ impl PreparedNameCorpusData {
     let mut known = KnownSpans::new(deny_list_entities, |word| {
       self.is_title(&word.to_lowercase())
     });
+    let mut names: Vec<Option<Range<usize>>> = runs
+      .iter()
+      .map(|run| self.announced_name(clues, &document, run, false, &mut known))
+      .collect();
+    // A name vouches for its neighbours in a list only once it is sure of
+    // itself, so the lists are read after every run had its own chance.
+    let sure =
+      sure_names(&document, &runs, &names, deny_list_entities, |word| {
+        self.is_title(&word.to_lowercase())
+      });
+    let listed = clues.listed_beside_names(&document, &runs, &sure);
+    if listed.contains(&true) {
+      let mut known_in_lists = KnownSpans::new(deny_list_entities, |word| {
+        self.is_title(&word.to_lowercase())
+      });
+      for ((run, is_listed), name) in runs.iter().zip(listed).zip(&mut names) {
+        if is_listed {
+          *name = self.announced_name(
+            clues,
+            &document,
+            run,
+            true,
+            &mut known_in_lists,
+          );
+        }
+      }
+    }
+
     let mut entities = Vec::new();
     let mut open = Vec::new();
-    for run in runs {
-      let Some(found) = self.announced_name(clues, &document, &run, &mut known)
-      else {
+    for (run, name) in runs.into_iter().zip(names) {
+      let Some(name) = name else {
         open.push(run);
         continue;
       };
-      self.introduce(&document, &found, &mut introduced);
-      entities.push(person(&document, &found)?);
+      self.introduce(&document, &name, &mut introduced);
+      entities.push(person(&document, &name)?);
     }
 
     if introduced.surnames.0.is_empty() {
@@ -680,6 +718,7 @@ impl PreparedNameCorpusData {
     clues: &PreparedPersonClues,
     document: &Document<'_>,
     run: &Run,
+    listed: bool,
     known: &mut KnownSpans,
   ) -> Option<Range<usize>> {
     if run.words.len() < MIN_NAME_WORDS {
@@ -696,7 +735,7 @@ impl PreparedNameCorpusData {
         let wraps = run
           .wrapped_at
           .is_some_and(|at| words.start < at && at < words.end);
-        self.reaches_threshold(clues, document, words, wraps, known)
+        self.reaches_threshold(clues, document, words, wraps, listed, known)
       })
   }
 
@@ -732,6 +771,7 @@ impl PreparedNameCorpusData {
     document: &Document<'_>,
     words: &Range<usize>,
     wraps: bool,
+    listed: bool,
     known: &mut KnownSpans,
   ) -> bool {
     if !(MIN_NAME_WORDS..=MAX_NAME_WORDS).contains(&words.len()) {
@@ -791,6 +831,7 @@ impl PreparedNameCorpusData {
       clues.personal_data_after(document, words.end),
       weights.personal_data,
     ));
+    points = points.saturating_add(when(listed, weights.listed));
     if points < clues.threshold {
       return false;
     }
@@ -1035,6 +1076,80 @@ impl PreparedPersonClues {
     None
   }
 
+  /// Marks the runs of name length that stand in a list with at least
+  /// `MIN_SURE_LIST_NAMES` sure names.
+  fn listed_beside_names(
+    &self,
+    document: &Document<'_>,
+    runs: &[Run],
+    sure: &[bool],
+  ) -> Vec<bool> {
+    let mut listed = Vec::with_capacity(runs.len());
+    let mut rest = runs;
+    while !rest.is_empty() {
+      let joints = rest
+        .windows(2)
+        .take_while(|pair| match pair {
+          [left, right] => self.is_list_joint(document, left, right),
+          _ => false,
+        })
+        .count();
+      let (list, after) = rest.split_at(joints.saturating_add(1));
+      let sure_here = sure.get(listed.len()..).unwrap_or_default();
+      let names = sure_here.iter().take(list.len()).filter(|is| **is).count();
+      for (run, is_sure) in list.iter().zip(sure_here) {
+        listed.push(
+          !is_sure
+            && names >= MIN_SURE_LIST_NAMES
+            && (MIN_NAME_WORDS..=MAX_NAME_WORDS).contains(&run.words.len()),
+        );
+      }
+      rest = after;
+    }
+    listed
+  }
+
+  /// A comma, a semicolon or a conjunction, and nothing else but degrees and
+  /// "ml." after the left name.
+  fn is_list_joint(
+    &self,
+    document: &Document<'_>,
+    left: &Run,
+    right: &Run,
+  ) -> bool {
+    let (Some(left), Some(right)) =
+      (document.span(&left.words), document.span(&right.words))
+    else {
+      return false;
+    };
+    let gap = document.between(left.end, right.start);
+    if gap.len() > MAX_LIST_JOINT_BYTES || gap.matches('\n').count() > 1 {
+      return false;
+    }
+    let mut joined = gap.contains([',', ';']);
+    for word in gap
+      .split(|ch: char| ch.is_whitespace() || matches!(ch, ',' | ';'))
+      .filter(|word| !word.is_empty())
+    {
+      let lower = word.to_lowercase();
+      if self.list_words.contains(&lower) {
+        joined = true;
+        continue;
+      }
+      let is_generation = word == lower
+        && word.ends_with('.')
+        && word.len() <= MAX_GENERATION_BYTES;
+      let is_degree = lower
+        .split('.')
+        .filter(|part| !part.is_empty())
+        .all(|part| self.post_nominal_words.contains(part));
+      if !is_generation && !is_degree {
+        return false;
+      }
+    }
+    joined
+  }
+
   /// Whether birth date, birth number or residence follow, past degrees.
   fn personal_data_after(&self, document: &Document<'_>, end: usize) -> bool {
     let Some(mut previous) =
@@ -1105,6 +1220,28 @@ impl PreparedPersonClues {
 }
 
 /// `602 00` or `60200` ends at the word `last`.
+/// Which runs are a name by themselves: found by their clues, or a name the
+/// deny list knows.
+fn sure_names(
+  document: &Document<'_>,
+  runs: &[Run],
+  found: &[Option<Range<usize>>],
+  deny_list_entities: &[PipelineEntity],
+  is_title: impl Fn(&str) -> bool,
+) -> Vec<bool> {
+  let mut known = KnownSpans::new(deny_list_entities, is_title);
+  runs
+    .iter()
+    .zip(found)
+    .map(|(run, found)| {
+      let known = document
+        .span(&run.words)
+        .is_some_and(|span| known.under(&span) == Known::Name);
+      known || found.is_some()
+    })
+    .collect()
+}
+
 fn ends_postal_code(document: &Document<'_>, last: usize) -> bool {
   let digits = |index: usize| {
     document
@@ -1192,6 +1329,7 @@ mod tests {
     party_label: 1,
     personal_data: 4,
     introduced: 6,
+    listed: 4,
     common_word: -3,
     capitalized_neighbor: -3,
     sentence_start: -1,
@@ -1205,14 +1343,14 @@ mod tests {
     values.iter().map(ToString::to_string).collect()
   }
 
-  fn corpus(weights: PersonClueWeights) -> PreparedNameCorpusData {
+  fn corpus(weights: &PersonClueWeights) -> PreparedNameCorpusData {
     PreparedNameCorpusData::new(NameCorpusData {
       first_names: strings(&["Pavel"]),
       surnames: strings(&["Kobza"]),
       title_tokens: strings(&["ing"]),
       person_clues: Some(PersonClueData {
         threshold: 5,
-        weights,
+        weights: *weights,
         person_labels: strings(&["zaměstnanec", "kontaktní osobou"]),
         party_labels: strings(&["kupující"]),
         connectors: strings(&["je", "objednatele"]),
@@ -1221,6 +1359,7 @@ mod tests {
         common_endings: strings(&["ství"]),
         common_words: strings(&["smlouva", "strana"]),
         places: strings(&["ulice", "obec"]),
+        list_words: strings(&["a"]),
         post_nominals: strings(&["Ph.D.", "MBA"]),
         legal_forms: strings(&["s.r.o.", "státní podnik"]),
       }),
@@ -1228,7 +1367,7 @@ mod tests {
     })
   }
 
-  fn names(weights: PersonClueWeights, text: &str) -> Vec<String> {
+  fn names(weights: &PersonClueWeights, text: &str) -> Vec<String> {
     corpus(weights)
       .detect_supplemental(text, &[])
       .expect("detection succeeds")
@@ -1270,8 +1409,8 @@ mod tests {
       ),
     ];
     for (text, weakened) in cases {
-      assert_eq!(names(WEIGHTS, text).len(), 1, "{text}");
-      assert_eq!(names(weakened, text), Vec::<String>::new(), "{text}");
+      assert_eq!(names(&WEIGHTS, text).len(), 1, "{text}");
+      assert_eq!(names(&weakened, text), Vec::<String>::new(), "{text}");
     }
   }
 
@@ -1299,8 +1438,8 @@ mod tests {
       ),
     ];
     for (text, weakened) in cases {
-      assert_eq!(names(WEIGHTS, text), Vec::<String>::new(), "{text}");
-      assert_eq!(names(weakened, text).len(), 1, "{text}");
+      assert_eq!(names(&WEIGHTS, text), Vec::<String>::new(), "{text}");
+      assert_eq!(names(&weakened, text).len(), 1, "{text}");
     }
   }
 
@@ -1310,18 +1449,18 @@ mod tests {
                 Brumlák dodá zboží. Bez Brumláka to nejde, s Brumlákem ano.";
 
     assert_eq!(
-      names(WEIGHTS, text),
+      names(&WEIGHTS, text),
       ["Zorislav Brumlák", "Brumlák", "Brumláka", "Brumlákem"]
     );
     assert_eq!(
       names(
-        WEIGHTS,
+        &WEIGHTS,
         "zaměstnanec Zorislav Brumlák přišel\n\nBez Brumláka"
       ),
       ["Zorislav Brumlák", "Brumláka"]
     );
     assert_eq!(
-      names(WEIGHTS, "dnes Brumlák dodá zboží"),
+      names(&WEIGHTS, "dnes Brumlák dodá zboží"),
       Vec::<String>::new()
     );
   }
@@ -1372,6 +1511,6 @@ mod tests {
   fn long_name_lists_yield_each_name_once() {
     let line = "dnes zaměstnanec Zorislav Brumlák přišel.\n";
 
-    assert_eq!(names(WEIGHTS, &line.repeat(2_000)).len(), 2_000);
+    assert_eq!(names(&WEIGHTS, &line.repeat(2_000)).len(), 2_000);
   }
 }

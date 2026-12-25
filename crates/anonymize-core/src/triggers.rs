@@ -498,6 +498,17 @@ pub(crate) fn process_trigger_matches(
       }
     }
 
+    // "Obec/město" labels a field; its second word does not open a name.
+    if rule.include_trigger
+      && full_text
+        .get(..offsets.validate_offset(found.start())?)
+        .and_then(|before| before.strip_suffix('/'))
+        .is_some_and(|before| before.ends_with(char::is_alphabetic))
+    {
+      record_trigger_rejection(&mut diagnostics, found, rule, "field-label");
+      continue;
+    }
+
     let entity_start = if rule.include_trigger {
       found.start()
     } else {
@@ -1122,17 +1133,23 @@ fn extract_address(
   }
 
   let mut end = 0;
+  let mut in_square_bracket = false;
   while end < value_text.len() && prefix_char_count(value_text, end) < max_len {
     let Some((ch, len)) = char_at_byte(value_text, end) else {
       break;
     };
-    if matches!(ch, '\n' | '(') {
+    // A closing bracket here closes the one around the label and its value.
+    if matches!(ch, '\n' | '(' | ')') || (ch == ']' && !in_square_bracket) {
       break;
     }
-    if matches!(ch, ' ' | '\t')
-      && address_stop_hit(value_text.get(end..)?.trim_start(), stop_keywords)
-    {
-      break;
+    in_square_bracket = ch == '[' || (in_square_bracket && ch != ']');
+    if matches!(ch, ' ' | '\t') {
+      let after = value_text.get(end..)?.trim_start();
+      if address_stop_hit(after, stop_keywords)
+        || (ch == '\t' && opens_labelled_field(after))
+      {
+        break;
+      }
     }
     if ch == '.' {
       let after_period = value_text.get(end.saturating_add(len)..)?;
@@ -2114,6 +2131,15 @@ fn address_stop_hit(text: &str, stop_keywords: &[String]) -> bool {
     || stop_keywords
       .iter()
       .any(|keyword| starts_with_stop(text, keyword))
+}
+
+/// "adresa: ...", "telefon: ...": a lower-case word with a colon at the start
+/// of a table column labels the next field.
+pub(crate) fn opens_labelled_field(text: &str) -> bool {
+  let word = text.split(char::is_whitespace).next().unwrap_or_default();
+  word.split_once(':').is_some_and(|(label, _)| {
+    label.chars().nth(2).is_some() && label.chars().all(char::is_lowercase)
+  })
 }
 
 /// Whether the text opens with an e-mail or web address. A postal address

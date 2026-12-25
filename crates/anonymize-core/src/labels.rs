@@ -13,6 +13,7 @@ pub(crate) const CREDIT_CARD_NUMBER_LABEL: &str = "credit card number";
 pub(crate) const COUNTRY_LABEL: &str = "country";
 pub(crate) const DATE_OF_BIRTH_LABEL: &str = "date of birth";
 pub(crate) const DATE_LABEL: &str = "date";
+pub(crate) const EMAIL_ADDRESS_LABEL: &str = "email address";
 const IBAN_LABEL: &str = "iban";
 pub(crate) const IP_ADDRESS_LABEL: &str = "ip address";
 pub(crate) const IDENTITY_CARD_NUMBER_LABEL: &str = "identity card number";

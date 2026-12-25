@@ -456,6 +456,7 @@ fn person_clues_from_binding(data: BindingPersonClueData) -> PersonClueData {
       party_label: weights.party_label,
       personal_data: weights.personal_data,
       introduced: weights.introduced,
+      listed: weights.listed,
       common_word: weights.common_word,
       capitalized_neighbor: weights.capitalized_neighbor,
       sentence_start: weights.sentence_start,
@@ -472,6 +473,7 @@ fn person_clues_from_binding(data: BindingPersonClueData) -> PersonClueData {
     common_endings: data.common_endings,
     common_words: data.common_words,
     places: data.places,
+    list_words: data.list_words,
     post_nominals: data.post_nominals,
     legal_forms: data.legal_forms,
   }

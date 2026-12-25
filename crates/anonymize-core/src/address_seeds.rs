@@ -10,6 +10,7 @@ use crate::processors::{DenyListFilterData, PatternSlice};
 use crate::resolution::{DetectionSource, PipelineEntity, SourceDetail};
 use crate::search::{SearchIndex, SearchOptions, SearchPattern};
 use crate::span_index::SpanIndex;
+use crate::triggers::opens_labelled_field;
 use crate::types::{Error, Result, SearchEngine, SearchMatch};
 
 const ADDRESS_SCORE_BASE: f64 = 0.5;
@@ -890,7 +891,9 @@ impl PreparedAddressSeedData {
     cluster: &SeedCluster,
     full_text: &str,
   ) -> SpanGrowth {
-    if !cluster.has_expandable_address_context() {
+    if !cluster.has_expandable_address_context()
+      || sentence_resumes_after_house_number(full_text, cluster)
+    {
       return SpanGrowth::None;
     }
     if cluster.ends_at_city() {
@@ -1002,8 +1005,13 @@ impl PreparedAddressSeedData {
     {
       nearest_boundary = nearest_boundary.min(boundary);
     }
-    if let Some(entity_boundary) = entity_index.nearest_right(right_pos) {
-      nearest_boundary = nearest_boundary.min(entity_boundary);
+    if let Some(entity_boundary) = entity_index.nearest_right(right_pos)
+      && entity_boundary < nearest_boundary
+    {
+      nearest_boundary = remaining
+        .get(..entity_boundary)
+        .and_then(label_of_next_value)
+        .unwrap_or(entity_boundary);
     }
     if let Some(double_newline) = remaining.find("\n\n") {
       nearest_boundary = nearest_boundary.min(double_newline);
@@ -1849,18 +1857,39 @@ fn street_number_candidate_at<'a>(
   first: char,
   prepositions: &BTreeSet<String>,
 ) -> Option<StreetNumberCandidate<'a>> {
-  if !first.is_uppercase() || !has_left_word_boundary(full_text, start) {
+  if !prepositions.is_empty()
+    && let Some(bounds) = lowercase_street_line(full_text, start, first)
+  {
+    return street_number_candidate(full_text, start, bounds);
+  }
+  let may_be_day = first.is_ascii_digit() && !prepositions.is_empty();
+  if !(first.is_uppercase() || may_be_day)
+    || !has_left_word_boundary(full_text, start)
+  {
     return None;
   }
-  let (street_end, number_start, number_end) =
+  let (street_end, number_start, number_end) = if may_be_day {
+    day_street_number(full_text, start)?
+  } else {
     scan_title_word_tail(full_text, start, first)
       .and_then(|street_end| number_after_street(full_text, street_end))
-      .or_else(|| {
-        prepositional_street_number(full_text, start, prepositions)
-      })?;
+      .or_else(|| prepositional_street_number(full_text, start, prepositions))?
+  };
   if !has_comma_or_newline_after_optional_whitespace(full_text, number_end) {
     return None;
   }
+  street_number_candidate(
+    full_text,
+    start,
+    (street_end, number_start, number_end),
+  )
+}
+
+fn street_number_candidate(
+  full_text: &str,
+  start: usize,
+  (street_end, number_start, number_end): StreetNumberBounds,
+) -> Option<StreetNumberCandidate<'_>> {
   Some(StreetNumberCandidate {
     start,
     end: number_end,
@@ -1879,6 +1908,82 @@ fn number_after_street(
   let number_start = skip_required_whitespace(full_text, street_end)?;
   let number_end = scan_house_number(full_text, number_start)?;
   Some((street_end, number_start, number_end))
+}
+
+/// The number of a street that is named after a day ("28. října 12"). A year
+/// behind the name makes it a date.
+fn day_street_number(
+  full_text: &str,
+  start: usize,
+) -> Option<StreetNumberBounds> {
+  const MIN_MONTH_LETTERS: usize = 3;
+  let day_end = scan_ascii_digits(full_text, start, 1, 2)?;
+  let (dot, '.') = next_char(full_text, day_end)? else {
+    return None;
+  };
+  let month_start =
+    skip_inline_whitespace(full_text, dot.saturating_add('.'.len_utf8()))?;
+  let month_end = scan_letters(full_text, month_start);
+  let month = full_text.get(month_start..month_end)?;
+  if month.chars().count() < MIN_MONTH_LETTERS
+    || !month.chars().all(char::is_lowercase)
+  {
+    return None;
+  }
+  let bounds = number_after_street(full_text, month_end)?;
+  full_text
+    .get(bounds.1..bounds.2)
+    .is_some_and(|number| !is_year(number))
+    .then_some(bounds)
+}
+
+/// A line that is nothing but a street, its number and the postal code, with
+/// or without the town, is an address even when the street has lost its
+/// capital letter ("lipová 12, 602 00").
+fn lowercase_street_line(
+  full_text: &str,
+  start: usize,
+  first: char,
+) -> Option<StreetNumberBounds> {
+  const MIN_STREET_LETTERS: usize = 4;
+  let opens_line = full_text
+    .get(..start)
+    .is_some_and(|before| before.is_empty() || before.ends_with(LINE_BREAKS));
+  if !first.is_lowercase() || !opens_line {
+    return None;
+  }
+  let street_end = scan_letters(full_text, start);
+  let street = full_text.get(start..street_end)?;
+  if street.chars().count() < MIN_STREET_LETTERS {
+    return None;
+  }
+  let number_start = skip_inline_whitespace(full_text, street_end)?;
+  let number_end = scan_house_number(full_text, number_start)?;
+  let line = full_text
+    .get(number_end..)?
+    .split(LINE_BREAKS)
+    .next()
+    .unwrap_or_default();
+  let place = line.strip_prefix(',')?.trim_matches(is_inline_whitespace);
+  let (district, rest) = place.split_at_checked(3)?;
+  let (post_office, town) = rest
+    .trim_start_matches(is_inline_whitespace)
+    .split_at_checked(2)?;
+  if !district
+    .chars()
+    .chain(post_office.chars())
+    .all(|ch| ch.is_ascii_digit())
+  {
+    return None;
+  }
+  // Without a town, the space inside the postal code or the adjective that
+  // names a street tells the line from an amount ("cena 12, 50000").
+  let ends_with_place = (town.is_empty()
+    && (rest.starts_with(is_inline_whitespace) || street.ends_with('á')))
+    || town
+      .strip_prefix(is_inline_whitespace)
+      .is_some_and(|name| name.trim_start().starts_with(char::is_uppercase));
+  ends_with_place.then_some((street_end, number_start, number_end))
 }
 
 /// The number behind a street name that opens with a preposition and ends in
@@ -1902,11 +2007,15 @@ fn prepositional_street_number(
     if street_end == word_start {
       return None;
     }
-    if let Some(bounds) = number_after_street(full_text, street_end) {
-      return full_text
-        .get(bounds.1..bounds.2)
-        .is_some_and(|number| !is_year(number))
-        .then_some(bounds);
+    if let Some((street_end, number_start, number_end)) =
+      number_after_street(full_text, street_end)
+    {
+      if full_text.get(number_start..number_end).is_none_or(is_year) {
+        return None;
+      }
+      let end =
+        scan_spaced_house_number(full_text, number_start).unwrap_or(number_end);
+      return Some((street_end, number_start, end));
     }
   }
   None
@@ -1998,6 +2107,50 @@ fn scan_house_number(full_text: &str, start: usize) -> Option<usize> {
     end = next_end;
   }
   Some(end)
+}
+
+/// A house number with stray spaces between its digits ("12 18/3 4"). The
+/// slash tells it from two numbers, the length of either part from a date.
+fn scan_spaced_house_number(full_text: &str, start: usize) -> Option<usize> {
+  const MAX_BUILDING_DIGITS: usize = 4;
+  const MAX_STREET_DIGITS: usize = 3;
+  let building_end = scan_spaced_digits(full_text, start, MAX_BUILDING_DIGITS)?;
+  let (slash, '/') = next_char(full_text, building_end)? else {
+    return None;
+  };
+  scan_spaced_digits(
+    full_text,
+    slash.saturating_add('/'.len_utf8()),
+    MAX_STREET_DIGITS,
+  )
+}
+
+/// End of one or two groups of digits, `max` digits in all.
+fn scan_spaced_digits(
+  full_text: &str,
+  start: usize,
+  max: usize,
+) -> Option<usize> {
+  let end = scan_whole_digits(full_text, start, max)?;
+  let left = max.saturating_sub(end.saturating_sub(start));
+  let joined = full_text
+    .get(end..)
+    .filter(|rest| left > 0 && rest.starts_with([' ', '\u{a0}']))
+    .and_then(|rest| rest.chars().next())
+    .map(|space| end.saturating_add(space.len_utf8()))
+    .and_then(|next| scan_whole_digits(full_text, next, left));
+  Some(joined.unwrap_or(end))
+}
+
+fn scan_whole_digits(
+  full_text: &str,
+  start: usize,
+  max: usize,
+) -> Option<usize> {
+  let end = scan_ascii_digits(full_text, start, 1, max)?;
+  let next_is_digit =
+    next_char(full_text, end).is_some_and(|(_, ch)| ch.is_ascii_digit());
+  (!next_is_digit).then_some(end)
 }
 
 fn scan_exact_ascii_digits(
@@ -2911,6 +3064,10 @@ fn cluster_separation(
 ) -> ClusterSeparation {
   let has_text_barrier = full_text.get(gap_start..gap_end).is_some_and(|gap| {
     has_paragraph_break(gap)
+      || gap
+        .split('\t')
+        .skip(1)
+        .any(|column| opens_labelled_field(column.trim_start()))
       || has_prose_wrap_after_weak_cluster(gap, join.cluster)
       || (join.guards_against_prose()
         && has_prose_run(gap, directional_abbreviations))
@@ -3309,8 +3466,9 @@ fn non_address_label(label: &str) -> bool {
       "date"
         | "date of birth"
         | "person"
-        | "email address"
+        | crate::labels::EMAIL_ADDRESS_LABEL
         | "phone number"
+        | "monetary amount"
         | "organization"
     )
 }
@@ -3405,6 +3563,9 @@ fn expand_left(
           word_end,
           pos: left_pos,
         }))
+      && !(left_pos == start
+        && !prepositions.is_empty()
+        && street_word_lacks_its_name(full_text, word_end, start))
     {
       break;
     }
@@ -3524,6 +3685,31 @@ fn prepositional_street_opening(
   None
 }
 
+/// A lower-case street word that opens a line and has the house number right
+/// behind it ("Lipové\nnáměstí 5"): its name ends the line above. Only where
+/// the street word follows the name, as in the languages that also open a
+/// street name with a preposition.
+fn street_word_lacks_its_name(
+  full_text: &str,
+  name_end: usize,
+  street_word_start: usize,
+) -> bool {
+  let word_end = scan_letters(full_text, street_word_start);
+  let is_lowercase_word = full_text
+    .get(street_word_start..word_end)
+    .is_some_and(|word| {
+      !word.is_empty() && word.chars().all(char::is_lowercase)
+    });
+  let follows_directly = full_text
+    .get(name_end..street_word_start)
+    .is_some_and(|gap| gap.trim_matches(is_inline_whitespace) == "\n");
+  is_lowercase_word
+    && follows_directly
+    && skip_inline_whitespace(full_text, word_end)
+      .and_then(|number| scan_house_number(full_text, number))
+      .is_some()
+}
+
 fn is_inline_whitespace(ch: char) -> bool {
   ch.is_whitespace() && !LINE_BREAKS.contains(&ch)
 }
@@ -3590,23 +3776,39 @@ fn trim_address_tail(full_text: &str, start: usize, mut end: usize) -> usize {
 /// Offset in `remaining` of the bracket that closes one opened before the
 /// address: the address stands inside the brackets and ends with them.
 fn unopened_bracket(address: &str, remaining: &str) -> Option<usize> {
-  let mut open = 0usize;
+  let mut open = OpenBrackets::default();
   for ch in address.chars() {
-    match ch {
-      '(' => open = open.saturating_add(1),
-      ')' => open = open.saturating_sub(1),
-      _ => {}
-    }
+    open.closes_outer(ch);
   }
-  for (index, ch) in remaining.char_indices() {
-    match ch {
-      '(' => open = open.saturating_add(1),
-      ')' if open == 0 => return Some(index),
-      ')' => open = open.saturating_sub(1),
-      _ => {}
+  remaining
+    .char_indices()
+    .find_map(|(index, ch)| open.closes_outer(ch).then_some(index))
+}
+
+#[derive(Default)]
+struct OpenBrackets {
+  round: usize,
+  square: usize,
+}
+
+impl OpenBrackets {
+  /// Counts a bracket and tells whether it closes one that was opened before.
+  const fn closes_outer(&mut self, ch: char) -> bool {
+    let (open, closes) = match ch {
+      '(' => (&mut self.round, false),
+      ')' => (&mut self.round, true),
+      '[' => (&mut self.square, false),
+      ']' => (&mut self.square, true),
+      _ => return false,
+    };
+    if !closes {
+      *open = open.saturating_add(1);
+      return false;
     }
+    let closes_outer = *open == 0;
+    *open = open.saturating_sub(1);
+    closes_outer
   }
-  None
 }
 
 /// Offset of the first sentence terminator at or after `from`, relative to
@@ -3763,9 +3965,41 @@ fn prose_clause_start(growth: &str) -> Option<usize> {
   })
 }
 
+/// Where the growth stops short of another value (", cena 3 570 Kč"): the
+/// lower-case words behind the last comma are the label of that value.
+fn label_of_next_value(growth: &str) -> Option<usize> {
+  let comma = growth.rfind(',')?;
+  let label = growth.get(comma..)?.strip_prefix(',')?.trim();
+  let is_label = !label.is_empty()
+    && !label.contains(|ch: char| ch.is_numeric() || ch.is_uppercase());
+  is_label.then_some(comma)
+}
+
+/// "ul. Dlouhá 37 za 5 dní": a trigger read the address up to its house
+/// number, and the next word is in lower case, so the sentence goes on.
+fn sentence_resumes_after_house_number(
+  full_text: &str,
+  cluster: &SeedCluster,
+) -> bool {
+  let ends_at_number = cluster.seeds.iter().any(|seed| {
+    seed.kind == SeedType::AddressTrigger
+      && seed.end == cluster.end
+      && seed.text.ends_with(|ch: char| ch.is_ascii_digit())
+  });
+  if !ends_at_number {
+    return false;
+  }
+  let after = full_text.get(cluster.end..).unwrap_or_default();
+  let next = after.trim_start_matches([' ', '\t', '+', '-', '–', '=']);
+  next.len() < after.len()
+    && next.starts_with(|ch: char| ch.is_lowercase() || ch.is_ascii_digit())
+}
+
 /// Line breaks that part an address span into its lines. A postal code that
 /// ends the line of the street and is followed by the town does not part them:
-/// "110 00" and "Praha 1" are one line of the address, wrapped.
+/// "110 00" and "Praha 1" are one line of the address, wrapped. Neither does
+/// the break inside the name of a street ("Lipové\nnáměstí 5"): the span grows
+/// over the line above its first seed for a name or behind a comma only.
 fn address_line_breaks(
   span_start: usize,
   text: &str,
@@ -3783,10 +4017,19 @@ fn address_line_breaks(
           && seed.end == line_end
           && cluster.start < seed.start
       });
-      !(ends_at_postal_code
-        && text
-          .get(index.saturating_add(1)..)
-          .is_some_and(opens_with_town_name))
+      let is_inside_street_name = cluster
+        .start
+        .checked_sub(span_start)
+        .and_then(|seed| text.get(*index..seed))
+        .is_some_and(|gap| gap.trim().is_empty())
+        && !text
+          .get(..*index)
+          .is_some_and(|line| line.trim_end().ends_with(','));
+      !(is_inside_street_name
+        || ends_at_postal_code
+          && text
+            .get(index.saturating_add(1)..)
+            .is_some_and(opens_with_town_name))
     })
 }
 
@@ -3996,6 +4239,8 @@ mod tests {
       ("Na hlinách 5, 602 00", "Na hlinách|5"),
       ("U Zimního stadionu 12/3, 602 00", "U Zimního stadionu|12/3"),
       ("U Hřiště 15,", "U Hřiště|15"),
+      ("28. října 12, 602 00", "28. října|12"),
+      ("1. máje 1287/4, 602 00", "1. máje|1287/4"),
     ] {
       assert!(
         streets(text, &prepositions).contains(&expected.to_owned()),
@@ -4004,6 +4249,9 @@ mod tests {
     }
     for text in [
       "V roce 2026, 602 00",
+      "28. října 2026, 602 00",
+      "128. října 12, 602 00",
+      "3. 28 12, 602 00",
       "na hlinách 5, 602 00",
       "Na hlinách, 602 00",
       "Na základě této smlouvy 5, 602 00",

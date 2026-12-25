@@ -348,6 +348,15 @@ fn known_address_final_abbrev(text: &str) -> bool {
   })
 }
 
+/// Whether `word`, written without its full stop, is one of the shortened words
+/// that can end an address.
+pub(super) fn shortens_street_word(word: &str) -> bool {
+  ADDRESS_FINAL_ABBREVS
+    .lines()
+    .filter_map(|listed| listed.strip_suffix('.'))
+    .any(|listed| listed.eq_ignore_ascii_case(word))
+}
+
 fn known_location_final_abbrev(text: &str) -> bool {
   text.ends_with("D.C.")
     || text

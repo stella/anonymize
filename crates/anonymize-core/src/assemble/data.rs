@@ -209,9 +209,9 @@ mod tests {
   #[test]
   fn every_trigger_label_is_an_identifier_or_a_known_other_kind() {
     use crate::labels::{
-      ADDRESS_LABEL, DATE_LABEL, DATE_OF_BIRTH_LABEL, MONETARY_AMOUNT_LABEL,
-      ORGANIZATION_LABEL, PERSON_LABEL, PHONE_NUMBER_LABEL,
-      is_identifier_label,
+      ADDRESS_LABEL, DATE_LABEL, DATE_OF_BIRTH_LABEL, EMAIL_ADDRESS_LABEL,
+      MONETARY_AMOUNT_LABEL, ORGANIZATION_LABEL, PERSON_LABEL,
+      PHONE_NUMBER_LABEL, is_identifier_label,
     };
     let mut seen = 0_usize;
     for name in data_file_names() {
@@ -232,6 +232,7 @@ mod tests {
               ADDRESS_LABEL
                 | DATE_LABEL
                 | DATE_OF_BIRTH_LABEL
+                | EMAIL_ADDRESS_LABEL
                 | MONETARY_AMOUNT_LABEL
                 | ORGANIZATION_LABEL
                 | PERSON_LABEL

@@ -1,5 +1,15 @@
 # Changelog
 
+## 4.2.2
+
+### Patch Changes
+
+- [#724](https://github.com/stella/anonymize/pull/724) [`a41cb78`](https://github.com/stella/anonymize/commit/a41cb78f3dae9a25fd0aae3f49ce1f530a4a6ca8) Thanks [@jan-kubica](https://github.com/jan-kubica)! - Read more Czech and Slovak layouts of addresses, lists of people, data box numbers and e-mail addresses with a stray space. In every language, two readings of one address are joined into a single span that ends with its sentence, and IBANs of every length, bank identifier codes with the IBAN or behind their label, and phone numbers with an international prefix are found.
+
+- [#724](https://github.com/stella/anonymize/pull/724) [`a41cb78`](https://github.com/stella/anonymize/commit/a41cb78f3dae9a25fd0aae3f49ce1f530a4a6ca8) Thanks [@jan-kubica](https://github.com/jan-kubica)! - Find Czech and Slovak public bodies, schools, and cultural and care institutions in every case form, with their town and legal status. In every language, an acronym defined right behind an organization is followed, whatever its letters.
+
+- [#724](https://github.com/stella/anonymize/pull/724) [`a41cb78`](https://github.com/stella/anonymize/commit/a41cb78f3dae9a25fd0aae3f49ce1f530a4a6ca8) Thanks [@jan-kubica](https://github.com/jan-kubica)! - Read more Czech and Slovak layouts of file, contract, cadastral, parcel and company numbers, and leave the numbers of standards readable.
+
 ## 4.2.1
 
 No changes in this release.

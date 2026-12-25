@@ -123,7 +123,7 @@ export const ENTITY_CAPABILITIES = [
   {
     label: "email address",
     selection: "default",
-    detectionSources: ["regex"],
+    detectionSources: ["trigger", "regex"],
   },
   {
     label: "date",
@@ -183,7 +183,7 @@ export const ENTITY_CAPABILITIES = [
   {
     label: "reference number",
     selection: "default",
-    detectionSources: ["trigger"],
+    detectionSources: ["regex", "trigger"],
   },
   {
     label: "credit card number",

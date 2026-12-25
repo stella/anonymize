@@ -177,7 +177,17 @@
         {
           "type": "copy",
           "start": 117,
-          "end": 126
+          "end": 125
+        },
+        {
+          "type": "copy",
+          "start": 128,
+          "end": 129
+        },
+        {
+          "type": "copy",
+          "start": 140,
+          "end": 148
         }
       ]
     },
@@ -210,7 +220,17 @@
         {
           "type": "copy",
           "start": 117,
-          "end": 1415
+          "end": 125
+        },
+        {
+          "type": "copy",
+          "start": 128,
+          "end": 129
+        },
+        {
+          "type": "copy",
+          "start": 140,
+          "end": 1437
         }
       ]
     },
@@ -248,7 +268,7 @@
         "legal_forms",
         "end"
       ],
-      "value": 1306
+      "value": 1314
     },
     {
       "type": "set",
@@ -257,7 +277,7 @@
         "legal_forms",
         "start"
       ],
-      "value": 17
+      "value": 25
     },
     {
       "type": "set",
@@ -266,7 +286,7 @@
         "regex",
         "end"
       ],
-      "value": 17
+      "value": 25
     },
     {
       "type": "set",
@@ -275,7 +295,7 @@
         "triggers",
         "end"
       ],
-      "value": 1306
+      "value": 1314
     },
     {
       "type": "set",
@@ -284,7 +304,7 @@
         "triggers",
         "start"
       ],
-      "value": 1306
+      "value": 1314
     },
     {
       "type": "remove",
