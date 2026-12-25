@@ -131,7 +131,7 @@ struct DecodedSpan {
   start: usize,
   end: usize,
   probability_sum: f32,
-  token_count: usize,
+  token_count: f32,
 }
 
 struct NymModel {
@@ -300,7 +300,7 @@ impl NymModel {
       {
         span.end = end;
         span.probability_sum += probability;
-        span.token_count += 1;
+        span.token_count += 1.0;
       } else {
         push_decoded(&mut decoded, &mut current);
         current = Some(DecodedSpan {
@@ -308,7 +308,7 @@ impl NymModel {
           start,
           end,
           probability_sum: probability,
-          token_count: 1,
+          token_count: 1.0,
         });
       }
     }
@@ -322,7 +322,7 @@ impl NymModel {
           label: span.label,
           start: start + chunk_offset,
           end: end + chunk_offset,
-          score: span.probability_sum / span.token_count as f32,
+          score: span.probability_sum / span.token_count,
         });
       }
     }
@@ -340,13 +340,10 @@ fn push_decoded(
 }
 
 fn split_bio(label: &str) -> (bool, &str) {
-  if let Some(base) = label.strip_prefix("I-") {
-    (true, base)
-  } else if let Some(base) = label.strip_prefix("B-") {
-    (false, base)
-  } else {
-    (false, label)
-  }
+  label.strip_prefix("I-").map_or_else(
+    || (false, label.strip_prefix("B-").unwrap_or(label)),
+    |base| (true, base),
+  )
 }
 
 fn merge_provider_fragments(
@@ -393,7 +390,7 @@ fn argmax_softmax(row: &[f32]) -> (usize, f32) {
   (best_index, probability)
 }
 
-fn trim_ascii_whitespace(
+const fn trim_ascii_whitespace(
   text: &str,
   mut start: usize,
   mut end: usize,
@@ -575,18 +572,18 @@ fn sha256_file(path: &Path) -> Result<(u64, String)> {
     }
     hasher.update(&buffer[..read]);
   }
-  let sha256 = hasher
-    .finalize()
-    .iter()
-    .map(|byte| format!("{byte:02x}"))
-    .collect();
-  Ok((bytes, sha256))
+  Ok((bytes, to_hex(&hasher.finalize())))
 }
 
 fn sha256_hex(bytes: &[u8]) -> String {
-  Sha256::digest(bytes)
+  to_hex(&Sha256::digest(bytes))
+}
+
+fn to_hex(bytes: &[u8]) -> String {
+  bytes
     .iter()
-    .map(|byte| format!("{byte:02x}"))
+    .flat_map(|byte| [byte >> 4, byte & 0x0f])
+    .filter_map(|nibble| char::from_digit(u32::from(nibble), 16))
     .collect()
 }
 
