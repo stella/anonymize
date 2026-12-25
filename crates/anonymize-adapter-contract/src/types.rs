@@ -563,6 +563,8 @@ pub struct BindingPersonClueData {
   #[serde(default)]
   pub places: Vec<String>,
   #[serde(default)]
+  pub list_words: Vec<String>,
+  #[serde(default)]
   pub post_nominals: Vec<String>,
   #[serde(default)]
   pub legal_forms: Vec<String>,
@@ -589,6 +591,7 @@ pub struct BindingPersonClueWeights {
   #[serde(alias = "personalData")]
   pub personal_data: i32,
   pub introduced: i32,
+  pub listed: i32,
   #[serde(alias = "commonWord")]
   pub common_word: i32,
   #[serde(alias = "capitalizedNeighbor")]

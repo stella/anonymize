@@ -30,14 +30,14 @@
       "end": 140,
       "label": "registration number",
       "text": "00020338",
-      "source": "trigger"
+      "source": "regex"
     },
     {
       "start": 183,
       "end": 202,
       "label": "organization",
       "text": "Česká národní banka",
-      "source": "deny-list"
+      "source": "regex"
     },
     {
       "start": 269,

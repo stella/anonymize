@@ -220,6 +220,69 @@ mod tests {
     assert!(!plain.has_value_group());
   }
 
+  /// Static detection rows see whole documents, so none of them may need more
+  /// steps than the budget allows, whatever the text repeats and however it
+  /// refuses the match at its end.
+  #[test]
+  fn every_static_pattern_stays_within_the_step_budget() {
+    const TABLE: &str = include_str!(
+      "../../anonymize-adapter-contract/src/assemble/native-regex-table.json"
+    );
+    const WINDOW_CHARS: usize = 512;
+    const PARTS: [&str; 24] = [
+      "1", "1-", "1/", "1.", "1 ", "1 / ", "12-", "/2020", "-2020", "A1-",
+      "a1/", "a-", "a ", "A", "A ", "Ab ", "Ab-", "Ab nad ", "Ab, ", "1. ab ",
+      ". ", " ", "\n", "Ab 1\n",
+    ];
+    const OPENINGS: [&str; 3] = ["", "A", "Ab 1, "];
+    const ENDINGS: [&str; 4] = ["", "/", "?", " 1"];
+    const TRIGGERS: [&str; 3] = [
+      include_str!("../../../packages/data/config/triggers.cs.json"),
+      include_str!("../../../packages/data/config/triggers.sk.json"),
+      include_str!("../../../packages/data/config/triggers.global.json"),
+    ];
+    let parse = |source: &str| -> Vec<serde_json::Value> {
+      serde_json::from_str(source).expect("rows parse")
+    };
+    // Trigger patterns read the text right behind the label.
+    let rows: Vec<(String, String)> = parse(TABLE)
+      .iter()
+      .enumerate()
+      .filter_map(|(index, row)| {
+        let source = row.pointer("/pattern/pattern")?.as_str()?;
+        Some((format!("row {index}"), source.to_owned()))
+      })
+      .chain(TRIGGERS.into_iter().flat_map(parse).filter_map(|rule| {
+        let source = rule.pointer("/strategy/pattern")?.as_str()?;
+        let id = rule.pointer("/id")?.as_str()?;
+        Some((id.to_owned(), format!("^(?:{source})")))
+      }))
+      .collect();
+    let mut checked = 0_usize;
+    let mut failed = Vec::new();
+    for (name, source) in &rows {
+      let regex = BoundedRegex::new(source).expect("row compiles");
+      if matches!(regex, BoundedRegex::Linear(_)) {
+        continue;
+      }
+      checked = checked.saturating_add(1);
+      for part in PARTS {
+        let repeated: String =
+          part.chars().cycle().take(WINDOW_CHARS).collect();
+        for opening in OPENINGS {
+          for ending in ENDINGS {
+            if regex.find(&format!("{opening}{repeated}{ending}")).is_err() {
+              failed.push(format!("{name}: {opening}{part:?}…{ending}"));
+            }
+          }
+        }
+      }
+    }
+
+    assert!(checked > 0, "no row was checked");
+    assert_eq!(failed, Vec::<String>::new());
+  }
+
   #[test]
   fn catastrophic_backtracking_errors_out_instead_of_hanging() {
     // A backreference forces the whole match onto the backtracking VM (a

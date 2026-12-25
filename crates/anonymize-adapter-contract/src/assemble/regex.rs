@@ -95,6 +95,7 @@ const NATIVE_REGEX_VALIDATOR_IDS: &[&str] = &[
   "gr.vat",
   "hr.vat",
   "hu.vat",
+  "iban",
   "ie.pps",
   "ie.vat",
   "it.codiceFiscale",
@@ -182,7 +183,11 @@ fn to_native_regex_meta(
       row.validator_input_kind.as_deref(),
       None
         | Some(
-          "digits-only" | "crypto-wallet-candidate" | "without-whitespace"
+          "digits-only"
+            | "crypto-wallet-candidate"
+            | "without-whitespace"
+            | "field-value"
+            | "iban-and-bank-code"
         )
     );
     if !NATIVE_REGEX_VALIDATOR_IDS.contains(&validator_id) || !input_supported {
@@ -195,6 +200,14 @@ fn to_native_regex_meta(
     if let Some(kind) = row.validator_input_kind.as_ref() {
       meta.validator_input = Some(kind.clone());
     }
+  } else if let Some(kind) = row.validator_input_kind.as_ref() {
+    // The kinds that check the match without an identifier's own rules.
+    if !matches!(kind.as_str(), "mid-sentence" | "reference-number") {
+      return Err(AssembleError::UnsupportedRegexValidator {
+        validator: kind.clone(),
+      });
+    }
+    meta.validator_input = Some(kind.clone());
   }
   if let Some(min_byte_length) = row.min_byte_length {
     meta.min_byte_length = Some(min_byte_length);
@@ -417,6 +430,11 @@ pub(super) fn build_regex(
         name: "native-regex-table.json".to_string(),
         message: error.to_string(),
       })?;
+    // The written-out forms ("name at example dot com") follow the first row
+    // of their label, once.
+    let mut written_out_emails = Some(build_obfuscated_email_patterns(
+      ctx.content_languages.as_deref(),
+    )?);
     for row in &table {
       if !ctx.label_allowed(&row.label)
         || !row.applies_to(ctx.content_languages.as_deref())
@@ -425,10 +443,10 @@ pub(super) fn build_regex(
       }
       patterns.push(row.pattern.clone());
       meta.push(to_native_regex_meta(row)?);
-      if row.label == "email address" {
-        for pattern in
-          build_obfuscated_email_patterns(ctx.content_languages.as_deref())?
-        {
+      if row.label == "email address"
+        && let Some(written_out) = written_out_emails.take()
+      {
+        for pattern in written_out {
           patterns.push(pattern);
           meta.push(obfuscated_email_meta());
         }

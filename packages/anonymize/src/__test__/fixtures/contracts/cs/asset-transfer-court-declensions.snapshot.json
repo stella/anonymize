@@ -30,7 +30,7 @@
       "end": 202,
       "label": "registration number",
       "text": "24729035",
-      "source": "trigger"
+      "source": "regex"
     },
     {
       "start": 208,
@@ -93,7 +93,7 @@
       "end": 556,
       "label": "registration number",
       "text": "45317054",
-      "source": "trigger"
+      "source": "regex"
     },
     {
       "start": 562,

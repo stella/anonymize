@@ -1376,7 +1376,7 @@ fn canonical_punctuation(ch: char) -> char {
 }
 
 /// Lower case without combining marks, so `Ľubomír` and `lubomir` agree.
-fn fold(value: &str) -> String {
+pub(crate) fn fold(value: &str) -> String {
   let mut out = String::with_capacity(value.len());
   fold_into(value, &mut out);
   out

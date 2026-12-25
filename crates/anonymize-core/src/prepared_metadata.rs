@@ -1,3 +1,5 @@
+use std::ops::Range;
+
 use crate::processors::{CountryMatchData, PatternSlice, RegexMatchMeta};
 use crate::resolution::SourceDetail;
 use crate::types::{Error, Result};
@@ -22,6 +24,11 @@ pub(crate) struct PreparedRegexMatchRow {
 #[derive(Clone, Debug, Eq, PartialEq)]
 enum RegexValidation {
   None,
+  /// Any value, but not on the strength of the capital that opens a sentence.
+  MidSentence,
+  /// Letters, a number and a year joined by slashes or hyphens, unless they
+  /// designate a standard or a European act.
+  ReferenceNumber,
   Validator {
     id: String,
     input: Option<ValidatorInput>,
@@ -35,6 +42,13 @@ enum ValidatorInput {
   /// The match with its whitespace removed, for numbers that documents print
   /// in groups and whose validator accepts only the unspaced form.
   WithoutWhitespace,
+  /// Company numbers, whose one check digit is too weak to stand alone: the
+  /// number also has to be all that follows the damaged spelling of its label,
+  /// or stand next to another.
+  FieldValue,
+  /// An IBAN and the bank identifier code printed behind it. A word behind the
+  /// IBAN that names no bank of the same country is left out.
+  IbanAndBankCode,
 }
 
 impl ValidatorInput {
@@ -43,6 +57,8 @@ impl ValidatorInput {
       "digits-only" => Ok(Self::DigitsOnly),
       "crypto-wallet-candidate" => Ok(Self::CryptoWalletCandidate),
       "without-whitespace" => Ok(Self::WithoutWhitespace),
+      "field-value" => Ok(Self::FieldValue),
+      "iban-and-bank-code" => Ok(Self::IbanAndBankCode),
       _ => Err(Error::InvalidStaticData {
         field,
         reason: format!("unsupported validator_input '{value}'"),
@@ -61,8 +77,201 @@ impl ValidatorInput {
           value.chars().filter(|ch| !ch.is_whitespace()).collect();
         validate_id(id, &compact, None)
       }
+      Self::FieldValue => {
+        let mut digits =
+          value.chars().filter(|ch| !ch.is_whitespace()).peekable();
+        while digits.peek().is_some() {
+          let number: String =
+            digits.by_ref().take(COMPANY_NUMBER_DIGITS).collect();
+          if !validate_id(id, &number, None) {
+            return false;
+          }
+        }
+        true
+      }
+      Self::IbanAndBankCode => {
+        split_bank_code(value).is_some_and(|(account, _)| {
+          Self::WithoutWhitespace.accepts(id, account)
+        })
+      }
     }
   }
+}
+
+const COMPANY_NUMBER_DIGITS: usize = 8;
+
+/// The IBAN and the word behind it.
+fn split_bank_code(value: &str) -> Option<(&str, &str)> {
+  let is_gap = |ch: char| ch.is_whitespace() || ",;/".contains(ch);
+  let (account, code) = value.rsplit_once(is_gap)?;
+  Some((account.trim_end_matches(is_gap), code))
+}
+
+/// Standards bodies, regulators, public registers and European legal orders. A
+/// number behind one of them is public, with or without a space between ("EN
+/// 1992-1-1/2006").
+const PUBLIC_DESIGNATIONS: [&str; 30] = [
+  "ANSI", "ASTM", "CVE", "CWE", "ČSN", "DIN", "EBA", "EC", "ECB", "EHK", "EHS",
+  "EIOPA", "EN", "ES", "ESMA", "ETSI", "EU", "GDPR", "GMT", "IEC", "IEEE",
+  "ISO", "NIS", "RAL", "RFC", "STN", "TNI", "UTC", "VDE", "VDI",
+];
+
+/// An ordinary word with a number behind it ("Příloha-1/10") refers to nothing
+/// outside the text, unless a year makes it a file ("Nabídka-12/2027").
+fn is_word_with_number(value: &str) -> bool {
+  const MIN_SMALL_LETTERS: usize = 3;
+  let mut parts = value.split(['/', '-']);
+  let opens_with_word = parts.next().is_some_and(|word| {
+    word.chars().all(char::is_alphabetic)
+      && word.chars().filter(|ch| ch.is_lowercase()).count()
+        >= MIN_SMALL_LETTERS
+  });
+  opens_with_word
+    && !parts.any(|part| {
+      matches!(part.as_bytes(), [b'1', b'9', a, b] | [b'2', b'0', a, b]
+        if a.is_ascii_digit() && b.is_ascii_digit())
+    })
+}
+
+/// The value opens with one or more public designations and nothing else that
+/// would make a longer word of them.
+fn opens_with_public_designation(value: &str) -> bool {
+  let mut rest = value;
+  while let Some(stripped) = PUBLIC_DESIGNATIONS
+    .iter()
+    .filter_map(|designation| rest.strip_prefix(designation))
+    // "ECB" is no "EC" with a letter behind it.
+    .min_by_key(|stripped| stripped.len())
+  {
+    rest = stripped;
+  }
+  rest.len() < value.len() && !rest.starts_with(char::is_alphabetic)
+}
+
+/// Whether `full_text[start..end]` is the whole token and no part of a longer
+/// number, path or address.
+fn is_whole_reference(full_text: &str, start: usize, end: usize) -> bool {
+  let before = full_text
+    .get(..start)
+    .and_then(|before| before.chars().next_back());
+  let mut after = full_text.get(end..).unwrap_or_default().chars();
+  let goes_on = match after.next() {
+    Some('-') => after.next().is_some_and(char::is_alphanumeric),
+    Some(ch) => ch.is_alphanumeric() || ch == '/',
+    None => false,
+  };
+  !before.is_some_and(|ch| ch.is_alphanumeric() || "/._-".contains(ch))
+    && !goes_on
+}
+
+/// The label of a company number after poor recognition ("lC0", "1Č", "_ČO").
+/// Any other label says that the number is something else.
+fn is_damaged_company_label(before_colon: &str) -> bool {
+  let label = before_colon
+    .rsplit(|ch: char| ch.is_whitespace() || "(,;".contains(ch))
+    .next()
+    .unwrap_or_default();
+  let mut letters = label.chars();
+  letters.next().is_some_and(|ch| "IÍiíl1|!_JT".contains(ch))
+    && letters.next().is_some_and(|ch| "ČCčcĆć€G".contains(ch))
+    && letters.next().is_none_or(|ch| "O0oQDÓó".contains(ch))
+    && letters.next().is_none()
+}
+
+/// The number in `full_text[start..end]` fills the field of a damaged label,
+/// or two numbers stand side by side.
+fn is_field_value(full_text: &str, start: usize, end: usize) -> bool {
+  const MAX_SPACES: usize = 2;
+  let (Some(before), Some(value), Some(after)) = (
+    full_text.get(..start),
+    full_text.get(start..end),
+    full_text.get(end..),
+  ) else {
+    return false;
+  };
+  let is_space = |ch: char| ch.is_whitespace() && ch != '\n';
+  let is_digit = |ch: &char| ch.is_ascii_digit();
+  let spaces = before.chars().rev().take_while(|ch| is_space(*ch)).count();
+  let opens = spaces <= MAX_SPACES
+    && before
+      .trim_end_matches(is_space)
+      .strip_suffix(':')
+      .is_some_and(|label| {
+        is_damaged_company_label(label.trim_end_matches(is_space))
+      });
+  let is_pair = value.chars().filter(is_digit).count() > COMPANY_NUMBER_DIGITS;
+
+  let mut following = after.chars();
+  let closes = match following.next() {
+    Some('/') => false,
+    Some(ch) if matches!(ch, '.' | ',' | '-') || is_space(ch) => {
+      !following.next().is_some_and(|next| next.is_ascii_digit())
+    }
+    _ => true,
+  };
+  (opens || is_pair) && closes
+}
+
+/// The word at `start` follows the end of a sentence, or opens the prose of a
+/// paragraph, a list item or an explanation behind a colon. A line of its own
+/// is a field or a heading.
+fn opens_sentence(full_text: &str, start: usize, end: usize) -> bool {
+  let (Some(before), Some(after)) =
+    (full_text.get(..start), full_text.get(end..))
+  else {
+    return false;
+  };
+  if opens_paragraph(before)
+    && after
+      .strip_prefix(' ')
+      .is_some_and(|rest| rest.starts_with(char::is_lowercase))
+  {
+    return true;
+  }
+  let sentence = before.trim_end();
+  sentence.len() < before.len()
+    && sentence
+      .trim_end_matches(|ch: char| {
+        matches!(ch, '"' | '“' | '”' | '’' | '»' | ')' | ']')
+      })
+      .ends_with(['.', '!', '?', '…'])
+}
+
+/// Nothing but the mark of a list item, or a colon, stands before the word on
+/// its line.
+fn opens_paragraph(before: &str) -> bool {
+  const MAX_MARK_CHARS: usize = 4;
+  let is_space = |ch: char| ch.is_whitespace() && ch != '\n';
+  let line = before.trim_end_matches(is_space);
+  if line.ends_with(['\n', ':']) {
+    return true;
+  }
+  if !line.ends_with([')', '-', '–', '•', '*']) {
+    return false;
+  }
+  let mark: usize = line
+    .chars()
+    .rev()
+    .take(MAX_MARK_CHARS)
+    .take_while(|ch| !ch.is_whitespace())
+    .map(char::len_utf8)
+    .sum();
+  line
+    .get(..line.len().saturating_sub(mark))
+    .is_some_and(|rest| {
+      let rest = rest.trim_end_matches(is_space);
+      rest.is_empty() || rest.ends_with('\n')
+    })
+}
+
+/// What the text around a match says about it.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) enum MatchPlace {
+  Fits,
+  Refused,
+  /// The capital letter only opens a sentence, so the text has to name the
+  /// same thing in full elsewhere.
+  OpensSentence,
 }
 
 impl RegexValidation {
@@ -74,6 +283,12 @@ impl RegexValidation {
     field: &'static str,
   ) -> Result<Self> {
     let Some(id) = validator_id else {
+      if !requires_validation && validator_input == Some("mid-sentence") {
+        return Ok(Self::MidSentence);
+      }
+      if !requires_validation && validator_input == Some("reference-number") {
+        return Ok(Self::ReferenceNumber);
+      }
       if requires_validation || validator_input.is_some() {
         return Err(Error::UnsupportedRegexValidation { pattern });
       }
@@ -91,9 +306,31 @@ impl RegexValidation {
     Ok(Self::Validator { id, input })
   }
 
+  fn place(&self, full_text: &str, start: usize, end: usize) -> MatchPlace {
+    let refused = match self {
+      Self::MidSentence if opens_sentence(full_text, start, end) => {
+        return MatchPlace::OpensSentence;
+      }
+      Self::Validator {
+        input: Some(ValidatorInput::FieldValue),
+        ..
+      } => !is_field_value(full_text, start, end),
+      Self::ReferenceNumber => !is_whole_reference(full_text, start, end),
+      Self::None | Self::MidSentence | Self::Validator { .. } => false,
+    };
+    if refused {
+      MatchPlace::Refused
+    } else {
+      MatchPlace::Fits
+    }
+  }
+
   fn accepts(&self, value: &str) -> bool {
     match self {
-      Self::None => true,
+      Self::None | Self::MidSentence => true,
+      Self::ReferenceNumber => {
+        !opens_with_public_designation(value) && !is_word_with_number(value)
+      }
       Self::Validator { id, input } => input.map_or_else(
         || validate_id(id, value, None),
         |input| input.accepts(id, value),
@@ -101,9 +338,28 @@ impl RegexValidation {
     }
   }
 
+  /// Bytes of an accepted `value` that belong to the entity.
+  fn accepted_len(&self, value: &str) -> usize {
+    const COUNTRY_IN_BANK_CODE: Range<usize> = 4..6;
+    match self {
+      Self::Validator {
+        input: Some(ValidatorInput::IbanAndBankCode),
+        ..
+      } => split_bank_code(value)
+        .filter(|(account, code)| {
+          account.get(..2) != code.get(COUNTRY_IN_BANK_CODE)
+        })
+        .map_or(value.len(), |(account, _)| account.len()),
+      Self::None
+      | Self::MidSentence
+      | Self::ReferenceNumber
+      | Self::Validator { .. } => value.len(),
+    }
+  }
+
   fn proves_value(&self) -> bool {
     match self {
-      Self::None => false,
+      Self::None | Self::MidSentence | Self::ReferenceNumber => false,
       Self::Validator { id, .. } => validator_proves_value(id),
     }
   }
@@ -160,6 +416,31 @@ impl PreparedRegexMatchData {
         }))
   }
 
+  /// The row that reads `text` as the value of a field. Of two rows that match
+  /// one span only the first is reported, and a number of one country often
+  /// has the shape of another one's, so a refused match is offered to it.
+  pub(crate) fn field_value_row(
+    &self,
+    text: &str,
+  ) -> Option<&PreparedRegexMatchRow> {
+    let is_number = text
+      .chars()
+      .all(|ch| ch.is_ascii_digit() || ch.is_whitespace());
+    let digits = text.chars().filter(char::is_ascii_digit).count();
+    if !is_number || digits != COMPANY_NUMBER_DIGITS {
+      return None;
+    }
+    self.rows.iter().find(|row| {
+      matches!(
+        row.validation,
+        RegexValidation::Validator {
+          input: Some(ValidatorInput::FieldValue),
+          ..
+        }
+      ) && row.accepts(text)
+    })
+  }
+
   pub(crate) fn get(&self, pattern: u32) -> Option<&PreparedRegexMatchRow> {
     self
       .slice
@@ -183,6 +464,19 @@ impl PreparedRegexMatchRow {
 
   pub(crate) fn accepts(&self, value: &str) -> bool {
     self.validation.accepts(value)
+  }
+
+  pub(crate) fn accepted_len(&self, value: &str) -> usize {
+    self.validation.accepted_len(value)
+  }
+
+  pub(crate) fn place(
+    &self,
+    full_text: &str,
+    start: usize,
+    end: usize,
+  ) -> MatchPlace {
+    self.validation.place(full_text, start, end)
   }
 
   pub(crate) fn accepts_byte_length(&self, length: u32) -> bool {
@@ -282,6 +576,155 @@ mod tests {
     process_prepared_regex_matches,
   };
   use crate::types::SearchMatch;
+
+  #[test]
+  fn a_capital_behind_a_full_stop_opens_a_sentence() {
+    for text in ["x. Y", "x? Y", "x“. Y", "x.“ Y", "(x.) Y", "1.\nY"] {
+      assert!(
+        opens_sentence(text, text.len().saturating_sub(1), text.len()),
+        "{text}"
+      );
+    }
+    for text in ["Y", "x Y", "x: Y", "x\nY", "x, Y", "x.Y", "„Y"] {
+      assert!(
+        !opens_sentence(text, text.len().saturating_sub(1), text.len()),
+        "{text}"
+      );
+    }
+    let opens = |before: &str, after: &str| {
+      let text = format!("{before}Y{after}");
+      opens_sentence(&text, before.len(), before.len().saturating_add(1))
+    };
+    for before in ["x\n", "§ 1\n  ", "a) ", "x\n- ", "•  ", "x\n   a) ", "x: "]
+    {
+      assert!(opens(before, " is"), "{before:?}");
+      for after in ["", "\nx", ", x", " X", "“ x", ") x"] {
+        assert!(!opens(before, after), "{before:?}{after:?}");
+      }
+    }
+    for before in ["", "x ", "podle (x) ", "podle a) ", "x, "] {
+      assert!(!opens(before, " is"), "{before:?}");
+    }
+  }
+
+  #[test]
+  fn a_word_with_a_number_refers_to_a_file_only_with_a_year() {
+    for value in ["Příloha-1/10", "Verze-24/04"] {
+      assert!(is_word_with_number(value), "{value}");
+    }
+    for value in ["Nabídka-12/2027", "AB-1/10", "Ab1-1/10"] {
+      assert!(!is_word_with_number(value), "{value}");
+    }
+  }
+
+  #[test]
+  fn a_public_designation_opens_no_reference_number() {
+    for designation in PUBLIC_DESIGNATIONS {
+      for number in ["1234-1-2/2027", "-1234-1-2/2027", "-EN-1234/2027"] {
+        let value = format!("{designation}{number}");
+        assert!(opens_with_public_designation(&value), "{value}");
+      }
+    }
+    assert!(opens_with_public_designation("ČSNEN1234-1-2/2027"));
+    assert!(!opens_with_public_designation("ENAB-123/2027"));
+  }
+
+  #[test]
+  fn a_reference_number_is_the_whole_token() {
+    const VALUE: &str = "AB-123/2027";
+    let is_whole = |text: &str| {
+      text.find(VALUE).is_some_and(|start| {
+        is_whole_reference(text, start, start.saturating_add(VALUE.len()))
+      })
+    };
+    for text in [
+      "AB-123/2027",
+      "x AB-123/2027.",
+      "(AB-123/2027)",
+      "„AB-123/2027“",
+      "AB-123/2027\nX",
+      "AB-123/2027 - X",
+    ] {
+      assert!(is_whole(text), "{text}");
+    }
+    for text in [
+      "xAB-123/2027",
+      "x/AB-123/2027",
+      "x.AB-123/2027",
+      "AB-123/2027/",
+      "AB-123/2027-X",
+      "AB-123/2027ö",
+    ] {
+      assert!(!is_whole(text), "{text}");
+    }
+  }
+
+  #[test]
+  fn a_bank_code_belongs_to_a_valid_iban_of_its_country() {
+    const IBAN: &str = "CZ65 0800 0000 1920 0014 5399";
+    let validation = RegexValidation::Validator {
+      id: "iban".to_owned(),
+      input: Some(ValidatorInput::IbanAndBankCode),
+    };
+    for gap in [" ", ", ", "/", " ; "] {
+      let with_code = format!("{IBAN}{gap}LIPACZPX");
+      assert!(validation.accepts(&with_code), "{gap:?}");
+      assert_eq!(validation.accepted_len(&with_code), with_code.len());
+      for word in ["DATABASE", "DOKLADEM"] {
+        let with_word = format!("{IBAN}{gap}{word}");
+        assert!(validation.accepts(&with_word), "{gap:?}");
+        assert_eq!(validation.accepted_len(&with_word), IBAN.len());
+      }
+    }
+    assert!(!validation.accepts("CZ66 0800 0000 1920 0014 5399 LIPACZPX"));
+  }
+
+  #[test]
+  fn a_field_value_stands_alone_behind_its_damaged_label_or_next_to_another() {
+    const VALUE: &str = "123 45 679";
+    const PAIR: &str = "12345679 123 45 679";
+    let is_value = |text: &str| {
+      let value = if text.contains(PAIR) { PAIR } else { VALUE };
+      text.rfind(value).is_some_and(|start| {
+        is_field_value(text, start, start.saturating_add(value.len()))
+      })
+    };
+    let accepts =
+      |value: &str| ValidatorInput::FieldValue.accepts("cz.ico", value);
+    assert!(accepts(VALUE) && accepts(PAIR));
+    assert!(!accepts("12345678 123 45 679") && !accepts("12345679 123 45 678"));
+
+    for text in [
+      "1Č:123 45 679",
+      "1Č: 123 45 679, y",
+      "1Č:  123 45 679.",
+      "1Č: 123 45 679\n12",
+      "1Č: 123 45 679 y",
+      PAIR,
+      "(12345679 123 45 679)",
+    ] {
+      assert!(is_value(text), "{text}");
+    }
+    for text in [
+      "123 45 679",
+      "x: 123 45 679",
+      "Kód: 123 45 679",
+      "Počet: 123 45 679",
+      "CO: 123 45 679",
+      "x 123 45 679",
+      "1Č:   123 45 679",
+      "1Č:\n123 45 679",
+      "1Č: 123 45 679/2",
+      "1Č: 123 45 679 12",
+      "1Č: 123 45 679-12",
+      "1Č: 123 45 679,50",
+      "12345679 123 45 679 12",
+      "1234567 123 45 679",
+      "12345679  123 45 679",
+    ] {
+      assert!(!is_value(text), "{text}");
+    }
+  }
 
   proptest! {
     #[test]

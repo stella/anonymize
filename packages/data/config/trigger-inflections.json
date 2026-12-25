@@ -81,6 +81,10 @@
         ["faktura", "faktury", "faktuře", "fakturu", "fakturou"],
         ["zakázka", "zakázky", "zakázce", "zakázku", "zakázkou"],
         ["usnesení", "usnesením"],
+        ["nabídka", "nabídky", "nabídce", "nabídku", "nabídkou"],
+        ["záměr", "záměru", "záměrem"],
+        ["dodatek", "dodatku", "dodatkem"],
+        ["pozemek", "pozemku", "pozemkem", "pozemků", "pozemky"],
         [
           "rodné číslo",
           "rodného čísla",
@@ -205,6 +209,10 @@
         ["objednávka", "objednávky", "objednávke", "objednávku", "objednávkou"],
         ["faktúra", "faktúry", "faktúre", "faktúru", "faktúrou"],
         ["zákazka", "zákazky", "zákazke", "zákazku", "zákazkou"],
+        ["ponuka", "ponuky", "ponuke", "ponuku", "ponukou"],
+        ["zámer", "zámeru", "zámerom"],
+        ["dodatok", "dodatku", "dodatkom"],
+        ["pozemok", "pozemku", "pozemkom", "pozemkov", "pozemky"],
         ["uznesenie", "uznesenia", "uzneseniu", "uznesení", "uznesením"],
         [
           "rodné číslo",

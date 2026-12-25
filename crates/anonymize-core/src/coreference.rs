@@ -2,7 +2,8 @@ use regex::{Regex, RegexBuilder};
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::byte_offsets::ByteOffsets;
-use crate::resolution::{PipelineEntity, SourceDetail};
+use crate::gazetteer::fold;
+use crate::resolution::{DetectionSource, PipelineEntity, SourceDetail};
 use crate::types::{Error, Result};
 
 const SEARCH_WINDOW: u32 = 200;
@@ -155,6 +156,9 @@ impl PreparedCoreferenceData {
           if self.role_stop_terms.contains(&alias.to_lowercase()) {
             continue;
           }
+          if !names_institution(alias, source) {
+            continue;
+          }
           if normalized_legal_form_alias(alias).is_some_and(|normalized| {
             self.legal_form_aliases.contains(&normalized)
           }) {
@@ -162,7 +166,8 @@ impl PreparedCoreferenceData {
           }
           let has_similarity = has_entity_similarity(alias, &source.text)
             || (source.label == "organization"
-              && has_compact_organization_similarity(alias, &source.text));
+              && (has_compact_organization_similarity(alias, &source.text)
+                || is_defined_acronym(alias, &gap, full_match.as_str())));
           if !has_similarity {
             continue;
           }
@@ -493,8 +498,8 @@ fn has_compact_organization_similarity(alias: &str, entity_text: &str) -> bool {
     return false;
   }
 
-  let alias_chars = alias.to_lowercase().chars().collect::<Vec<_>>();
-  let entity_lower = entity_text.to_lowercase();
+  let alias_chars = fold(alias).chars().collect::<Vec<_>>();
+  let entity_lower = fold(entity_text);
   let entity_words = split_similarity_words(&entity_lower);
   let mut states = BTreeSet::from([(0_usize, 0_usize)]);
   for word in entity_words {
@@ -530,6 +535,27 @@ fn has_compact_organization_similarity(alias: &str, entity_text: &str) -> bool {
   states.iter().any(|(consumed, contributing_words)| {
     *consumed == alias_chars.len() && *contributing_words >= 2
   })
+}
+
+/// An institution read by its head word is often called by that word alone
+/// ("úřad"), as is every other one of its kind: a name has a capital letter.
+fn names_institution(alias: &str, source: &PipelineEntity) -> bool {
+  source.source != DetectionSource::Regex
+    || source.label != "organization"
+    || alias.chars().any(char::is_uppercase)
+}
+
+/// An acronym defined right behind an organization stands for it, whatever its
+/// letters: `Alfa Beta, a.s. (dále jen "XYZ")`. A bare "(XYZ)" is no
+/// definition, so there the letters still have to match.
+fn is_defined_acronym(alias: &str, gap: &str, definition: &str) -> bool {
+  let letters =
+    |text: &str| text.chars().filter(|ch| ch.is_alphabetic()).count();
+  (2..=MAX_COMPACT_ORG_ALIAS_UNITS).contains(&alias.chars().count())
+    && alias.chars().all(|ch| ch.is_uppercase() || ch.is_numeric())
+    && letters(alias) > 1
+    && letters(gap) == 0
+    && letters(definition) > letters(alias)
 }
 
 fn split_similarity_words(text: &str) -> Vec<String> {

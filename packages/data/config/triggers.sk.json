@@ -1,5 +1,22 @@
 [
   {
+    "id": "sk-swift-bic",
+    "label": "bank account number",
+    "strategy": {
+      "type": "match-pattern",
+      "pattern": "(?:[A-Z]{4}[^\\S\\n]?[A-Z]{2}[^\\S\\n]?[A-Z\\d]{2}(?:[A-Z\\d]{3})?|(?i:[a-z]{4}(?:ad|ae|al|at|au|az|ba|be|bg|bh|br|by|ca|ch|cn|cr|cy|cz|de|dk|do|ee|eg|es|fi|fo|fr|gb|ge|gi|gl|gr|gt|hk|hr|hu|ie|il|in|iq|is|it|jo|jp|kr|kw|kz|lb|lc|li|lt|lu|lv|mc|md|me|mk|mr|mt|mu|mx|nl|no|nz|pk|pl|ps|pt|qa|ro|rs|sa|sc|se|sg|si|sk|sm|st|sv|th|tl|tn|tr|ua|us|va|vg|xk|za)[a-z\\d]{2}(?:[a-z\\d]{3})?))\\b"
+    },
+    "triggers": [
+      "SWIFT kód",
+      "BIC kód",
+      "SWIFT kód banky",
+      "BIC kód banky",
+      "kód banky (SWIFT)",
+      "kód banky (BIC)"
+    ],
+    "extensions": ["add-colon"]
+  },
+  {
     "id": "sk-person-to-next-comma",
     "label": "person",
     "strategy": { "type": "to-next-comma" },
@@ -72,7 +89,10 @@
   {
     "id": "sk-address-house-number",
     "label": "address",
-    "strategy": { "type": "n-words", "count": 1 },
+    "strategy": {
+      "type": "match-pattern",
+      "pattern": "\\d{1,5}\\p{L}?(?:[^\\S\\n]?/[^\\S\\n]?\\d{1,5}\\p{L}?)?\\b"
+    },
     "triggers": [
       "č.d.",
       "súp. č.",
@@ -80,8 +100,26 @@
       "or. č.",
       "orientačné číslo"
     ],
-    "includeTrigger": true,
-    "validations": [{ "type": "has-digits" }]
+    "includeTrigger": true
+  },
+  {
+    "id": "sk-street-number",
+    "label": "address",
+    "strategy": {
+      "type": "match-pattern",
+      "pattern": "(?<value>(?:\\p{Lu}[\\p{L}-]*\\.?|\\d{1,2}\\.\\s\\p{Ll}+)(?:[^\\S\\n](?:\\p{Lu}[\\p{L}-]*\\.?|(?:nad|pod|u|v|na|za|pri|k|ku)[^\\S\\n]\\p{Lu}[\\p{L}-]*)){0,3}(?:,?[^\\S\\n](?:na|v)[^\\S\\n](?:dome|budove|objekte))?,?[^\\S\\n](?:(?:č\\.[^\\S\\n]?p\\.|čp\\.|č\\.[^\\S\\n]?o\\.|č\\.)[^\\S\\n]?)?\\d{1,4}\\p{L}?(?:/\\d{1,4}\\p{L}?)?)\\b"
+    },
+    "triggers": ["ulica", "ulici", "ulicu", "ulicou"]
+  },
+  {
+    "id": "sk-street-number-abbreviated",
+    "label": "address",
+    "strategy": {
+      "type": "match-pattern",
+      "pattern": "(?<value>(?:\\p{Lu}[\\p{L}-]*\\.?|\\d{1,2}\\.\\s\\p{Ll}+)(?:[^\\S\\n](?:\\p{Lu}[\\p{L}-]*\\.?|(?:nad|pod|u|v|na|za|pri|k|ku)[^\\S\\n]\\p{Lu}[\\p{L}-]*)){0,3}(?:,?[^\\S\\n](?:na|v)[^\\S\\n](?:dome|budove|objekte))?,?[^\\S\\n](?:(?:č\\.[^\\S\\n]?p\\.|čp\\.|č\\.[^\\S\\n]?o\\.|č\\.)[^\\S\\n]?)?\\d{1,4}\\p{L}?(?:/\\d{1,4}\\p{L}?)?)\\b"
+    },
+    "triggers": ["ul."],
+    "includeTrigger": true
   },
   {
     "id": "sk-address-psc",
@@ -148,22 +186,7 @@
     "id": "sk-organization-institutions",
     "label": "organization",
     "strategy": { "type": "to-next-comma" },
-    "triggers": [
-      "základná škola",
-      "základnej školy",
-      "stredná škola",
-      "strednej školy",
-      "materská škola",
-      "nemocnica",
-      "nemocnice",
-      "fakultná nemocnica",
-      "univerzita",
-      "univerzity",
-      "nadácia",
-      "príspevková organizácia",
-      "rozpočtová organizácia",
-      "občianske združenie"
-    ],
+    "triggers": ["nadácia", "občianske združenie"],
     "extensions": ["add-trailing-space"],
     "validations": [{ "type": "starts-uppercase" }]
   },
@@ -350,11 +373,28 @@
     "triggers": ["v.s.", "variabilný symbol", "špecifický symbol"]
   },
   {
+    "id": "sk-cadastral-number",
+    "label": "case number",
+    "strategy": {
+      "type": "match-pattern",
+      "pattern": "(?:(?i:pod\\s+)?(?i:č\\.|číslo|sp\\.\\s?zn\\.)\\s{0,3})?(?<value>[VZ][^\\S\\n]?-?[^\\S\\n]?\\d{1,6}/(?:19|20)\\d{2})(?![\\d/])(?![^\\S\\n]*(?:Sb|Z\\. ?z))"
+    },
+    "triggers": [
+      "konanie",
+      "konania",
+      "konaní",
+      "konaním",
+      "vklad",
+      "vkladu",
+      "vkladom"
+    ]
+  },
+  {
     "id": "sk-file-number",
     "label": "case number",
     "strategy": {
       "type": "match-pattern",
-      "pattern": "(?<value>(?:\\p{Lu}[\\p{Lu}\\d-]{0,9}[^\\S\\n])?(?!(?:[\\p{L}\\d._-]|[^\\S\\n]?/[^\\S\\n]?)*[^\\S\\n]+Z\\. ?z)(?=(?:\\p{L}+[./_-])*\\p{L}*\\d)[\\p{L}\\d]+(?:(?:[._-]|[^\\S\\n]?/[^\\S\\n]?)[\\p{L}\\d]+)*)"
+      "pattern": "(?<value>\\d{1,4}[^\\S\\n]?\\p{Lu}\\p{L}{0,4}[^\\S\\n]?\\d{1,6}[^\\S\\n]?/[^\\S\\n]?\\d{2,4}(?:[^\\S\\n]?[-–][^\\S\\n]?\\d{1,4})?\\b|(?:\\p{Lu}[\\p{Lu}\\d-]{0,9}\\s)?(?!(?:[\\p{L}\\d._-]|[^\\S\\n]?/[^\\S\\n]?)*[^\\S\\n]+Z\\. ?z)(?=(?:\\p{L}+[./_-])*\\p{L}*\\d)[\\p{L}\\d]+(?:(?:[._-]|[^\\S\\n]?/[^\\S\\n]?)[\\p{L}\\d]+)*(?:[^\\S\\n]?[-–][^\\S\\n]?(?:\\d{1,4}\\b|(?!(?:IČ|IČO|DIČ|DPH|IBAN|BIC|SWIFT|PSČ|RČ|OP|LV|KČ|CZK|EUR|USD|ČR|SR)\\b)\\p{Lu}{1,5}\\b(?=[,;.)]|[^\\S\\n]*(?:\\n|$)|[^\\S\\n]+(?:\\p{Ll}|[-–(])))){0,3}(?:[^\\S\\n](?!(?:IČ|IČO|DIČ|DPH|IBAN|BIC|SWIFT|PSČ|RČ|OP|LV|KČ|CZK|EUR|USD|ČR|SR)\\b)\\p{Lu}{2,5}\\b(?=[,;.)]|[^\\S\\n]*(?:\\n|$)|[^\\S\\n]+(?:\\p{Ll}|[-–(])))?)"
     },
     "triggers": ["č. j.", "čj.", "číslo jednacie", "číslo spisu"],
     "validations": [{ "type": "min-length", "min": 2 }]
@@ -405,6 +445,9 @@
       "pattern": "(?:(?i:o)\\s+(?:(?!(?i:podľa|v\\b|vo\\b|zák|vyhl|nariad|smern|príloh|dodat|člán|ods|bod|časť|stran|úč|parc|pozem|LV|č\\.|čís))[\\p{L}-]+\\s+){1,8}|(?:(?!(?i:podľa|v\\b|vo\\b|zák|vyhl|nariad|smern|príloh|dodat|člán|ods|bod|časť|stran|úč|parc|pozem|LV|č\\.|čís))[\\p{L}-]+\\s+){1,3})?(?i:č\\.|čís\\.|číslo)\\s{0,3}:?\\s{0,3}(?<value>(?:\\p{Lu}[\\p{Lu}\\d-]{0,9}[^\\S\\n])?(?!(?:[\\p{L}\\d._-]|[^\\S\\n]?/[^\\S\\n]?)*[^\\S\\n]+(?:Sb|Z\\. ?z))(?=(?:\\p{L}+[./_-])*\\p{L}*\\d)[\\p{L}\\d]+(?:(?:[._-]|[^\\S\\n]?/[^\\S\\n]?)[\\p{L}\\d]+)*)"
     },
     "triggers": [
+      "ponuka",
+      "zámer",
+      "CP",
       "zmluva",
       "dohoda",
       "objednávka",
@@ -415,13 +458,45 @@
     "validations": [{ "type": "min-length", "min": 3 }]
   },
   {
+    "id": "sk-recorded-number",
+    "label": "reference number",
+    "strategy": {
+      "type": "match-pattern",
+      "pattern": "(?<value>(?!(?:\\d{1,6}-)?\\d{2,10}/(?!(?:19|20)\\d{2}\\b)\\d{4}\\b)(?:\\p{Lu}[\\p{Lu}\\d-]{0,9}[^\\S\\n])?(?!(?:[\\p{L}\\d._-]|[^\\S\\n]?/[^\\S\\n]?)*[^\\S\\n]+(?:Sb|Z\\. ?z))(?=(?:\\p{L}+[./_-])*\\p{L}*\\d)[\\p{L}\\d]+(?:(?:[._-]|[^\\S\\n]?/[^\\S\\n]?)[\\p{L}\\d]+)*)"
+    },
+    "triggers": ["pod číslom", "pod č."],
+    "validations": [
+      {
+        "type": "min-length",
+        "min": 4
+      }
+    ]
+  },
+  {
+    "id": "sk-amendment-number",
+    "label": "reference number",
+    "strategy": {
+      "type": "match-pattern",
+      "pattern": "(?i:č\\.|čís\\.|číslo)\\s{0,3}(?<value>\\d{1,4}/\\d{2,4})\\b"
+    },
+    "triggers": ["dodatok"]
+  },
+  {
     "id": "sk-parcel-number",
     "label": "land parcel",
     "strategy": {
       "type": "match-pattern",
-      "pattern": "\\d{1,6}(?:/\\d{1,5})?\\b"
+      "pattern": "\\d{1,6}(?:/\\d{1,5})?\\b(?:(?:,[^\\S\\n]?|[^\\S\\n](?:a|i)[^\\S\\n])(?:st\\.[^\\S\\n]?)?(?:\\d{1,6}/\\d{1,5}\\b|\\d{2,6}\\b(?=,?[^\\S\\n](?:a[^\\S\\n]\\d|v[^\\S\\n]|ve[^\\S\\n]|vo[^\\S\\n]|LV)|,[^\\S\\n]?\\d)))*"
     },
-    "triggers": ["parc.č.", "p.č.", "parcela č.", "parcelné číslo"],
+    "triggers": [
+      "parc.č.",
+      "p.č.",
+      "pp. č.",
+      "parcela č.",
+      "parcela katastra nehnuteľností č.",
+      "pozemok č.",
+      "parcelné číslo"
+    ],
     "extensions": ["add-colon"]
   },
   {
@@ -452,20 +527,6 @@
       { "type": "starts-uppercase" },
       { "type": "min-length", "min": 3 }
     ]
-  },
-  {
-    "id": "sk-ministry",
-    "label": "organization",
-    "strategy": { "type": "to-next-comma" },
-    "triggers": [
-      "ministerstvo",
-      "ministerstva",
-      "ministerstvu",
-      "ministerstvom"
-    ],
-    "extensions": ["add-trailing-space"],
-    "includeTrigger": true,
-    "validations": [{ "type": "min-length", "min": 6 }]
   },
   {
     "id": "sk-courts-nominative",
@@ -602,5 +663,14 @@
     "triggers": ["číslo preukazu poistenca", "číslo kartičky poistenca"],
     "extensions": ["add-colon", "add-colon-space"],
     "validations": [{ "type": "has-digits" }]
+  },
+  {
+    "id": "sk-email-spaced",
+    "label": "email address",
+    "strategy": {
+      "type": "match-pattern",
+      "pattern": "[:\\s]{0,3}(?<value>[A-Za-zÀ-ÖØ-öø-ž0-9_-]+(?:[._-][^\\S\\n]?[A-Za-zÀ-ÖØ-öø-ž0-9]+){1,3}[^\\S\\n]?@[^\\S\\n]?[A-Za-zÀ-ÖØ-öø-ž0-9-]+(?:\\.[A-Za-zÀ-ÖØ-öø-ž0-9-]+)*[^\\S\\n]?[.,][^\\S\\n]?(?:cz|sk|com|eu|org|net|info))\\b"
+    },
+    "triggers": ["e-mail", "email", "mail"]
   }
 ]

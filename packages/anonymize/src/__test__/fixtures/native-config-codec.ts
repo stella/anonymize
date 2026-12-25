@@ -361,6 +361,7 @@ export const nativeConfigFixture = {
         party_label: 1,
         personal_data: 1,
         introduced: 1,
+        listed: 1,
         common_word: 1,
         capitalized_neighbor: 1,
         sentence_start: 1,
@@ -379,6 +380,7 @@ export const nativeConfigFixture = {
       places: ["example"],
       post_nominals: ["example"],
       legal_forms: ["example"],
+      list_words: ["example"],
     },
   },
   signature_data: {

@@ -67,6 +67,34 @@
       "Books",
       "Part",
       "Parts"
+    ],
+    "sk": [
+      "Príloha",
+      "Zmluva",
+      "Článok",
+      "Dodatok",
+      "Celkom",
+      "Strana",
+      "Faktúra",
+      "Suma",
+      "Položka",
+      "Kapitola",
+      "Zákon",
+      "Vyhláška",
+      "Nariadenie",
+      "Uznesenie",
+      "Rozsudok",
+      "Bod",
+      "Odsek",
+      "Záloha",
+      "Zostáva",
+      "Dňa",
+      "Platba",
+      "Dátum",
+      "Splatnosť",
+      "Variabilný",
+      "Konštantný",
+      "Špecifický"
     ]
   }
 }

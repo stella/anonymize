@@ -7,6 +7,7 @@ use super::common::{entity_len, is_caller_owned};
 use super::document::ResolutionDocument;
 use super::sanitize::{
   retain_sanitizable_entities, sanitize_entities_with_document,
+  shortens_street_word,
 };
 use super::{DetectionSource, PipelineEntity, SourceDetail};
 
@@ -55,6 +56,15 @@ fn merge_frontier(
     let overlaps = merged.overlapping_slots(&entity);
     if overlaps.is_empty() {
       merged.push(entity);
+      continue;
+    }
+
+    if let Some(document) = document
+      && let Some(insert_at) = overlaps.first().copied()
+      && let Some(address) =
+        joined_address(&merged, &overlaps, &entity, document)
+    {
+      merged.replace_overlaps(insert_at, &overlaps, address);
       continue;
     }
 
@@ -208,6 +218,374 @@ fn cover_structured_regex_span(
     .ok()?
     .clone_into(&mut covered.text);
   Some(covered)
+}
+
+const MAX_PREPOSITION_CHARS: usize = 2;
+
+/// Several detectors read one address in overlapping pieces: the street with
+/// the town, the town with the postal code. Keeping one piece would leave the
+/// rest of the address in the text.
+fn joined_address(
+  merged: &MergeFrontier,
+  overlaps: &[usize],
+  entity: &PipelineEntity,
+  document: &ResolutionDocument<'_>,
+) -> Option<PipelineEntity> {
+  let is_open_address = |piece: &PipelineEntity| {
+    piece.label == crate::labels::ADDRESS_LABEL && !is_caller_owned(piece)
+  };
+  if !is_open_address(entity) {
+    return None;
+  }
+  let mut joined = entity.clone();
+  for index in overlaps {
+    let piece = merged.get(*index).filter(|piece| is_open_address(piece))?;
+    let start = joined_start(joined.start, piece.start, document)?;
+    let (near, far) = (joined.end.min(piece.end), joined.end.max(piece.end));
+    let tail = address_tail_len(
+      document.slice_ref(start, near).ok()?,
+      document.slice_ref(near, far).ok()?,
+    );
+    if should_replace(piece, &joined) {
+      joined = piece.clone();
+    }
+    joined.start = start;
+    joined.end = near.saturating_add(u32::try_from(tail).ok()?);
+  }
+  document
+    .slice_ref(joined.start, joined.end)
+    .ok()?
+    .clone_into(&mut joined.text);
+  Some(joined)
+}
+
+/// Bytes of `rest`, the text between two ends, that still belong to the address
+/// in `before`. A closing bracket or quote, a semicolon or the end of a
+/// sentence ends it at that point.
+fn address_tail_len(before: &str, rest: &str) -> usize {
+  let own = address_end(before, rest)
+    .and_then(|end| rest.get(..end))
+    .map_or(rest, str::trim_end);
+  if address_goes_on(before, own) {
+    own.len()
+  } else {
+    0
+  }
+}
+
+/// A short word and a number that nothing but a comma follows ("Apt. 5",
+/// "Apt. PH-1").
+fn shortens_unit(before: &str, number: &str) -> bool {
+  let word = last_word(before);
+  (1..=MAX_ABBREVIATION_CHARS).contains(&word.chars().count())
+    && word.chars().all(char::is_alphabetic)
+    && number.split(',').next().is_some_and(|unit| {
+      unit.contains(char::is_numeric)
+        && !unit.contains(|ch: char| ch.is_whitespace() || ";.()".contains(ch))
+    })
+}
+
+fn ends_with_postal_code(address: &str) -> bool {
+  const MIN_DIGITS: usize = 5;
+  address
+    .chars()
+    .rev()
+    .take_while(|ch| ch.is_ascii_digit() || *ch == ' ')
+    .filter(char::is_ascii_digit)
+    .count()
+    >= MIN_DIGITS
+}
+
+/// Offset in `rest` of the first mark that no address goes on behind.
+fn address_end(before: &str, rest: &str) -> Option<usize> {
+  let mut open_brackets = 0_usize;
+  let mut follows_space = false;
+  rest.char_indices().find_map(|(index, ch)| {
+    let closes_quote = !follows_space && matches!(ch, '"' | '“' | '”' | '»');
+    follows_space = ch.is_whitespace();
+    let ends = closes_quote
+      || match ch {
+        ';' => true,
+        '(' => {
+          open_brackets = open_brackets.saturating_add(1);
+          false
+        }
+        ')' if open_brackets == 0 => true,
+        ')' => {
+          open_brackets = open_brackets.saturating_sub(1);
+          false
+        }
+        '.' | '!' | '?' if index > 0 => rest
+          .get(index.saturating_add(ch.len_utf8())..)
+          .is_some_and(|after| {
+            let own = rest.get(..index).unwrap_or_default();
+            ends_sentence(own, after)
+              || (opens_sentence(after)
+                && ends_with_town(&format!("{before}{own}")))
+          }),
+        _ => false,
+      };
+    ends.then_some(index)
+  })
+}
+
+/// Whether the mark between `before` and `after` ends a sentence: a capital
+/// follows, and the word before it is no abbreviation ("Kpt. Jaroše") and no
+/// ordinal number of a street ("1. Máje 5"). Capitals alone ("NY", "ČR") are
+/// the code of a state, not an abbreviated word.
+fn ends_sentence(before: &str, after: &str) -> bool {
+  let next = after.trim_start();
+  if next.len() == after.len()
+    || !next.starts_with(char::is_uppercase)
+    || leads_to_house_number(next)
+  {
+    return false;
+  }
+  let word = last_word(before);
+  if word.starts_with(char::is_numeric) {
+    return !next
+      .split_whitespace()
+      .nth(1)
+      .is_some_and(|second| second.starts_with(char::is_numeric));
+  }
+  word.starts_with(char::is_uppercase) && !ends_with_abbreviation(before)
+}
+
+fn last_word(text: &str) -> &str {
+  text
+    .rsplit(|ch: char| !ch.is_alphanumeric())
+    .next()
+    .unwrap_or_default()
+}
+
+/// Whether a full stop behind `text` shortens its last word ("Kpt", "Blvd").
+/// Capitals alone are a code ("NY"), except right behind a number, where the
+/// name of the town starts ("3100 ST. LHOTA").
+fn ends_with_abbreviation(text: &str) -> bool {
+  let word = last_word(text);
+  if word.is_empty() || word.contains(char::is_numeric) {
+    return false;
+  }
+  let length = word.chars().count();
+  let is_code = length > 1
+    && word.chars().all(char::is_uppercase)
+    && !text
+      .strip_suffix(word)
+      .is_some_and(|head| head.trim_end().ends_with(char::is_numeric));
+  (length <= MAX_ABBREVIATION_CHARS && !is_code) || shortens_street_word(word)
+}
+
+/// Whether a new sentence can start in `after`, the text behind a full stop.
+fn opens_sentence(after: &str) -> bool {
+  let next = after.trim_start();
+  next.len() < after.len() && next.starts_with(char::is_uppercase)
+}
+
+/// Whether the last word of `address` shortens the first part of a name: the
+/// town behind its postal code ("3100 St") or the kind of the street ("1234
+/// Main Blvd"). The name goes on behind the full stop.
+fn opens_shortened_name(address: &str) -> bool {
+  const MIN_POSTAL_CODE_DIGITS: usize = 4;
+  let word = last_word(address);
+  let follows_postal_code = address.strip_suffix(word).is_some_and(|head| {
+    head
+      .chars()
+      .rev()
+      .take_while(|ch| ch.is_ascii_digit() || *ch == ' ')
+      .filter(char::is_ascii_digit)
+      .count()
+      >= MIN_POSTAL_CODE_DIGITS
+  });
+  ends_with_abbreviation(address)
+    && (follows_postal_code || shortens_street_word(word))
+}
+
+/// Whether the address is complete: a number, then a postal code and nothing
+/// but the names of the town and the country ("12 Main Street, New York, NY
+/// 10001", "Lipová 5, 602 00 Ústí nad Labem, ČR"). A full stop behind it ends
+/// the sentence, whatever follows. A shortened word is no whole name ("3100 St",
+/// "1234 Main Blvd").
+fn ends_with_town(address: &str) -> bool {
+  const MAX_SMALL_WORD_CHARS: usize = 4;
+  if ends_with_abbreviation(address) {
+    return false;
+  }
+  let is_number = |word: &str, digits: usize| {
+    word.len() == digits && word.bytes().all(|byte| byte.is_ascii_digit())
+  };
+  let words: Vec<&str> = address.split_whitespace().collect();
+  let Some((code, end)) = (0..words.len()).rev().find_map(|index| {
+    let word = words.get(index)?.trim_end_matches(',');
+    let previous = index.checked_sub(1).and_then(|at| words.get(at));
+    let is_split = is_number(word, 2)
+      && previous.is_some_and(|word_before| is_number(word_before, 3));
+    let is_whole = is_number(word, 5)
+      || word
+        .split_once('-')
+        .is_some_and(|(head, tail)| is_number(head, 2) && is_number(tail, 3))
+      || (is_number(word, 4)
+        && previous.is_some_and(|word_before| word_before.ends_with(',')));
+    if is_split {
+      Some((index.saturating_sub(1), index.saturating_add(1)))
+    } else {
+      is_whole.then_some((index, index.saturating_add(1)))
+    }
+  }) else {
+    return false;
+  };
+  words.get(..code).is_some_and(|street| {
+    street.iter().any(|word| word.contains(char::is_numeric))
+  }) && words.get(end..).is_some_and(|town| {
+    town.iter().enumerate().all(|(index, word)| {
+      // The name itself may start with a shortened word ("3100 St. Lhota").
+      let is_shortened = index == 0
+        && word.strip_suffix('.').is_some_and(|stem| {
+          !stem.contains('.') && stem.chars().count() <= MAX_ABBREVIATION_CHARS
+        });
+      let is_whole = !word.contains('.') || is_shortened;
+      is_whole
+        && (!word.starts_with(char::is_lowercase)
+          || word.chars().count() <= MAX_SMALL_WORD_CHARS)
+    }) && town
+      .last()
+      .is_none_or(|word| !word.starts_with(char::is_lowercase))
+  })
+}
+
+/// Whether capitalized words lead from an abbreviation to the number of the
+/// house ("Prof. Nováka 5, 602 00", "Blvd. Suite 4"), a lettered unit
+/// ("Bldg. B, New York") or the postal code ("Blvd. Saint Michel, 75005").
+fn leads_to_house_number(text: &str) -> bool {
+  const MAX_NAME_WORDS: usize = 3;
+  const MIN_POSTAL_CODE_DIGITS: usize = 4;
+  let line = text.lines().next().unwrap_or_default();
+  let mut words = line.split_whitespace().peekable();
+  let mut names = 0_usize;
+  let mut follows_comma = false;
+  while let Some(word) = words.next() {
+    let bare = word.trim_end_matches(',');
+    let ends_part = bare.len() < word.len() || words.peek().is_none();
+    if bare.starts_with(char::is_numeric) {
+      let digits = bare.chars().take_while(|ch| ch.is_numeric()).count();
+      return if follows_comma {
+        digits >= MIN_POSTAL_CODE_DIGITS
+      } else {
+        names > 0 && ends_part && !ends_with_year(bare)
+      };
+    }
+    if follows_comma
+      || names == MAX_NAME_WORDS
+      || !bare.starts_with(char::is_uppercase)
+    {
+      return false;
+    }
+    names = names.saturating_add(1);
+    follows_comma = bare.len() < word.len();
+    if names == 1 && follows_comma && bare.chars().count() == 1 {
+      return true;
+    }
+  }
+  false
+}
+
+/// "5/2024" numbers a document, not a house.
+fn ends_with_year(number: &str) -> bool {
+  const YEAR_DIGITS: usize = 4;
+  number.rsplit_once('/').is_some_and(|(_, year)| {
+    year.len() == YEAR_DIGITS
+      && (year.starts_with("19") || year.starts_with("20"))
+  })
+}
+
+const MAX_ABBREVIATION_CHARS: usize = 3;
+
+/// Whether `rest` goes on with the address in `before`: with a number or a
+/// capitalized word, at most after one small word ("Brandýs nad Labem") or a
+/// street word before its number. Other prose ends the address.
+fn address_goes_on(before: &str, rest: &str) -> bool {
+  const MAX_SMALL_WORD_CHARS: usize = 5;
+  let mut chars = rest.chars();
+  let opening = chars.next();
+  let next = chars.next();
+  if opening.is_some_and(char::is_alphanumeric)
+    || (opening.is_some_and(|ch| "-–/".contains(ch))
+      && next.is_some_and(char::is_alphanumeric))
+  {
+    return true;
+  }
+  // The full stop belongs to the last word before `rest`. Only an ordinal
+  // number ("28. října 12"), a shortened unit ("Apt. 5") or an abbreviation
+  // in the name of the street ("nám. Prof. Nováka 5") goes on behind it.
+  if let Some(number) = rest.strip_prefix('.').and_then(|after| {
+    after.strip_prefix(|ch: char| ch != '\n' && ch.is_whitespace())
+  }) && (shortens_unit(before, number)
+    || (number.starts_with(char::is_uppercase) && opens_shortened_name(before))
+    || (leads_to_house_number(number) && !ends_with_town(before)))
+  {
+    return true;
+  }
+  let rest = match rest.strip_prefix('.') {
+    Some(after) if !after.trim_start().starts_with(char::is_lowercase) => {
+      return false;
+    }
+    Some(after) => after,
+    None => rest,
+  };
+
+  // The town stands in brackets behind its postal code ("602 00 (Lhota)").
+  let rest = if ends_with_postal_code(before) {
+    rest.trim_start().trim_start_matches('(')
+  } else {
+    rest
+  };
+
+  let mut follows_long_word = false;
+  let words = rest
+    .split(|ch: char| ch.is_whitespace() || ch == ',')
+    .map(|word| word.trim_start_matches(['"', '„', '“', '«']))
+    .filter(|word| !word.is_empty())
+    .filter(|word| {
+      !(word.ends_with('.') && word.starts_with(char::is_lowercase))
+    });
+  for word in words.take(2) {
+    if word.starts_with(char::is_numeric) {
+      return true;
+    }
+    if word.contains(['(', ')', ';']) {
+      return false;
+    }
+    if word.starts_with(char::is_uppercase) {
+      return !follows_long_word;
+    }
+    follows_long_word = word.chars().count() > MAX_SMALL_WORD_CHARS;
+  }
+  false
+}
+
+/// The earlier of two starts, unless only a preposition ("v Brně", "a Roma")
+/// or the abbreviated label of a postal code ("C.P. 28001") stands between
+/// them. Initials ("T.G. Masaryka 12") belong to the street.
+fn joined_start(
+  left: u32,
+  right: u32,
+  document: &ResolutionDocument<'_>,
+) -> Option<u32> {
+  let (first, last) = (left.min(right), left.max(right));
+  let between = document.slice_ref(first, last).ok()?.trim();
+  let is_preposition = (1..=MAX_PREPOSITION_CHARS)
+    .contains(&between.chars().count())
+    && between.chars().all(char::is_lowercase);
+  let is_abbreviated_label = document
+    .text()
+    .get(usize::try_from(last).ok()?..)
+    .is_some_and(|after| after.starts_with(|ch: char| ch.is_ascii_digit()))
+    && between.ends_with('.')
+    && between.chars().all(|ch| ch == '.' || ch.is_uppercase());
+  Some(if is_preposition || is_abbreviated_label {
+    last
+  } else {
+    first
+  })
 }
 
 /// Retained entities in their legacy vector positions, plus the subset whose
@@ -528,6 +906,13 @@ fn should_replace(
     return false;
   }
 
+  if address_contains_street_read_as_organization(candidate, existing) {
+    return true;
+  }
+  if address_contains_street_read_as_organization(existing, candidate) {
+    return false;
+  }
+
   let candidate_priority = candidate.source.priority();
   let existing_priority = existing.source.priority();
   if candidate_priority != existing_priority {
@@ -648,11 +1033,16 @@ fn curated_organization_contains_fragment(
   outer: &PipelineEntity,
   inner: &PipelineEntity,
 ) -> bool {
-  matches!(
-    outer.source,
-    DetectionSource::DenyList | DetectionSource::Gazetteer
-  ) && outer.label == crate::labels::ORGANIZATION_LABEL
-    && matches!(inner.label.as_str(), "address" | "country")
+  let is_read_by_name = outer.source == DetectionSource::Regex;
+  (is_read_by_name
+    || matches!(
+      outer.source,
+      DetectionSource::DenyList | DetectionSource::Gazetteer
+    ))
+    && outer.label == crate::labels::ORGANIZATION_LABEL
+    && (matches!(inner.label.as_str(), "address" | "country")
+      || (is_read_by_name
+        && matches!(inner.label.as_str(), "person" | "organization")))
     && !is_caller_owned(inner)
     && outer.start <= inner.start
     && outer.end >= inner.end
@@ -667,6 +1057,21 @@ fn address_contains_number(
     && outer.start <= inner.start
     && outer.end >= inner.end
     && (is_bare_postal_code(&inner.text) || is_labelled_house_number(inner))
+}
+
+/// "Nemocnice", a line break, then the street: the words after the label of an
+/// organization are its address when an address holds them and more.
+fn address_contains_street_read_as_organization(
+  outer: &PipelineEntity,
+  inner: &PipelineEntity,
+) -> bool {
+  outer.label == crate::labels::ADDRESS_LABEL
+    && outer.source == DetectionSource::Regex
+    && inner.label == crate::labels::ORGANIZATION_LABEL
+    && inner.source == DetectionSource::Trigger
+    && outer.start <= inner.start
+    && outer.end > inner.end
+    && inner.text.contains(|ch: char| ch.is_ascii_digit())
 }
 
 fn legal_form_contains(outer: &PipelineEntity, inner: &PipelineEntity) -> bool {
@@ -831,7 +1236,7 @@ fn longest_wins_label(label: &str) -> bool {
       | DATE_OF_BIRTH_LABEL
       | "monetary amount"
       | "phone number"
-      | "email address"
+      | crate::labels::EMAIL_ADDRESS_LABEL
       | "url"
   )
 }
@@ -844,7 +1249,7 @@ fn precise_over_address(label: &str) -> bool {
         | DATE_LABEL
         | DATE_OF_BIRTH_LABEL
         | "phone number"
-        | "email address"
+        | crate::labels::EMAIL_ADDRESS_LABEL
         | "monetary amount"
     )
 }
@@ -896,6 +1301,243 @@ mod tests {
       assert!(regex_shape_preferred_label(label), "{label}");
       assert!(precise_over_address(label), "{label}");
     }
+  }
+
+  #[test]
+  fn an_address_goes_on_with_its_own_words_only() {
+    const BEFORE: &str = "Lipová 28";
+    for rest in [
+      " 1",
+      " 1.",
+      ", 602 00 Lhota",
+      " nad Labem",
+      " č. p. 45, 602 00 Lhota",
+      " náměstí 5",
+      " - Lhota",
+      "-střed",
+      "/12",
+      ". října 12",
+      "\n602 00 Lhota",
+      ", okres Lhota",
+    ] {
+      assert_eq!(address_tail_len(BEFORE, rest), rest.len(), "{rest:?}");
+    }
+    for rest in [
+      "",
+      ".",
+      ". Smlouva",
+      ". 12 kusů",
+      ") Smlouva",
+      " (Lhota) 5",
+      "; Smlouva",
+      ", zastoupená Janem",
+      " zastoupená Janem",
+      " a dále cena",
+    ] {
+      assert_eq!(address_tail_len(BEFORE, rest), 0, "{rest:?}");
+    }
+    for (kept, prose) in [
+      (" Brno", ") Smlouva"),
+      ("\nBrno", "; Smlouva"),
+      (" Praha 1", ". Smlouva končí"),
+      (", 602 00 Lhota", ". Smlouva"),
+      (", Kpt. Jaroše 5", "!\nSmlouva"),
+      (", třída 1. Máje 5", ") a dále"),
+      (" Lhota (okres Brno)", "). Smlouva"),
+      (", 602 00 Lhota", "“ Smlouva"),
+      (" \"Lhota", "\" Smlouva"),
+    ] {
+      let rest = format!("{kept}{prose}");
+      assert_eq!(address_tail_len(BEFORE, &rest), kept.len(), "{rest:?}");
+    }
+  }
+
+  #[test]
+  fn a_full_stop_behind_the_town_ends_the_address() {
+    let clauses = [
+      ". Článek 5, odst. 1 se nepoužije",
+      ". Section 4, as amended, applies",
+      ". Article 7, paragraph 2 applies",
+      ". Artikel 3, Abs. 1 gilt",
+      ". A, B",
+    ];
+    for (street, town) in [
+      ("Lipová 5", ", 602 00 Lhota"),
+      ("Lipová 5", ", 60200 Lhota nad Labem, ČR"),
+      ("Lipová 5", "\n602 00 Praha 1"),
+      ("12 Main Street", ", New York, NY 10001"),
+      ("Lindenstraße 17", ", 10115 Berlin"),
+      ("Lindenstraße 17", ", 1010 Wien"),
+      ("ul. Lipowa 5", ", 00-001 Warszawa"),
+    ] {
+      for clause in clauses {
+        let rest = format!("{town}{clause}");
+        assert_eq!(address_tail_len(street, &rest), town.len(), "{rest:?}");
+        let whole = format!("{street}{town}");
+        assert_eq!(address_tail_len(&whole, clause), 0, "{whole:?}{clause:?}");
+      }
+    }
+    for (before, rest) in [
+      ("12345 Main", " Blvd. Suite 4, Springfield"),
+      ("602 00 Lhota, nám", ". Prof. Nováka 5"),
+    ] {
+      assert_eq!(address_tail_len(before, rest), rest.len(), "{rest:?}");
+    }
+  }
+
+  /// Two readings overlap: the first stops at the full stop of a shortened
+  /// word, the second starts at the postal code or the number and reads on.
+  #[test]
+  fn a_shortened_word_behind_a_number_does_not_end_the_joined_address()
+  -> Result<()> {
+    for (street, shortened, name) in [
+      ("Lindenstraße 5, ", "3100 St", ". Lhota"),
+      ("Lindenstraße 5, ", "3100 St", ". Lhota 5"),
+      ("Lindenstraße 5, ", "3100 ST", ". LHOTA"),
+      ("Lindenstraße 5, ", "53757 St", ". Lhota"),
+      ("12 Rue de Lhota, ", "93200 Ste", ". Lhota"),
+      ("Via Lhota 1, ", "16038 S", ". Lhota Ligure"),
+      ("Suite 5, ", "12345 Lhota Blvd", ". Suite 400, Springfield"),
+      ("Apt 2, ", "1234 Lhota St", ". Springfield"),
+      ("Apt 2, ", "1234 Lhota Blvd", ". Springfield"),
+    ] {
+      let address = format!("{street}{shortened}{name}");
+      for prose in ["", ". Artikel 3, Abs. 1 gilt"] {
+        let text = format!("{address}{prose}");
+        let piece = |start: usize, end: usize, score: f64| {
+          PipelineEntity::detected(
+            u32::try_from(start).expect("fixture offset fits"),
+            u32::try_from(end).expect("fixture offset fits"),
+            crate::labels::ADDRESS_LABEL,
+            text.get(start..end).expect("fixture offset fits"),
+            score,
+            DetectionSource::Regex,
+          )
+        };
+        let near_end = street.len().saturating_add(shortened.len());
+        for (near, far) in [(0.8, 0.95), (0.95, 0.8)] {
+          let pieces = [
+            piece(0, near_end, near),
+            piece(street.len(), address.len(), far),
+          ];
+          let merged = merge_and_dedup_with_document(
+            &pieces,
+            &ResolutionDocument::new(&text),
+          )?;
+          assert_eq!(merged.len(), 1, "{text}");
+          assert_eq!(
+            merged.first().map(|entity| entity.text.as_str()),
+            Some(address.as_str())
+          );
+        }
+      }
+    }
+    Ok(())
+  }
+
+  #[test]
+  fn a_town_with_a_shortened_word_ends_its_sentence() {
+    for town in [
+      ", 3100 St. Lhota",
+      ", 53757 St. Lhota",
+      ", 93200 Ste. Lhota",
+      ", 16038 S. Lhota",
+      ", 602 00 (Lhota)",
+    ] {
+      for clause in [". Artikel 3, Abs. 1 gilt", ". Section 4, as amended"] {
+        let rest = format!("{town}{clause}");
+        assert_eq!(address_tail_len("Lipová 5", &rest), town.len(), "{rest:?}");
+      }
+    }
+  }
+
+  #[test]
+  fn an_abbreviation_does_not_end_the_address() {
+    for (before, rest) in [
+      ("Lipová 1, nám", ". Prof. Nováka 5, 602 00 Lhota"),
+      ("nám. Prof", ". Nováka 5"),
+      ("500 Park Avenue Bldg", ". B, Springfield, NY 10001"),
+      ("12 Blvd", ". Saint Michel, 75005 Paris"),
+      ("123 Main", " Blvd. Suite 4, Springfield"),
+    ] {
+      assert_eq!(address_tail_len(before, rest), rest.len(), "{rest:?}");
+    }
+    for (kept, prose) in [
+      (", Springfield, NY", ". The lease ends"),
+      (", 602 00 Lhota, ČR", ". Smlouva končí"),
+      (", 602 00 Lhota", ". Smlouva 5/2024, dále"),
+      (", 602 00 Lhota", ". Smlouva 5 končí"),
+    ] {
+      let rest = format!("{kept}{prose}");
+      assert_eq!(address_tail_len("Lipová 28", &rest), kept.len(), "{rest:?}");
+    }
+  }
+
+  #[test]
+  fn a_town_in_brackets_belongs_to_its_postal_code() {
+    const TOWN: &str = " (Brandýs n. Labem)";
+    let tail = |before: &str| address_tail_len(before, TOWN);
+    assert_eq!(tail("Lipová 28, 602 00"), TOWN.len());
+    assert_eq!(tail("Lipová 28"), 0);
+    assert_eq!(address_tail_len("Lipová 28, 602 00", " (dále jen A)"), 0);
+  }
+
+  #[test]
+  fn a_shortened_unit_takes_its_number_along() {
+    for rest in [". 5", ". 12b", ". PH-1", ". 5, 602 00 Lhota"] {
+      assert_eq!(address_tail_len("Lipová 12 Apt", rest), rest.len());
+    }
+    for (before, rest) in [
+      ("Lipová 12, Brno", ". 5"),
+      ("Lipová 12, Aš", ". 12 kusů"),
+      ("Lipová 12", ". 5"),
+      ("Lipová 12 Apt", ".\n5"),
+      ("Lipová 12 Apt", ". Smlouva"),
+    ] {
+      assert_eq!(address_tail_len(before, rest), 0, "{before}{rest}");
+    }
+  }
+
+  /// Whichever detector read past the end of the address, and in whichever
+  /// order the two readings arrive, the prose stays outside.
+  #[test]
+  fn a_joined_address_ends_with_its_sentence() -> Result<()> {
+    const NEAR: &str = "Lipová 12, 602 00 Lhota";
+    for prose in [
+      ". Smlouva",
+      ") Smlouva",
+      "“ Smlouva",
+      "\nzastoupená Janem",
+      ", zastoupená Janem",
+    ] {
+      let text = format!("{NEAR}{prose}");
+      let piece = |value: &str, score: f64, source| {
+        PipelineEntity::detected(
+          0,
+          byte_len(value),
+          crate::labels::ADDRESS_LABEL,
+          value,
+          score,
+          source,
+        )
+      };
+      for (near, far) in [(0.8, 0.95), (0.95, 0.8)] {
+        let near = piece(NEAR, near, DetectionSource::Regex);
+        let far = piece(&text, far, DetectionSource::Trigger);
+        for order in [[near.clone(), far.clone()], [far, near]] {
+          let merged = merge_and_dedup_with_document(
+            &order,
+            &ResolutionDocument::new(&text),
+          )?;
+          assert_eq!(merged.len(), 1);
+          assert_eq!(
+            merged.first().map(|entity| entity.text.as_str()),
+            Some(NEAR)
+          );
+        }
+      }
+    }
+    Ok(())
   }
 
   /// A labelled house number or a postal code is a part of the address around
