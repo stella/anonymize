@@ -1,5 +1,9 @@
 # @stll/anonymize-darwin-x64
 
+## 5.0.0
+
+No changes in this release.
+
 ## 4.2.2
 
 No changes in this release.
