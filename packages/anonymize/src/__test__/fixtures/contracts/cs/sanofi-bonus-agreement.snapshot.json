@@ -2,8 +2,8 @@
   "entityCount": 21,
   "counts": {
     "date": 3,
-    "organization": 4,
-    "address": 3,
+    "organization": 5,
+    "address": 2,
     "registration number": 4,
     "tax identification number": 2,
     "bank account number": 1,
@@ -37,7 +37,7 @@
       "end": 235,
       "label": "registration number",
       "text": "44848200",
-      "source": "trigger"
+      "source": "regex"
     },
     {
       "start": 242,
@@ -79,7 +79,7 @@
       "end": 518,
       "label": "organization",
       "text": "Nemocnice Blansko",
-      "source": "deny-list"
+      "source": "regex"
     },
     {
       "start": 527,
@@ -93,7 +93,7 @@
       "end": 572,
       "label": "registration number",
       "text": "00386634",
-      "source": "trigger"
+      "source": "regex"
     },
     {
       "start": 579,
@@ -103,11 +103,11 @@
       "source": "regex"
     },
     {
-      "start": 664,
+      "start": 661,
       "end": 668,
-      "label": "address",
-      "text": "Brno",
-      "source": "deny-list"
+      "label": "organization",
+      "text": "KS Brno",
+      "source": "regex"
     },
     {
       "start": 670,
@@ -159,5 +159,5 @@
       "source": "country"
     }
   ],
-  "redactedText": "Příloha č. 3a26 ke Smlouvě o poskytnutí obratového bonusu (COMMA CAF ID 266, ze dne [DATE_1] ) uzavřené mezi smluvními stranami, kterými jsou:\n\n\n\n\n\n\n\n[ORGANIZATION_1]\n\nSe sídlem: [ADDRESS_1]\n\nIČO: [REGISTRATION_NUMBER_1]\n\nDIČ: [TAX_IDENTIFICATION_NUMBER_1]\n\nBankovní spojení: [BANK_ACCOUNT_NUMBER_1] \n\nZapsaná v obchodním rejstříku vedeném [ORGANIZATION_2], [REGISTRATION_NUMBER_2] \n\nZastoupená: [OU   OU], Head of Trade Department [COUNTRY_1]\n\n(dále jen „Společnost“)\n\n \n\na \n\n\n\n[ORGANIZATION_3]\n\nSídlo: [ADDRESS_2]\n\nIČO: [REGISTRATION_NUMBER_3]\n\nDIČ: [TAX_IDENTIFICATION_NUMBER_2]\n\nBankovní spojení:  [XX   XX]\n\nZapsaná v obchodním rejstříku vedeném u KS [ADDRESS_3], [REGISTRATION_NUMBER_4]\n\nZastoupená: [PERSON_1], ředitelka\n\n(dále též „Zdravotnické zařízení“).\n\n\n\nObsahem této přílohy je dohoda o podmínkách dosažení a o výši obratového bonusu pro tyto produkty: \n\n\n\n[XX   XX]\n\n\n\nReferenční období: [XX   XX]\n\n\n\nPotřebná výše obratu v referenčním období:\n\n \n\n[XX    XX] \n\n[XX    XX] \n\n[XX    XX] \n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nObratový bonus poskytnutý Zdravotnickému zařízení bude vyplacen pouze podle jednoho pásma, a to v souladu s dosaženou výší obratu Zdravotnickým zařízením v referenčním období:\n\n\n\n [XX    XX] % z obratu dosaženého Zdravotnickým zařízením\n\n [XX    XX] % z obratu dosaženého Zdravotnickým zařízením\n\n [XX    XX] % z obratu dosaženého Zdravotnickým zařízením\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nV Praze, dne ...[DATE_2]..........\tV Blansku, dne …[DATE_3].........\n\n\n\n\n\n_______________________________________\t      __________________________________________\n\n[ORGANIZATION_4]\n\n[OU    OU]\t[PERSON_1] \n\nHead of Trade Department [COUNTRY_1]\t         ředitelka"
+  "redactedText": "Příloha č. 3a26 ke Smlouvě o poskytnutí obratového bonusu (COMMA CAF ID 266, ze dne [DATE_1] ) uzavřené mezi smluvními stranami, kterými jsou:\n\n\n\n\n\n\n\n[ORGANIZATION_1]\n\nSe sídlem: [ADDRESS_1]\n\nIČO: [REGISTRATION_NUMBER_1]\n\nDIČ: [TAX_IDENTIFICATION_NUMBER_1]\n\nBankovní spojení: [BANK_ACCOUNT_NUMBER_1] \n\nZapsaná v obchodním rejstříku vedeném [ORGANIZATION_2], [REGISTRATION_NUMBER_2] \n\nZastoupená: [OU   OU], Head of Trade Department [COUNTRY_1]\n\n(dále jen „Společnost“)\n\n \n\na \n\n\n\n[ORGANIZATION_3]\n\nSídlo: [ADDRESS_2]\n\nIČO: [REGISTRATION_NUMBER_3]\n\nDIČ: [TAX_IDENTIFICATION_NUMBER_2]\n\nBankovní spojení:  [XX   XX]\n\nZapsaná v obchodním rejstříku vedeném u [ORGANIZATION_4], [REGISTRATION_NUMBER_4]\n\nZastoupená: [PERSON_1], ředitelka\n\n(dále též „Zdravotnické zařízení“).\n\n\n\nObsahem této přílohy je dohoda o podmínkách dosažení a o výši obratového bonusu pro tyto produkty: \n\n\n\n[XX   XX]\n\n\n\nReferenční období: [XX   XX]\n\n\n\nPotřebná výše obratu v referenčním období:\n\n \n\n[XX    XX] \n\n[XX    XX] \n\n[XX    XX] \n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nObratový bonus poskytnutý Zdravotnickému zařízení bude vyplacen pouze podle jednoho pásma, a to v souladu s dosaženou výší obratu Zdravotnickým zařízením v referenčním období:\n\n\n\n [XX    XX] % z obratu dosaženého Zdravotnickým zařízením\n\n [XX    XX] % z obratu dosaženého Zdravotnickým zařízením\n\n [XX    XX] % z obratu dosaženého Zdravotnickým zařízením\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nV Praze, dne ...[DATE_2]..........\tV Blansku, dne …[DATE_3].........\n\n\n\n\n\n_______________________________________\t      __________________________________________\n\n[ORGANIZATION_5]\n\n[OU    OU]\t[PERSON_1] \n\nHead of Trade Department [COUNTRY_1]\t         ředitelka"
 }

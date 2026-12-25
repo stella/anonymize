@@ -18,5 +18,10 @@
     "label": "(ďalej tiež \"X\")",
     "pattern": "\\(ďalej\\s+tiež\\s+[„\"'‚,]*([^\"'„“,;.\\n)]+?)[\"'„“,;.]*\\s*\\)",
     "flags": "gi"
+  },
+  {
+    "label": "(\"XYZ\") in parentheses, an acronym right behind the name",
+    "pattern": "\\(\\s*[„“”\"'‚‘’«»,]{0,2}(\\p{Lu}{2,8})[„“”\"'‚‘’«»]?\\s*\\)",
+    "flags": "gu"
   }
 ]

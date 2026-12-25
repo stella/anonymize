@@ -11,17 +11,17 @@
         {
           "type": "copy",
           "start": 0,
-          "end": 12
+          "end": 13
         },
         {
           "type": "copy",
-          "start": 131,
-          "end": 179
+          "start": 132,
+          "end": 181
         },
         {
           "type": "copy",
-          "start": 202,
-          "end": 215
+          "start": 204,
+          "end": 217
         }
       ]
     },
@@ -51,12 +51,12 @@
         {
           "type": "copy",
           "start": 0,
-          "end": 3
+          "end": 4
         },
         {
           "type": "copy",
-          "start": 26,
-          "end": 30
+          "start": 27,
+          "end": 32
         }
       ]
     },
@@ -1888,6 +1888,26 @@
           "zákon",
           "škoda",
           "digitálně",
+          "agentura",
+          "centrum",
+          "divadlo",
+          "domov",
+          "festival",
+          "galerie",
+          "gymnázium",
+          "klub",
+          "knihovna",
+          "muzeum",
+          "nadace",
+          "nakladatelství",
+          "nemocnice",
+          "orchestr",
+          "sbor",
+          "soubor",
+          "spolek",
+          "studio",
+          "svaz",
+          "univerzita",
           "digitálne",
           "časť",
           "článok",
@@ -1924,7 +1944,20 @@
           "telefón",
           "úrad",
           "verzia",
-          "základná"
+          "základná",
+          "agentúra",
+          "galéria",
+          "knižnica",
+          "múzeum",
+          "nadácia",
+          "vydavateľstvo",
+          "nemocnica",
+          "orchester",
+          "zbor",
+          "súbor",
+          "spolok",
+          "štúdio",
+          "zväz"
         ],
         "connectors": [
           "je",
@@ -3229,6 +3262,10 @@
           "CC",
           "RF"
         ],
+        "list_words": [
+          "a",
+          "i"
+        ],
         "party_labels": [
           "kupující",
           "prodávající",
@@ -3354,6 +3391,66 @@
           "zastoupen",
           "zastoupena",
           "zast",
+          "autor",
+          "autorka",
+          "autorem",
+          "autorkou",
+          "autoři",
+          "režie",
+          "režisér",
+          "režisérka",
+          "režisérem",
+          "režisérkou",
+          "hudba",
+          "scéna",
+          "výprava",
+          "kostýmy",
+          "scéna a kostýmy",
+          "překlad",
+          "překladatel",
+          "překladatelka",
+          "dramaturgie",
+          "dramaturg",
+          "dramaturgyně",
+          "choreografie",
+          "choreograf",
+          "choreografka",
+          "libreto",
+          "scénář",
+          "světla",
+          "zvuk",
+          "světelný design",
+          "účinkuje",
+          "účinkují",
+          "hrají",
+          "obsazení",
+          "herecké obsazení",
+          "v hlavní roli",
+          "v hlavních rolích",
+          "dirigent",
+          "dirigentka",
+          "dirigentem",
+          "sbormistr",
+          "sbormistryně",
+          "sólista",
+          "sólistka",
+          "sólisté",
+          "moderuje",
+          "moderátor",
+          "moderátorka",
+          "lektor",
+          "lektorka",
+          "lektorem",
+          "lektorkou",
+          "přednášející",
+          "interpret",
+          "interpretka",
+          "výtvarník",
+          "výtvarnice",
+          "kurátor",
+          "kurátorka",
+          "fotograf",
+          "fotografka",
           "zamestnanec",
           "zamestnancom",
           "zamestnankyňa",
@@ -3420,7 +3517,33 @@
           "prevzala",
           "prevzaté od",
           "zastúpený",
-          "zastúpená"
+          "zastúpená",
+          "autorom",
+          "autori",
+          "réžia",
+          "režisérom",
+          "preklad",
+          "prekladateľ",
+          "prekladateľka",
+          "dramaturgia",
+          "dramaturgička",
+          "choreografia",
+          "scenár",
+          "svetlá",
+          "svetelný dizajn",
+          "účinkujú",
+          "hrajú",
+          "obsadenie",
+          "herecké obsadenie",
+          "v hlavnej úlohe",
+          "v hlavných úlohách",
+          "dirigentom",
+          "zbormajster",
+          "zbormajsterka",
+          "sólisti",
+          "lektorom",
+          "prednášajúci",
+          "výtvarníčka"
         ],
         "personal_data": [
           "nar",
@@ -3573,6 +3696,7 @@
           "introduced": 6,
           "legal_form": -6,
           "line_break": -1,
+          "listed": 4,
           "party_label": 1,
           "person_label": 3,
           "personal_data": 4,
@@ -3745,7 +3869,48 @@
         {
           "type": "copy",
           "start": 112,
-          "end": 120
+          "end": 125
+        },
+        {
+          "type": "values",
+          "values": [
+            {
+              "label": "phone number",
+              "min_byte_length": 7,
+              "requires_validation": true,
+              "score": 1.0,
+              "validator_id": "phone.international"
+            },
+            {
+              "label": "iban",
+              "requires_validation": true,
+              "score": 1.0,
+              "validator_id": "iban",
+              "validator_input": "without-whitespace"
+            }
+          ]
+        },
+        {
+          "type": "copy",
+          "start": 127,
+          "end": 129
+        },
+        {
+          "type": "values",
+          "values": [
+            {
+              "label": "iban",
+              "requires_validation": true,
+              "score": 1.0,
+              "validator_id": "iban",
+              "validator_input": "iban-and-bank-code"
+            }
+          ]
+        },
+        {
+          "type": "copy",
+          "start": 130,
+          "end": 142
         }
       ]
     },
@@ -3763,57 +3928,57 @@
         {
           "type": "copy",
           "start": 6,
-          "end": 120
+          "end": 142
         },
         {
           "type": "copy",
-          "start": 126,
-          "end": 746
+          "start": 148,
+          "end": 768
         },
         {
           "type": "copy",
-          "start": 747,
-          "end": 787
+          "start": 769,
+          "end": 809
         },
         {
           "type": "copy",
-          "start": 791,
-          "end": 826
+          "start": 813,
+          "end": 848
         },
         {
           "type": "copy",
-          "start": 829,
-          "end": 883
+          "start": 851,
+          "end": 905
         },
         {
           "type": "copy",
-          "start": 888,
-          "end": 916
+          "start": 910,
+          "end": 938
         },
         {
           "type": "copy",
-          "start": 917,
-          "end": 1000
+          "start": 939,
+          "end": 1022
         },
         {
           "type": "copy",
-          "start": 1002,
-          "end": 1045
+          "start": 1024,
+          "end": 1067
         },
         {
           "type": "copy",
-          "start": 1047,
-          "end": 3039
+          "start": 1069,
+          "end": 3322
         },
         {
           "type": "copy",
-          "start": 5035,
-          "end": 6369
+          "start": 5318,
+          "end": 6786
         },
         {
           "type": "copy",
-          "start": 6417,
-          "end": 6488
+          "start": 6834,
+          "end": 6948
         }
       ]
     },
@@ -3958,7 +4123,7 @@
         "legal_forms",
         "end"
       ],
-      "value": 1390
+      "value": 1412
     },
     {
       "type": "set",
@@ -3967,7 +4132,7 @@
         "legal_forms",
         "start"
       ],
-      "value": 119
+      "value": 141
     },
     {
       "type": "set",
@@ -3976,7 +4141,7 @@
         "regex",
         "end"
       ],
-      "value": 119
+      "value": 141
     },
     {
       "type": "set",
@@ -4003,7 +4168,7 @@
         "triggers",
         "end"
       ],
-      "value": 4419
+      "value": 4879
     },
     {
       "type": "set",
@@ -4012,7 +4177,7 @@
         "triggers",
         "start"
       ],
-      "value": 1390
+      "value": 1412
     },
     {
       "type": "array",
@@ -4108,17 +4273,17 @@
         {
           "type": "copy",
           "start": 0,
-          "end": 1624
+          "end": 1885
         },
         {
           "type": "copy",
-          "start": 3620,
-          "end": 4954
+          "start": 3881,
+          "end": 5349
         },
         {
           "type": "copy",
-          "start": 5002,
-          "end": 5073
+          "start": 5397,
+          "end": 5511
         }
       ]
     },

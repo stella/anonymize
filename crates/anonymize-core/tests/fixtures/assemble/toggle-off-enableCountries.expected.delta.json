@@ -145,7 +145,48 @@
         {
           "type": "copy",
           "start": 112,
-          "end": 126
+          "end": 125
+        },
+        {
+          "type": "values",
+          "values": [
+            {
+              "label": "phone number",
+              "min_byte_length": 7,
+              "requires_validation": true,
+              "score": 1.0,
+              "validator_id": "phone.international"
+            },
+            {
+              "label": "iban",
+              "requires_validation": true,
+              "score": 1.0,
+              "validator_id": "iban",
+              "validator_input": "without-whitespace"
+            }
+          ]
+        },
+        {
+          "type": "copy",
+          "start": 127,
+          "end": 129
+        },
+        {
+          "type": "values",
+          "values": [
+            {
+              "label": "iban",
+              "requires_validation": true,
+              "score": 1.0,
+              "validator_id": "iban",
+              "validator_input": "iban-and-bank-code"
+            }
+          ]
+        },
+        {
+          "type": "copy",
+          "start": 130,
+          "end": 148
         }
       ]
     },

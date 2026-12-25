@@ -253,6 +253,7 @@ export type NativePersonClueWeights = {
   party_label: number;
   personal_data: number;
   introduced: number;
+  listed: number;
   common_word: number;
   capitalized_neighbor: number;
   sentence_start: number;
@@ -274,6 +275,7 @@ export type NativePersonClueData = {
   common_endings: string[];
   common_words: string[];
   places: string[];
+  list_words: string[];
   post_nominals: string[];
   legal_forms: string[];
 };

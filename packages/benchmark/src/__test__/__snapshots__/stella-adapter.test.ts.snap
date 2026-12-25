@@ -2,7 +2,7 @@
 
 exports[`stella benchmark adapter language scoping pins the shipped product-default prepared pipeline output 1`] = `
 {
-  "digest": "7e536b6c36f5af60824b3a9abd36a3bf15aebfc0d4c671e665193f10d9784fca",
+  "digest": "7d4181122c8f2fe39f58cf969368d4998d61f0aa2c112d1cf087f9a8a6dda576",
   "spanCount": 188,
 }
 `;

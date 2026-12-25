@@ -95,7 +95,10 @@
   {
     "id": "cs-address-house-number",
     "label": "address",
-    "strategy": { "type": "n-words", "count": 1 },
+    "strategy": {
+      "type": "match-pattern",
+      "pattern": "\\d{1,5}\\p{L}?(?:[^\\S\\n]?/[^\\S\\n]?\\d{1,5}\\p{L}?)?\\b"
+    },
     "triggers": [
       "č.p.",
       "čp.",
@@ -104,8 +107,7 @@
       "číslo popisné",
       "číslo orientační"
     ],
-    "includeTrigger": true,
-    "validations": [{ "type": "has-digits" }]
+    "includeTrigger": true
   },
   {
     "id": "cs-address-psc",
@@ -116,6 +118,25 @@
     },
     "triggers": ["PSČ"],
     "extensions": ["add-colon", "add-trailing-space"]
+  },
+  {
+    "id": "cs-street-number",
+    "label": "address",
+    "strategy": {
+      "type": "match-pattern",
+      "pattern": "(?<value>(?:\\p{Lu}[\\p{L}-]*\\.?|\\d{1,2}\\.\\s\\p{Ll}+)(?:[^\\S\\n](?:\\p{Lu}[\\p{L}-]*\\.?|(?:nad|pod|u|v|na|za|při|k|ke)[^\\S\\n]\\p{Lu}[\\p{L}-]*)){0,3}(?:,?[^\\S\\n](?:na|v)[^\\S\\n](?:domě|budově|objektu))?,?[^\\S\\n](?:(?:č\\.[^\\S\\n]?p\\.|čp\\.|č\\.[^\\S\\n]?o\\.|č\\.)[^\\S\\n]?)?\\d{1,4}\\p{L}?(?:/\\d{1,4}\\p{L}?)?)\\b"
+    },
+    "triggers": ["ulice", "ulici", "ulicí"]
+  },
+  {
+    "id": "cs-street-number-abbreviated",
+    "label": "address",
+    "strategy": {
+      "type": "match-pattern",
+      "pattern": "(?<value>(?:\\p{Lu}[\\p{L}-]*\\.?|\\d{1,2}\\.\\s\\p{Ll}+)(?:[^\\S\\n](?:\\p{Lu}[\\p{L}-]*\\.?|(?:nad|pod|u|v|na|za|při|k|ke)[^\\S\\n]\\p{Lu}[\\p{L}-]*)){0,3}(?:,?[^\\S\\n](?:na|v)[^\\S\\n](?:domě|budově|objektu))?,?[^\\S\\n](?:(?:č\\.[^\\S\\n]?p\\.|čp\\.|č\\.[^\\S\\n]?o\\.|č\\.)[^\\S\\n]?)?\\d{1,4}\\p{L}?(?:/\\d{1,4}\\p{L}?)?)\\b"
+    },
+    "triggers": ["ul."],
+    "includeTrigger": true
   },
   {
     "id": "cs-organization-roles",
@@ -136,7 +157,7 @@
     "label": "organization",
     "strategy": {
       "type": "match-pattern",
-      "pattern": "\\s*(?<value>\\p{Lu}\\p{Ll}+(?:-\\p{L}\\p{Ll}+)*(?:[^\\S\\n\\t](?:(?:nad|pod|u|v|ve|na|při|pri|vo)[^\\S\\n\\t])?\\p{Lu}\\p{Ll}+(?:-\\p{L}\\p{Ll}+)*){0,2})(?![^\\S\\n]?[,.]?[^\\S\\n]?(?:s\\.|a\\.|spol))",
+      "pattern": "\\s*(?<value>\\p{Lu}\\p{Ll}+(?:-\\p{L}\\p{Ll}+)*(?:[^\\S\\n\\t](?:(?:nad|pod|u|v|ve|na|při|pri|vo)[^\\S\\n\\t])?\\p{Lu}\\p{Ll}+(?:-\\p{L}\\p{Ll}+)*){0,2}(?:[^\\S\\n]\\d{1,2}(?![\\d./]))?)(?![^\\S\\n]?[,.]?[^\\S\\n]?(?:s\\.|a\\.|spol))",
       "flags": "u"
     },
     "triggers": [
@@ -146,6 +167,11 @@
       "městské části",
       "statutární město",
       "statutárního města",
+      "statutárnímu městu",
+      "statutárním městem",
+      "městskou část",
+      "městskou částí",
+      "městským obvodem",
       "statutárním městě"
     ],
     "includeTrigger": true,
@@ -169,24 +195,7 @@
     "strategy": {
       "type": "to-next-comma"
     },
-    "triggers": [
-      "základní škola",
-      "základní školy",
-      "střední škola",
-      "střední školy",
-      "mateřská škola",
-      "nemocnice",
-      "nemocnici",
-      "fakultní nemocnice",
-      "univerzita",
-      "univerzity",
-      "nadace",
-      "nadaci",
-      "příspěvková organizace",
-      "Nejvyšší kontrolní úřad",
-      "Nejvyššího kontrolního úřadu",
-      "Nejvyššímu kontrolnímu úřadu"
-    ]
+    "triggers": ["nadace", "nadaci"]
   },
   {
     "id": "cs-date-of-birth",
@@ -304,6 +313,64 @@
     "triggers": ["datová schránka:", "dat. schránka:", "ID DS:", "IDDS:"]
   },
   {
+    "id": "cs-swift-bic",
+    "label": "bank account number",
+    "strategy": {
+      "type": "match-pattern",
+      "pattern": "(?:[A-Z]{4}[^\\S\\n]?[A-Z]{2}[^\\S\\n]?[A-Z\\d]{2}(?:[A-Z\\d]{3})?|(?i:[a-z]{4}(?:ad|ae|al|at|au|az|ba|be|bg|bh|br|by|ca|ch|cn|cr|cy|cz|de|dk|do|ee|eg|es|fi|fo|fr|gb|ge|gi|gl|gr|gt|hk|hr|hu|ie|il|in|iq|is|it|jo|jp|kr|kw|kz|lb|lc|li|lt|lu|lv|mc|md|me|mk|mr|mt|mu|mx|nl|no|nz|pk|pl|ps|pt|qa|ro|rs|sa|sc|se|sg|si|sk|sm|st|sv|th|tl|tn|tr|ua|us|va|vg|xk|za)[a-z\\d]{2}(?:[a-z\\d]{3})?))\\b"
+    },
+    "triggers": [
+      "SWIFT kód",
+      "BIC kód",
+      "SWIFT kód banky",
+      "BIC kód banky",
+      "kód banky (SWIFT)",
+      "kód banky (BIC)"
+    ],
+    "extensions": ["add-colon"]
+  },
+  {
+    "id": "cs-data-box-id",
+    "label": "registration number",
+    "strategy": {
+      "type": "match-pattern",
+      "pattern": "\\s{0,3}(?:ID[:\\s]{1,3})?(?=[a-z]{0,6}[2-9])(?<value>[a-km-np-z2-9]{7})\\b"
+    },
+    "triggers": [
+      "ID datové schránky",
+      "adresa datové schránky",
+      "identifikátor datové schránky",
+      "číslo datové schránky",
+      "ID DS",
+      "IS DS",
+      "IDDS"
+    ]
+  },
+  {
+    "id": "cs-data-box-id-field",
+    "label": "registration number",
+    "strategy": {
+      "type": "match-pattern",
+      "pattern": "\\s{0,3}(?:ID[:\\s]{1,3})?(?<value>[a-km-np-z2-9]{7})(?=[^\\S\\n]*(?:[\\n,;.)]|$))"
+    },
+    "triggers": [
+      "ID datové schránky:",
+      "adresa datové schránky:",
+      "identifikátor datové schránky:",
+      "číslo datové schránky:",
+      "IS DS:"
+    ]
+  },
+  {
+    "id": "cs-email-spaced",
+    "label": "email address",
+    "strategy": {
+      "type": "match-pattern",
+      "pattern": "[:\\s]{0,3}(?<value>[A-Za-zÀ-ÖØ-öø-ž0-9_-]+(?:[._-][^\\S\\n]?[A-Za-zÀ-ÖØ-öø-ž0-9]+){1,3}[^\\S\\n]?@[^\\S\\n]?[A-Za-zÀ-ÖØ-öø-ž0-9-]+(?:\\.[A-Za-zÀ-ÖØ-öø-ž0-9-]+)*[^\\S\\n]?[.,][^\\S\\n]?(?:cz|sk|com|eu|org|net|info))\\b"
+    },
+    "triggers": ["e-mail", "email", "mail"]
+  },
+  {
     "id": "cs-company-id",
     "label": "registration number",
     "strategy": { "type": "company-id-value" },
@@ -406,11 +473,20 @@
     "triggers": ["sp. zn.", "spis. zn.", "spisová značka"]
   },
   {
+    "id": "cs-cadastral-number",
+    "label": "case number",
+    "strategy": {
+      "type": "match-pattern",
+      "pattern": "(?:(?i:pod\\s+)?(?i:č\\.|číslo|sp\\.\\s?zn\\.)\\s{0,3})?(?<value>[VZ][^\\S\\n]?-?[^\\S\\n]?\\d{1,6}/(?:19|20)\\d{2})(?![\\d/])(?![^\\S\\n]*(?:Sb|Z\\. ?z))"
+    },
+    "triggers": ["řízení", "řízením", "vklad", "vkladu", "vkladem"]
+  },
+  {
     "id": "cs-file-number",
     "label": "case number",
     "strategy": {
       "type": "match-pattern",
-      "pattern": "(?<value>(?:\\p{Lu}[\\p{Lu}\\d-]{0,9}[^\\S\\n])?(?!(?:[\\p{L}\\d._-]|[^\\S\\n]?/[^\\S\\n]?)*[^\\S\\n]+Sb)(?=(?:\\p{L}+[./_-])*\\p{L}*\\d)[\\p{L}\\d]+(?:(?:[._-]|[^\\S\\n]?/[^\\S\\n]?)[\\p{L}\\d]+)*)"
+      "pattern": "(?<value>\\d{1,4}[^\\S\\n]?\\p{Lu}\\p{L}{0,4}[^\\S\\n]?\\d{1,6}[^\\S\\n]?/[^\\S\\n]?\\d{2,4}(?:[^\\S\\n]?[-–][^\\S\\n]?\\d{1,4})?\\b|(?:\\p{Lu}[\\p{Lu}\\d-]{0,9}\\s)?(?!(?:[\\p{L}\\d._-]|[^\\S\\n]?/[^\\S\\n]?)*[^\\S\\n]+Sb)(?=(?:\\p{L}+[./_-])*\\p{L}*\\d)[\\p{L}\\d]+(?:(?:[._-]|[^\\S\\n]?/[^\\S\\n]?)[\\p{L}\\d]+)*(?:[^\\S\\n]?[-–][^\\S\\n]?(?:\\d{1,4}\\b|(?!(?:IČ|IČO|DIČ|DPH|IBAN|BIC|SWIFT|PSČ|RČ|OP|LV|KČ|CZK|EUR|USD|ČR|SR)\\b)\\p{Lu}{1,5}\\b(?=[,;.)]|[^\\S\\n]*(?:\\n|$)|[^\\S\\n]+(?:\\p{Ll}|[-–(])))){0,3}(?:[^\\S\\n](?!(?:IČ|IČO|DIČ|DPH|IBAN|BIC|SWIFT|PSČ|RČ|OP|LV|KČ|CZK|EUR|USD|ČR|SR)\\b)\\p{Lu}{2,5}\\b(?=[,;.)]|[^\\S\\n]*(?:\\n|$)|[^\\S\\n]+(?:\\p{Ll}|[-–(])))?)"
     },
     "triggers": ["č. j.", "čj.", "číslo jednací", "číslo spisu"],
     "validations": [{ "type": "min-length", "min": 2 }]
@@ -466,6 +542,9 @@
       "pattern": "(?:(?i:o)\\s+(?:(?!(?i:podle|dle|ve\\b|zák|vyhl|naříz|směrn|přílo|dodat|člán|odst|bod|část|stran|úč|parc|pozem|LV|č\\.|čís))[\\p{L}-]+\\s+){1,8}|(?:(?!(?i:podle|dle|ve\\b|zák|vyhl|naříz|směrn|přílo|dodat|člán|odst|bod|část|stran|úč|parc|pozem|LV|č\\.|čís))[\\p{L}-]+\\s+){1,3})?(?i:č\\.|čís\\.|číslo)\\s{0,3}:?\\s{0,3}(?<value>(?:\\p{Lu}[\\p{Lu}\\d-]{0,9}[^\\S\\n])?(?!(?:[\\p{L}\\d._-]|[^\\S\\n]?/[^\\S\\n]?)*[^\\S\\n]+(?:Sb|Z\\. ?z))(?=(?:\\p{L}+[./_-])*\\p{L}*\\d)[\\p{L}\\d]+(?:(?:[._-]|[^\\S\\n]?/[^\\S\\n]?)[\\p{L}\\d]+)*)"
     },
     "triggers": [
+      "nabídka",
+      "záměr",
+      "CN",
       "smlouva",
       "dohoda",
       "objednávka",
@@ -474,6 +553,30 @@
       "usnesení"
     ],
     "validations": [{ "type": "min-length", "min": 3 }]
+  },
+  {
+    "id": "cs-recorded-number",
+    "label": "reference number",
+    "strategy": {
+      "type": "match-pattern",
+      "pattern": "(?<value>(?!(?:\\d{1,6}-)?\\d{2,10}/(?!(?:19|20)\\d{2}\\b)\\d{4}\\b)(?:\\p{Lu}[\\p{Lu}\\d-]{0,9}[^\\S\\n])?(?!(?:[\\p{L}\\d._-]|[^\\S\\n]?/[^\\S\\n]?)*[^\\S\\n]+(?:Sb|Z\\. ?z))(?=(?:\\p{L}+[./_-])*\\p{L}*\\d)[\\p{L}\\d]+(?:(?:[._-]|[^\\S\\n]?/[^\\S\\n]?)[\\p{L}\\d]+)*)"
+    },
+    "triggers": ["pod číslem", "pod č.", "číslo průvodky"],
+    "validations": [
+      {
+        "type": "min-length",
+        "min": 4
+      }
+    ]
+  },
+  {
+    "id": "cs-amendment-number",
+    "label": "reference number",
+    "strategy": {
+      "type": "match-pattern",
+      "pattern": "(?i:č\\.|čís\\.|číslo)\\s{0,3}(?<value>\\d{1,4}/\\d{2,4})\\b"
+    },
+    "triggers": ["dodatek"]
   },
   {
     "id": "soudy-nominative",
@@ -630,7 +733,7 @@
     "label": "land parcel",
     "strategy": {
       "type": "match-pattern",
-      "pattern": "(?:st\\.[^\\S\\n]?)?\\d{1,6}(?:/\\d{1,5})?\\b"
+      "pattern": "(?:st\\.[^\\S\\n]?)?\\d{1,6}(?:/\\d{1,5})?\\b(?:(?:,[^\\S\\n]?|[^\\S\\n](?:a|i)[^\\S\\n])(?:st\\.[^\\S\\n]?)?(?:\\d{1,6}/\\d{1,5}\\b|\\d{2,6}\\b(?=,?[^\\S\\n](?:a[^\\S\\n]\\d|v[^\\S\\n]|ve[^\\S\\n]|vo[^\\S\\n]|LV)|,[^\\S\\n]?\\d)))*"
     },
     "triggers": [
       "parc. č.",
@@ -646,6 +749,11 @@
       "pozemková parcela č.",
       "stavební parcela č.",
       "parc. c.",
+      "pare. č.",
+      "pp. č.",
+      "pp.č.",
+      "parcela katastru nemovitostí č.",
+      "pozemek č.",
       "par. č."
     ],
     "extensions": ["add-colon"]

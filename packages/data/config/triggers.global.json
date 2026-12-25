@@ -1,19 +1,26 @@
 [
   {
     "id": "swift-bic",
-    "triggers": ["SWIFT code", "BIC code", "SWIFT", "BIC"],
+    "triggers": [
+      "SWIFT code",
+      "BIC code",
+      "SWIFT/BIC code",
+      "BIC/SWIFT code",
+      "SWIFT",
+      "BIC",
+      "SWIFT/BIC",
+      "BIC/SWIFT",
+      "SWIFT-BIC",
+      "SWIFT (BIC)",
+      "BIC (SWIFT)",
+      "S.W.I.F.T."
+    ],
     "label": "bank account number",
     "strategy": {
-      "type": "n-words",
-      "count": 1
+      "type": "match-pattern",
+      "pattern": "(?:[A-Z]{4}[^\\S\\n]?[A-Z]{2}[^\\S\\n]?[A-Z\\d]{2}(?:[A-Z\\d]{3})?|(?i:[a-z]{4}(?:ad|ae|al|at|au|az|ba|be|bg|bh|br|by|ca|ch|cn|cr|cy|cz|de|dk|do|ee|eg|es|fi|fo|fr|gb|ge|gi|gl|gr|gt|hk|hr|hu|ie|il|in|iq|is|it|jo|jp|kr|kw|kz|lb|lc|li|lt|lu|lv|mc|md|me|mk|mr|mt|mu|mx|nl|no|nz|pk|pl|ps|pt|qa|ro|rs|sa|sc|se|sg|si|sk|sm|st|sv|th|tl|tn|tr|ua|us|va|vg|xk|za)[a-z\\d]{2}(?:[a-z\\d]{3})?))\\b"
     },
-    "extensions": ["add-colon"],
-    "validations": [
-      {
-        "type": "matches-pattern",
-        "pattern": "^[A-Za-z]{4}[A-Za-z]{2}[A-Za-z0-9]{2}(?:[A-Za-z0-9]{3})?$"
-      }
-    ]
+    "extensions": ["add-colon"]
   },
   {
     "id": "us-aba-routing",

@@ -584,6 +584,7 @@ struct PersonClueWords {
   common_endings: Vec<String>,
   common_words: Vec<String>,
   places: Vec<String>,
+  list_words: Vec<String>,
 }
 
 #[derive(Deserialize)]
@@ -626,6 +627,7 @@ fn person_clues(
       .extend_from_slice(&words.common_endings);
     clues.common_words.extend_from_slice(&words.common_words);
     clues.places.extend_from_slice(&words.places);
+    clues.list_words.extend_from_slice(&words.list_words);
   }
   if !found {
     return Ok(None);
@@ -639,6 +641,7 @@ fn person_clues(
     &mut clues.common_endings,
     &mut clues.common_words,
     &mut clues.places,
+    &mut clues.list_words,
   ] {
     *list = unique_strings(std::mem::take(list));
   }

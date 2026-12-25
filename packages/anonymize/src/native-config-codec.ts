@@ -445,6 +445,7 @@ const checkNativePersonClueWeights = objectOf({
   party_label: isNumber,
   personal_data: isNumber,
   introduced: isNumber,
+  listed: isNumber,
   common_word: isNumber,
   capitalized_neighbor: isNumber,
   sentence_start: isNumber,
@@ -465,6 +466,7 @@ const checkNativePersonClueData = objectOf({
   common_endings: arrayOf(isString),
   common_words: arrayOf(isString),
   places: arrayOf(isString),
+  list_words: arrayOf(isString),
   post_nominals: arrayOf(isString),
   legal_forms: arrayOf(isString),
 } satisfies Fields<NativePersonClueData>);

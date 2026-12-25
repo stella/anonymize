@@ -10,7 +10,7 @@ use crate::gazetteer::{PreparedGazetteerMatchData, is_unspaced_script};
 use crate::name_joiners::NameJoiner;
 use crate::normalize::normalize_for_detection;
 use crate::prepared_metadata::{
-  PreparedCountryMatchData, PreparedRegexMatchData,
+  MatchPlace, PreparedCountryMatchData, PreparedRegexMatchData,
 };
 use crate::resolution::{
   DetectionSource, PipelineEntity, ResolutionDocument, SourceDetail,
@@ -898,25 +898,46 @@ pub(crate) fn process_prepared_regex_matches(
 ) -> Result<Vec<PipelineEntity>> {
   let offsets = ByteOffsets::new(full_text);
   let mut results = Vec::new();
+  let mut opening = Vec::new();
 
   for found in matches {
     let pattern = found.pattern();
-    let Some(entry) = meta.get(pattern) else {
+    let Some(mut entry) = meta.get(pattern) else {
       continue;
     };
-    let text = offsets.slice(found.start(), found.end())?;
+    let mut text = offsets.slice(found.start(), found.end())?;
     let value = match match_text {
       RegexMatchText::Original => Cow::Borrowed(text.as_str()),
       RegexMatchText::Detection => normalize_for_detection(&text),
     };
-    if !entry.accepts(&value) || !entry.accepts_byte_length(byte_len(&value)) {
+    if !entry.accepts(&value) {
+      let Some(other) = meta.field_value_row(&value) else {
+        continue;
+      };
+      entry = other;
+    }
+    if !entry.accepts_byte_length(byte_len(&value)) {
       continue;
     }
-
     let corroborated = meta.proves_value(entry, &value);
+    // Both forms of the text hold the same characters, not the same bytes.
+    let kept = value
+      .get(..entry.accepted_len(&value))
+      .map_or(usize::MAX, |kept| kept.chars().count());
+    if let Some((cut, _)) = text.char_indices().nth(kept) {
+      drop(value);
+      text.truncate(cut);
+    }
+    let end = found.start().saturating_add(byte_len(&text));
+    let place = entry.place(
+      full_text,
+      offsets.validate_offset(found.start())?,
+      offsets.validate_offset(end)?,
+    );
+
     let mut entity = PipelineEntity::detected(
       found.start(),
-      found.end(),
+      end,
       entry.label(),
       text,
       entry.score(),
@@ -924,10 +945,83 @@ pub(crate) fn process_prepared_regex_matches(
     );
     entity.source_detail = entry.source_detail();
     entity.corroborated = corroborated;
-    results.push(entity);
+    match place {
+      MatchPlace::Fits => results.push(entity),
+      MatchPlace::OpensSentence => opening.push(entity),
+      MatchPlace::Refused => {}
+    }
   }
+  retain_written_out(&mut opening, &results);
+  results.extend(opening);
 
   Ok(results)
+}
+
+/// Keeps the names that `known` writes out in full. A document repeats few
+/// names many times, so every name is compared once, and only with the names
+/// that open with the same letters.
+fn retain_written_out(
+  names: &mut Vec<PipelineEntity>,
+  known: &[PipelineEntity],
+) {
+  if names.is_empty() {
+    return;
+  }
+  let mut by_opening = BTreeMap::<(&str, String), BTreeSet<&str>>::new();
+  for entity in known {
+    by_opening
+      .entry((entity.label.as_str(), name_opening(&entity.text)))
+      .or_default()
+      .insert(&entity.text);
+  }
+  let mut verdicts = BTreeMap::<(String, String), bool>::new();
+  names.retain(|entity| {
+    *verdicts
+      .entry((entity.label.clone(), entity.text.clone()))
+      .or_insert_with(|| {
+        by_opening
+          .get(&(entity.label.as_str(), name_opening(&entity.text)))
+          .is_some_and(|others| {
+            others
+              .iter()
+              .any(|full| writes_name_out(full, &entity.text))
+          })
+      })
+  });
+}
+
+/// The letters two forms of one name share at least.
+fn name_opening(name: &str) -> String {
+  name
+    .chars()
+    .flat_map(char::to_lowercase)
+    .take(MIN_SHARED_LETTERS)
+    .collect()
+}
+
+const MIN_SHARED_LETTERS: usize = 3;
+
+/// `full` holds the words of `name`, in any case form, and more behind them.
+fn writes_name_out(full: &str, name: &str) -> bool {
+  let mut words = full.split_whitespace();
+  name.split_whitespace().all(|word| {
+    words
+      .next()
+      .is_some_and(|other| differs_by_ending(word, other))
+  }) && words.next().is_some()
+}
+
+fn differs_by_ending(left: &str, right: &str) -> bool {
+  const MAX_ENDING_CHARS: usize = 3;
+  let common = left
+    .chars()
+    .flat_map(char::to_lowercase)
+    .zip(right.chars().flat_map(char::to_lowercase))
+    .take_while(|(left, right)| left == right)
+    .count();
+  let longer = left.chars().count().max(right.chars().count());
+  common >= MIN_SHARED_LETTERS
+    && longer.saturating_sub(common) <= MAX_ENDING_CHARS
 }
 
 pub fn process_deny_list_matches(

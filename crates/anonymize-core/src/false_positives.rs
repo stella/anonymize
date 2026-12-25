@@ -19,7 +19,7 @@ use crate::labels::{
   ORGANIZATION_LABEL, PERSON_LABEL, REGISTRATION_NUMBER_LABEL,
 };
 const MAX_ORGANIZATION_LENGTH: usize = 80;
-const MAX_PERSON_LENGTH: usize = 60;
+pub(crate) const MAX_PERSON_LENGTH: usize = 60;
 const MAX_OPEN_ENDED_ORGANIZATION_WORDS: usize = 8;
 const ALL_CAPS_LINE_LETTER_THRESHOLD: usize = 5;
 const ALL_CAPS_LINE_RATIO: f64 = 0.95;
@@ -183,6 +183,17 @@ fn normalize_entity(
     {
       end_byte = start_byte.saturating_add(cut);
     }
+  }
+
+  if entity.label == ORGANIZATION_LABEL
+    && entity.source == DetectionSource::Regex
+    && let Some(filters) = filters
+  {
+    let name = slice(raw_text, start_byte, end_byte)?;
+    let Some(length) = named_organization_len(name, filters) else {
+      return Ok(None);
+    };
+    end_byte = start_byte.saturating_add(length);
   }
 
   trim_trailing_separators(raw_text, start_byte, &mut end_byte);
@@ -438,7 +449,12 @@ fn looks_like_statute_title_address(text: &str) -> bool {
 }
 
 fn exceeds_label_length(entity: &PipelineEntity) -> bool {
-  if entity.source == DetectionSource::LegalForm {
+  // A name read by its own grammar ends where the grammar says, however long
+  // the town and the legal status make it.
+  if entity.source == DetectionSource::LegalForm
+    || (entity.source == DetectionSource::Regex
+      && entity.label == ORGANIZATION_LABEL)
+  {
     return false;
   }
   let max = match entity.label.as_str() {
@@ -663,6 +679,53 @@ fn ends_in_configured_trailing_noun(
     return false;
   };
   trailing_nouns.contains(&last.to_lowercase())
+}
+
+/// Length of an organization name without the capitalized ordinary words behind
+/// it ("Městský úřad Lhota Objednatel"). `None` when nothing but such a word
+/// stood in the place of the name ("Úřad obce Objednatel").
+fn named_organization_len(
+  text: &str,
+  filters: &DenyListFilterData,
+) -> Option<usize> {
+  let mut name = text.trim_end();
+  while let Some((before, word)) = name.rsplit_once(char::is_whitespace)
+    && word.starts_with(char::is_uppercase)
+    && is_ordinary_word(word, filters)
+  {
+    name = before.trim_end();
+  }
+  let is_cut = name.len() < text.trim_end().len();
+  let has_name = name
+    .split_whitespace()
+    .skip(1)
+    .any(|word| word.starts_with(char::is_uppercase));
+  (!is_cut || has_name).then_some(name.len())
+}
+
+/// A party role in any case form, the head of a clause, or a word that is
+/// never a name. Short roles are also parts of place names ("Malá Strana").
+fn is_ordinary_word(word: &str, filters: &DenyListFilterData) -> bool {
+  const MIN_ROLE_CHARS: usize = 7;
+  const MAX_ENDING_CHARS: usize = 2;
+  let word = word
+    .trim_end_matches(|ch: char| !ch.is_alphanumeric())
+    .to_lowercase();
+  if filters.person_stopwords.contains(&word) {
+    return true;
+  }
+  let length = word.chars().count();
+  if length < MIN_ROLE_CHARS {
+    return false;
+  }
+  filters.trailing_address_word_exclusions.contains(&word)
+    || (0..=MAX_ENDING_CHARS).any(|ending| {
+      let stem_chars = length.saturating_sub(ending);
+      stem_chars >= MIN_ROLE_CHARS
+        && filters
+          .generic_roles
+          .contains(&word.chars().take(stem_chars).collect::<String>())
+    })
 }
 
 fn role_exact_match(
@@ -2191,6 +2254,35 @@ mod tests {
     .unwrap();
 
     assert_eq!(entities, Vec::<PipelineEntity>::new());
+  }
+
+  #[test]
+  fn an_organization_name_ends_before_an_ordinary_word() {
+    let filters = DenyListFilterData {
+      generic_roles: set(["objednatel", "strana"]),
+      person_stopwords: set(["vám"]),
+      trailing_address_word_exclusions: set(["smlouva"]),
+      ..DenyListFilterData::default()
+    };
+    for (text, expected) in [
+      ("Úřad obce Objednatel", None),
+      ("Úřad obce Objednatelem", None),
+      ("Škola Vám", None),
+      ("Městský úřad Lhota Objednatele", Some("Městský úřad Lhota")),
+      ("Městský úřad Lhota Smlouva Vám", Some("Městský úřad Lhota")),
+      (
+        "Základní škola Malá Strana",
+        Some("Základní škola Malá Strana"),
+      ),
+      ("Městský úřad", Some("Městský úřad")),
+    ] {
+      assert_eq!(
+        named_organization_len(text, &filters)
+          .and_then(|length| text.get(..length)),
+        expected,
+        "{text}"
+      );
+    }
   }
 
   #[test]

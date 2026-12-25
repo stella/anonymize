@@ -1384,7 +1384,10 @@ fn merge_adjacent_with_stats(
       query.occupied
     };
 
-    if mergeable && !gap_occupied {
+    if mergeable
+      && !gap_occupied
+      && !is_more_than_one_name(previous, &entity, gap, offsets)?
+    {
       merge_into_previous(&mut result, previous_index, &entity, offsets)?;
       continue;
     }
@@ -1452,6 +1455,31 @@ fn has_detector_locked_boundary(entity: &PipelineEntity) -> bool {
 fn is_legal_form_organization(entity: &PipelineEntity) -> bool {
   entity.label == crate::labels::ORGANIZATION_LABEL
     && entity.source == DetectionSource::LegalForm
+}
+
+/// A list of people read as one name is longer than any name, and the
+/// false-positive filter would drop all of them. Pieces of one name are single
+/// words with nothing but space between them; those join at any length.
+fn is_more_than_one_name(
+  previous: &PipelineEntity,
+  entity: &PipelineEntity,
+  gap: &str,
+  offsets: &ByteOffsets<'_>,
+) -> Result<bool> {
+  if entity.label != crate::labels::PERSON_LABEL {
+    return Ok(false);
+  }
+  let opens_a_name = gap.contains(',')
+    || offsets
+      .slice_ref(entity.start, entity.end)?
+      .split_whitespace()
+      .nth(1)
+      .is_some();
+  if !opens_a_name {
+    return Ok(false);
+  }
+  let merged = offsets.slice_ref(previous.start, entity.end)?;
+  Ok(merged.chars().count() > crate::false_positives::MAX_PERSON_LENGTH)
 }
 
 fn is_mergeable_gap(gap: &str) -> bool {
@@ -1610,6 +1638,7 @@ mod tests {
         && entity.label != "country"
         && !gap_occupied
         && is_mergeable_gap(&gap)
+        && !is_more_than_one_name(previous, entity, &gap, offsets)?
       {
         merge_into_previous(&mut result, previous_index, entity, offsets)?;
         continue;

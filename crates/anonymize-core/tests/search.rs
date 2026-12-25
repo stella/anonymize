@@ -1,9 +1,19 @@
-#![allow(clippy::expect_used, clippy::indexing_slicing, clippy::unwrap_used)]
+#![allow(
+  clippy::arithmetic_side_effects,
+  clippy::expect_used,
+  clippy::indexing_slicing,
+  clippy::panic,
+  clippy::string_slice,
+  clippy::unwrap_used
+)]
 
 use std::collections::BTreeMap;
 use std::sync::OnceLock;
 
 use proptest::prelude::{ProptestConfig, any};
+use proptest::strategy::{Strategy, ValueTree};
+use proptest::string::string_regex;
+use proptest::test_runner::TestRunner;
 use proptest::{collection, prop_assert, prop_assert_eq, proptest, sample};
 use serde::Deserialize;
 use stella_anonymize_adapter_contract::{
@@ -756,4 +766,105 @@ proptest! {
     prop_assert!(!optimized_matches.is_empty());
     prop_assert_eq!(optimized_matches, reference.find_iter(&haystack).unwrap());
   }
+}
+
+/// `pattern` without its look-around, anchors and word boundaries, which the
+/// string generator cannot read. That only admits more strings.
+fn without_assertions(pattern: &str) -> String {
+  let mut kept = String::with_capacity(pattern.len());
+  let mut chars = pattern.chars();
+  let mut in_class = false;
+  let mut skipped_groups = 0_usize;
+  let mut rest = pattern;
+  while let Some(ch) = chars.next() {
+    let opens_assertion = !in_class
+      && ["(?=", "(?!", "(?<=", "(?<!"]
+        .iter()
+        .any(|opening| rest.starts_with(opening));
+    rest = &rest[ch.len_utf8()..];
+    if ch == '\\' {
+      let escaped = chars.next().expect("an escape has a letter");
+      rest = &rest[escaped.len_utf8()..];
+      if skipped_groups == 0 && (in_class || escaped != 'b') {
+        kept.push(ch);
+        kept.push(escaped);
+      }
+      continue;
+    }
+    match ch {
+      '[' => in_class = true,
+      ']' => in_class = false,
+      '(' if !in_class && (skipped_groups > 0 || opens_assertion) => {
+        skipped_groups += 1;
+      }
+      ')' if !in_class && skipped_groups > 0 => {
+        skipped_groups -= 1;
+        continue;
+      }
+      '^' | '$' if !in_class => continue,
+      _ => {}
+    }
+    if skipped_groups == 0 {
+      kept.push(ch);
+    }
+  }
+  kept
+}
+
+/// A literal prefilter decides whether a row runs at all, so every text the
+/// row can match has to contain one of its literals. The texts are generated
+/// from the pattern itself; no list of examples can fall behind it. Not
+/// covered: a literal spells each space once, so a label with a line break or
+/// several spaces inside it, or with a long s, does not pass its prefilter.
+#[test]
+fn every_static_row_passes_its_own_prefilter() {
+  const TABLE: &str = include_str!(
+    "../../anonymize-adapter-contract/src/assemble/native-regex-table.json"
+  );
+  const SAMPLES: usize = 4_000;
+  let rows: Vec<serde_json::Value> = serde_json::from_str(TABLE).unwrap();
+  let mut runner = TestRunner::deterministic();
+  let mut checked = 0_usize;
+  let mut missed = Vec::new();
+  for (index, row) in rows.iter().enumerate() {
+    let pattern = &row["pattern"];
+    let Some(literals) = pattern["prefilter_any"].as_array() else {
+      continue;
+    };
+    let ignores_case =
+      pattern["prefilter_case_insensitive"].as_bool() == Some(true);
+    let fold = |text: &str| {
+      let text = text.split_whitespace().collect::<Vec<_>>().join(" ");
+      if ignores_case {
+        text.to_lowercase().replace('ſ', "s")
+      } else {
+        text
+      }
+    };
+    let literals: Vec<String> = literals
+      .iter()
+      .map(|literal| fold(literal.as_str().unwrap()))
+      .collect();
+    let source = without_assertions(pattern["pattern"].as_str().unwrap());
+    // A literal inside a dropped assertion never shows in a generated text.
+    let spells_one = |text: &str| {
+      let text = fold(text);
+      literals.iter().any(|literal| text.contains(literal))
+    };
+    if spells_one(pattern["pattern"].as_str().unwrap()) && !spells_one(&source)
+    {
+      continue;
+    }
+    let texts = string_regex(&source)
+      .unwrap_or_else(|error| panic!("row {index}: {error}"));
+    checked += 1;
+    let miss = (0..SAMPLES).find_map(|_| {
+      let text = fold(&texts.new_tree(&mut runner).unwrap().current());
+      (!literals.iter().any(|literal| text.contains(literal))).then_some(text)
+    });
+    missed.extend(miss.map(|text| (index, text)));
+  }
+
+  assert!(checked > 0, "no row was checked");
+  assert_eq!(missed, Vec::new());
 }
