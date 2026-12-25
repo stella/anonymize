@@ -11,6 +11,5 @@
       "linting"
     ],
     "local": ".ai/local/agents.md"
-  },
-  "sharedRootFiles": ["deny.toml"]
+  }
 }
