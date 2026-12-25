@@ -1,6 +1,6 @@
 {
   "name": "@stll/anonymize",
-  "version": "4.2.2",
+  "version": "5.0.0",
   "description": "Deterministic PII detection and anonymization with regex, deny lists, and coreference resolution",
   "keywords": [
     "anonymization",
@@ -118,11 +118,11 @@
     "@stll/anonymize-data": "^0.0.10"
   },
   "optionalDependencies": {
-    "@stll/anonymize-darwin-arm64": "4.2.2",
-    "@stll/anonymize-darwin-x64": "4.2.2",
-    "@stll/anonymize-linux-arm64-gnu": "4.2.2",
-    "@stll/anonymize-linux-x64-gnu": "4.2.2",
-    "@stll/anonymize-win32-x64-msvc": "4.2.2"
+    "@stll/anonymize-darwin-arm64": "5.0.0",
+    "@stll/anonymize-darwin-x64": "5.0.0",
+    "@stll/anonymize-linux-arm64-gnu": "5.0.0",
+    "@stll/anonymize-linux-x64-gnu": "5.0.0",
+    "@stll/anonymize-win32-x64-msvc": "5.0.0"
   },
   "devDependencies": {
     "bun-types": "1.5.0",

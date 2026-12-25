@@ -1,5 +1,11 @@
 # Changelog
 
+## 5.0.0
+
+### Patch Changes
+
+- [#726](https://github.com/stella/anonymize/pull/726) [`8ddc2c4`](https://github.com/stella/anonymize/commit/8ddc2c41c5a930900cd9a96e4853cbae3a72d759) Thanks [@jan-kubica](https://github.com/jan-kubica)! - Match long words next to a cue whole.
+
 ## 4.2.2
 
 ### Patch Changes
