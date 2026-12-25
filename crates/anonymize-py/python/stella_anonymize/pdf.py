@@ -139,6 +139,19 @@ def _manual_regions(page: Mapping[str, Any], remaining: int) -> list[dict[str, A
     return normalized
 
 
+def _refuse_unread_areas(page: Mapping[str, Any], page_number: int) -> None:
+    """Refuse areas that are not filled here, so that no writing stays visible."""
+
+    areas = page.get("unreadAreas")
+    if areas is None or (isinstance(areas, Sequence) and len(areas) == 0):
+        return
+    raise PdfRasterError(
+        "unread-areas",
+        f"unread-areas: page {page_number} has unreadAreas, which this function "
+        "does not fill; put these areas in manualRegions",
+    )
+
+
 def rewrite_pdf_raster_from_detections(
     document: bytes | bytearray | memoryview,
     request: Mapping[str, Any],
@@ -248,7 +261,8 @@ def anonymize_pdf_raster(
             "limit-exceeded",
             "limit-exceeded: PDF raster page count exceeds its limit",
         )
-    for page in pages:
+    for page_number, page in enumerate(pages, start=1):
+        _refuse_unread_areas(page, page_number)
         observation = page.get("observation")
         pixels = page.get("pixels")
         if not isinstance(observation, Mapping) or not isinstance(

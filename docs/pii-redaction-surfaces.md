@@ -73,7 +73,8 @@ API fills these areas and lists them, or refuses the document. A provider can
 report such areas in `unreadAreas` of a page; without them the API cannot know
 that something was not read. `unreadAreas` and `unreadPages` are Node-only, like
 `emptyPageIndexes`, which lists the pages that came out empty.
-Python callers pass areas that their own OCR did not read in `manualRegions`.
+The Python API refuses a page whose `unreadAreas` is not empty: Python callers
+pass areas that their own OCR did not read in `manualRegions`.
 
 The certificate sets `piiCleanGuaranteed` to false: complete page processing
 does not prove perfect OCR or detector recall. Raster output deliberately
