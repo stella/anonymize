@@ -52,6 +52,21 @@ type WordGroup = {
   lostSpaces: number;
 };
 
+const isOverlapping = (first: WordGroup, second: WordGroup): boolean =>
+  Math.min(first.end, second.end) - Math.max(first.start, second.start) >
+  MIN_SHARED_LENGTH *
+    Math.min(first.end - first.start, second.end - second.start);
+
+const mergeGroups = (first: WordGroup, second: WordGroup): WordGroup => ({
+  words: [...first.words, ...second.words],
+  start: Math.min(first.start, second.start),
+  end: Math.max(first.end, second.end),
+  height: Math.max(first.height, second.height),
+  count: first.count + second.count + 1,
+  width: first.width + second.width + SPACE_WIDTH,
+  lostSpaces: first.lostSpaces + second.lostSpaces,
+});
+
 const groupOverlapping = (line: readonly PlacedWord[]): WordGroup[] => {
   // The outline of a short word can slope by itself; a long one shows the line.
   const [longest] = line.toSorted(
@@ -64,11 +79,12 @@ const groupOverlapping = (line: readonly PlacedWord[]): WordGroup[] => {
     ((x - origin.x) * (ahead.x - origin.x) +
       (y - origin.y) * (ahead.y - origin.y)) /
     length;
-  const groups: WordGroup[] = [];
+  let groups: WordGroup[] = [];
   for (const word of line) {
     const [topLeft, topRight, , bottomLeft] = word.outline;
     const letters = Array.from(word.text);
-    const added = {
+    let merged: WordGroup = {
+      words: [word],
       start: along(topLeft),
       end: along(topRight),
       height: distance(topLeft, bottomLeft),
@@ -77,22 +93,15 @@ const groupOverlapping = (line: readonly PlacedWord[]): WordGroup[] => {
       lostSpaces:
         (word.text.match(SPACED_DASHES)?.length ?? 0) * 2 * SPACE_WIDTH,
     };
-    const group = groups.find(
-      ({ end, start }) =>
-        Math.min(end, added.end) - Math.max(start, added.start) >
-        MIN_SHARED_LENGTH * Math.min(end - start, added.end - added.start),
-    );
-    if (group === undefined) {
-      groups.push({ ...added, words: [word] });
-      continue;
+    // A group that grew can overlap further groups.
+    for (;;) {
+      const current = merged;
+      const group = groups.find((other) => isOverlapping(other, current));
+      if (group === undefined) break;
+      groups = groups.filter((other) => other !== group);
+      merged = mergeGroups(group, current);
     }
-    group.words.push(word);
-    group.start = Math.min(group.start, added.start);
-    group.end = Math.max(group.end, added.end);
-    group.height = Math.max(group.height, added.height);
-    group.count += added.count + 1;
-    group.width += added.width + SPACE_WIDTH;
-    group.lostSpaces += added.lostSpaces;
+    groups.push(merged);
   }
   return groups;
 };

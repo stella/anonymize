@@ -149,6 +149,28 @@ describe("a word that takes up more room than its letters", () => {
     expect(findStretchedWords([line])).toEqual([]);
   });
 
+  test("is not found when its outline covers several words that were read", () => {
+    const at = (start: number, end: number, text: string): PlacedWord => ({
+      outline: [
+        { x: start, y: 0 },
+        { x: end, y: 0 },
+        { x: end, y: 10 },
+        { x: start, y: 10 },
+      ],
+      text,
+    });
+    const alice = at(0, 25, "Alice");
+    const atherton = at(30, 73, "Atherton");
+    const of = at(0, 85, "of");
+    for (const line of [
+      [alice, atherton, of],
+      [alice, of, atherton],
+      [of, alice, atherton],
+    ]) {
+      expect(findStretchedWords([line])).toEqual([]);
+    }
+  });
+
   test.each(prints)(
     "does not depend on the slope of a short first word: %j",
     (print) => {
