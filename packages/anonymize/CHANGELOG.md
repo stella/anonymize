@@ -1,5 +1,39 @@
 # Changelog
 
+## 4.2.0
+
+### Minor Changes
+
+- [#720](https://github.com/stella/anonymize/pull/720) [`ee633d2`](https://github.com/stella/anonymize/commit/ee633d2192cfe68292f5de30449ee2d2e96c7567) Thanks [@jan-kubica](https://github.com/jan-kubica)! - Name Czech and Slovak file numbers (`sp. zn.`, `č. j.`, `číslo spisu`) "case number", as in the other languages. A filter on "registration number" no longer returns them; register entries keep that name. Every identifier label now outranks an address around it and ends one, and case numbers that differ only in spacing or separators share a placeholder.
+
+- [#720](https://github.com/stella/anonymize/pull/720) [`ee633d2`](https://github.com/stella/anonymize/commit/ee633d2192cfe68292f5de30449ee2d2e96c7567) Thanks [@jan-kubica](https://github.com/jan-kubica)! - Add the entity label "reference number" for Czech and Slovak contract, order, invoice, project and payment numbers. A filter on "registration number" no longer returns them.
+
+### Patch Changes
+
+- [#716](https://github.com/stella/anonymize/pull/716) [`526c5bd`](https://github.com/stella/anonymize/commit/526c5bdf5146c10959ad6ce80292ecbf8dda85dc) Thanks [@jan-kubica](https://github.com/jan-kubica)! - Preserve standalone numbered § references following a sentence-final numbered address.
+
+- [#720](https://github.com/stella/anonymize/pull/720) [`ee633d2`](https://github.com/stella/anonymize/commit/ee633d2192cfe68292f5de30449ee2d2e96c7567) Thanks [@jan-kubica](https://github.com/jan-kubica)! - Recognize more Czech and Slovak names from their context and follow a surname through its case forms.
+
+- [#720](https://github.com/stella/anonymize/pull/720) [`ee633d2`](https://github.com/stella/anonymize/commit/ee633d2192cfe68292f5de30449ee2d2e96c7567) Thanks [@jan-kubica](https://github.com/jan-kubica)! - Reduce the size of the native and browser binaries.
+
+- [#720](https://github.com/stella/anonymize/pull/720) [`ee633d2`](https://github.com/stella/anonymize/commit/ee633d2192cfe68292f5de30449ee2d2e96c7567) Thanks [@jan-kubica](https://github.com/jan-kubica)! - Improve detection in Czech and Slovak: labels in more spellings and case forms, identifiers recognized by their check digits, street and house number layouts, amounts and dates.
+  
+  In every language, labels match in every spacing, dates may continue on the next line, a currency may follow the number directly (`50EUR`), an amount may end at a slash or a closing quote, vehicle identification numbers are recognized, and personal numbers with valid check digits stay detected behind `No.` or `Nr.`.
+  
+  Prepared packages built by earlier versions must be rebuilt.
+
+- [#715](https://github.com/stella/anonymize/pull/715) [`6c658ca`](https://github.com/stella/anonymize/commit/6c658caf5b8e5f2226b2150760c2faa9d27d3704) Thanks [@jan-kubica](https://github.com/jan-kubica)! - Preserve the following clause when a birth-date cue and a full native date match start at the same position.
+
+- [#720](https://github.com/stella/anonymize/pull/720) [`ee633d2`](https://github.com/stella/anonymize/commit/ee633d2192cfe68292f5de30449ee2d2e96c7567) Thanks [@jan-kubica](https://github.com/jan-kubica)! - Speed up detection of legal forms, addresses and placeholders, most of all in long documents.
+
+- [#714](https://github.com/stella/anonymize/pull/714) [`a7c0afb`](https://github.com/stella/anonymize/commit/a7c0afb8e97475e85764ec971e22561111b760b8) Thanks [@jan-kubica](https://github.com/jan-kubica)! - Recognize multi-part personal names following Italian counsel abbreviations, including titles after an apostrophe.
+
+- [#712](https://github.com/stella/anonymize/pull/712) [`ee47b37`](https://github.com/stella/anonymize/commit/ee47b37fda170d12aa0e4fdf8378e4741b7df18e) Thanks [@jan-kubica](https://github.com/jan-kubica)! - Recognize checksum-valid Italian personal tax codes in unlabelled text, including omocodia variants and grouped forms.
+
+- [#717](https://github.com/stella/anonymize/pull/717) [`5db6631`](https://github.com/stella/anonymize/commit/5db663175faa24723b40a177c8def9dee193c86c) Thanks [@jan-kubica](https://github.com/jan-kubica)! - Recognize Polish identity documents, court references and cadastral identifiers while preserving adjacent punctuation and prose.
+
+- [#720](https://github.com/stella/anonymize/pull/720) [`ee633d2`](https://github.com/stella/anonymize/commit/ee633d2192cfe68292f5de30449ee2d2e96c7567) Thanks [@jan-kubica](https://github.com/jan-kubica)! - Find a legal form, organization suffix or witness phrase that starts with a non-ASCII letter also after an earlier occurrence inside a longer word.
+
 ## 4.1.2
 
 ### Patch Changes
