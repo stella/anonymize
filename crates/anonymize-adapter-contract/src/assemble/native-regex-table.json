@@ -468,7 +468,6 @@
         "nurse"
       ],
       "prefilter_case_insensitive": true,
-      "prefilter_window_bytes": 160,
       "prepared_artifact_policy": "omit"
     },
     "label": "registration number",
@@ -645,8 +644,7 @@
       "pattern": "(?<![\\p{L}\\p{N}_.,])(?i:(?:(?:zero|one hundred|(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)(?:(?:[\\-‐‑‒–—―⸺⸻⁃־−]|[^\\S\\n]+)(?:one|two|three|four|five|six|seven|eight|nine))?)[^\\S\\n]+(?:percent)))[^\\S\\n]*\\([^\\S\\n]*(?:[+\\-‐‑‒–—―⸺⸻⁃־−])?(?:\\d{1,3}(?:[.,]\\d{3})+(?:[.,]\\d{1,4})?|\\d+(?:[.,]\\d{1,4})?)[^\\S\\n]{0,2}%[^\\S\\n]*\\)(?![\\p{L}\\p{N}_])",
       "lazy": true,
       "prefilter_any": ["percent"],
-      "prefilter_case_insensitive": true,
-      "prefilter_window_bytes": 160
+      "prefilter_case_insensitive": true
     },
     "label": "monetary amount",
     "score": 0.85
@@ -1386,8 +1384,7 @@
       "pattern": "\\b(?:\\p{Lu}\\p{Ll}+(?:-\\p{L}\\p{Ll}+)*[sc]k(?:ý|ého|ému|ém|ým)\\s[Kk]raj(?:em|e|i)?|Kraj(?:em|e|i)?\\s\\p{Lu}\\p{Ll}+a)\\b",
       "lazy": true,
       "prefilter_any": ["raj"],
-      "prefilter_case_insensitive": false,
-      "prefilter_window_bytes": 96
+      "prefilter_case_insensitive": false
     },
     "label": "organization",
     "score": 0.9,
@@ -1399,8 +1396,7 @@
       "pattern": "\\b\\p{Lu}\\p{Ll}+(?:-\\p{L}\\p{Ll}+)*[sc]k(?:ý|ého|ému|om|ým)\\s(?:samosprávn(?:y|eho|emu|om|ym)\\s)?kraj(?:om|a|u|i)?\\b",
       "lazy": true,
       "prefilter_any": ["kraj"],
-      "prefilter_case_insensitive": false,
-      "prefilter_window_bytes": 96
+      "prefilter_case_insensitive": false
     },
     "label": "organization",
     "score": 0.9,
@@ -1412,8 +1408,7 @@
       "pattern": "\\b[Kk]atastráln(?:í|ího|ímu|ím)\\s[Úú]řad(?:u|ě|em)?\\spro\\s(?:\\p{Lu}\\p{Ll}+(?:-\\p{L}\\p{Ll}+)*[sc]k(?:ý|ého|ému|ém|ým)\\s[Kk]raj(?:em|e|i)?|Kraj(?:em|e|i)?\\s\\p{Lu}\\p{Ll}+a)(?:,?\\s[Kk]atastráln(?:í|ího|ímu|ím)\\spracoviště?(?:m|\\s)?\\s?\\p{Lu}\\p{Ll}+(?:-\\p{L}\\p{Ll}+)*(?:[^\\S\\n](?:(?:nad|pod|u|v|na)[^\\S\\n])?\\p{Lu}\\p{Ll}+(?:-\\p{L}\\p{Ll}+)*){0,2})?\\b",
       "lazy": true,
       "prefilter_any": ["atastráln"],
-      "prefilter_case_insensitive": false,
-      "prefilter_window_bytes": 320
+      "prefilter_case_insensitive": false
     },
     "label": "organization",
     "score": 0.95,
@@ -1468,8 +1463,7 @@
       "pattern": "\\b\\p{Lu}\\p{Ll}+(?:\\s\\p{Lu}\\p{Ll}+){0,2}(?:[^\\S\\n]\\d{1,2})?,?[^\\S\\n]{1,3}PSČ[^\\S\\n]?:?[^\\S\\n]*\\d{3}[^\\S\\n]?\\d{2}\\b",
       "lazy": true,
       "prefilter_any": ["PSČ"],
-      "prefilter_case_insensitive": false,
-      "prefilter_window_bytes": 160
+      "prefilter_case_insensitive": false
     },
     "label": "address",
     "score": 0.95,
@@ -1481,8 +1475,7 @@
       "pattern": "\\b\\p{Lu}\\p{L}+[^\\S\\n](?:náměstí|nám\\.|námestie)[^\\S\\n](?:č\\.[^\\S\\n]?)?\\d{1,4}\\p{L}?(?:/\\d{1,4})?(?:,[^\\S\\n]?(?:č\\.[^\\S\\n]?p\\.|čp\\.)[^\\S\\n]?\\d{1,4})?(?:\\sve?\\s\\p{Lu}\\p{Ll}+)?\\b",
       "lazy": true,
       "prefilter_any": ["nám"],
-      "prefilter_case_insensitive": false,
-      "prefilter_window_bytes": 160
+      "prefilter_case_insensitive": false
     },
     "label": "address",
     "score": 0.9,
@@ -1504,8 +1497,7 @@
       "pattern": "\\b(?:CZ|SK)[^\\S\\n]?[-–]\\s{0,4}\\d{3}[^\\S\\n]?\\d{2}(?:[^\\S\\n]{1,3}\\p{Lu}\\p{Ll}+(?:[^\\S\\n](?:nad|pod|u|v|ve|na|při|pri)[^\\S\\n]\\p{Lu}\\p{Ll}+)?)?\\b",
       "lazy": true,
       "prefilter_any": ["CZ", "SK"],
-      "prefilter_case_insensitive": false,
-      "prefilter_window_bytes": 160
+      "prefilter_case_insensitive": false
     },
     "label": "address",
     "score": 0.9,
@@ -1537,8 +1529,7 @@
       "pattern": "[A-Za-zÀ-ÖØ-öø-ž0-9][A-Za-zÀ-ÖØ-öø-ž0-9._+-]+[^\\S\\n]?@[^\\S\\n]?[A-Za-zÀ-ÖØ-öø-ž0-9][A-Za-zÀ-ÖØ-öø-ž0-9-]*(?:\\.[A-Za-zÀ-ÖØ-öø-ž0-9-]+)*[^\\S\\n]?[.,][^\\S\\n]?(?:cz|sk|com|eu|org|net|info|de|at|pl)\\b",
       "lazy": true,
       "prefilter_any": ["@"],
-      "prefilter_case_insensitive": false,
-      "prefilter_window_bytes": 160
+      "prefilter_case_insensitive": false
     },
     "label": "email address",
     "score": 0.95,
@@ -1689,8 +1680,7 @@
         "agentur",
         "polečenstv"
       ],
-      "prefilter_case_insensitive": false,
-      "prefilter_window_bytes": 256
+      "prefilter_case_insensitive": false
     },
     "label": "organization",
     "score": 0.95,
@@ -1788,8 +1778,7 @@
         "agentur",
         "polečenstv"
       ],
-      "prefilter_case_insensitive": false,
-      "prefilter_window_bytes": 256
+      "prefilter_case_insensitive": false
     },
     "label": "organization",
     "score": 0.95,
@@ -1887,8 +1876,7 @@
         "agentur",
         "polečenstv"
       ],
-      "prefilter_case_insensitive": false,
-      "prefilter_window_bytes": 256
+      "prefilter_case_insensitive": false
     },
     "label": "organization",
     "score": 0.95,
@@ -1962,8 +1950,7 @@
         "Slovensk",
         "Sociáln"
       ],
-      "prefilter_case_insensitive": false,
-      "prefilter_window_bytes": 256
+      "prefilter_case_insensitive": false
     },
     "label": "organization",
     "score": 0.95,
@@ -2036,8 +2023,7 @@
         "Slovensk",
         "Sociáln"
       ],
-      "prefilter_case_insensitive": false,
-      "prefilter_window_bytes": 256
+      "prefilter_case_insensitive": false
     },
     "label": "organization",
     "score": 0.95,
@@ -2110,8 +2096,7 @@
         "Slovensk",
         "Sociáln"
       ],
-      "prefilter_case_insensitive": false,
-      "prefilter_window_bytes": 256
+      "prefilter_case_insensitive": false
     },
     "label": "organization",
     "score": 0.95,
@@ -2124,8 +2109,7 @@
       "pattern": "(?<![0-9])(?<![0-9][^\\S\\n])\\b(?:(?:KS|OS|MS)[^\\S\\n](?:(?:v|ve)[^\\S\\n](?:(?:Pra(?:ha|hy|ze|hu|hou)|Br(?:no|na|ně|nu|nem)|Ostrav(?:a|y|ě|u|ou)|Plze(?:ň|ně|ni|ní)|Bratislav(?:a|y|e|u|ou)|Košic(?:e|iach))[^\\S\\n](?:\\d{1,2}|[IVX]{1,4})|[A-ZÁÄČĎÉĚÍĹĽŇÓÔŔŘŠŤÚŮÝŽ][a-záäčďéěíĺľňóôŕřšťúůýž]+(?:-[a-záäčďéěíĺľňóôŕřšťúůýžA-ZÁÄČĎÉĚÍĹĽŇÓÔŔŘŠŤÚŮÝŽ][a-záäčďéěíĺľňóôŕřšťúůýž]+)*(?:[^\\S\\n](?:(?:nad|pod|u|v|ve|na|vo|pri|při)[^\\S\\n])?[A-ZÁÄČĎÉĚÍĹĽŇÓÔŔŘŠŤÚŮÝŽ][a-záäčďéěíĺľňóôŕřšťúůýž]{3,}(?:-[a-záäčďéěíĺľňóôŕřšťúůýžA-ZÁÄČĎÉĚÍĹĽŇÓÔŔŘŠŤÚŮÝŽ][a-záäčďéěíĺľňóôŕřšťúůýž]+)*){1,2}|[A-ZÁÄČĎÉĚÍĹĽŇÓÔŔŘŠŤÚŮÝŽ][a-záäčďéěíĺľňóôŕřšťúůýž]*(?:[abcdefghiklnopqrstuvwxyzáäčďěíĺľňóôŕřšťúůýž]|[abcdefghijklmnpqrstuvwxyzáäčďěíĺľňóôŕřšťúůýž]m|[abcdfghijklmnopqrstuvwxyzáäčďéěíĺľňóôŕřšťúůýž]j)(?:-[a-záäčďéěíĺľňóôŕřšťúůýžA-ZÁÄČĎÉĚÍĹĽŇÓÔŔŘŠŤÚŮÝŽ][a-záäčďéěíĺľňóôŕřšťúůýž]+)*)(?:[^\\S\\n]\\d{1,2})?|(?:pro[^\\S\\n])?(?:Pra(?:ha|hy|ze|hu|hou)|Br(?:no|na|ně|nu|nem)|Ostrav(?:a|y|ě|u|ou)|Plze(?:ň|ně|ni|ní))(?:[^\\S\\n]\\d{1,2})?))\\b",
       "lazy": true,
       "prefilter_any": ["KS", "OS", "MS"],
-      "prefilter_case_insensitive": false,
-      "prefilter_window_bytes": 256
+      "prefilter_case_insensitive": false
     },
     "label": "organization",
     "score": 0.95,
