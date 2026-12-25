@@ -1,9 +1,9 @@
 {
-  "entityCount": 26,
+  "entityCount": 27,
   "counts": {
     "organization": 2,
     "address": 7,
-    "registration number": 2,
+    "registration number": 3,
     "tax identification number": 2,
     "bank account number": 1,
     "person": 5,
@@ -14,10 +14,10 @@
   },
   "entities": [
     {
-      "start": 78,
+      "start": 61,
       "end": 96,
       "label": "organization",
-      "text": "Jablonec nad Nisou",
+      "text": "Statutární město Jablonec nad Nisou",
       "source": "trigger"
     },
     {
@@ -140,11 +140,11 @@
       "source": "deny-list"
     },
     {
-      "start": 830,
+      "start": 828,
       "end": 853,
       "label": "address",
-      "text": "Náspu 5, 460 01 Liberec",
-      "source": "regex"
+      "text": "U Náspu 5, 460 01 Liberec",
+      "source": "trigger"
     },
     {
       "start": 1153,
@@ -161,11 +161,18 @@
       "source": "regex"
     },
     {
-      "start": 1538,
+      "start": 1536,
       "end": 1554,
       "label": "address",
-      "text": "Náspu 5, Liberec",
-      "source": "regex"
+      "text": "U Náspu 5, Liberec",
+      "source": "trigger"
+    },
+    {
+      "start": 1757,
+      "end": 1764,
+      "label": "registration number",
+      "text": "wufbr2a",
+      "source": "trigger"
     },
     {
       "start": 1773,
@@ -196,5 +203,5 @@
       "source": "deny-list"
     }
   ],
-  "redactedText": "Rámcová kupní smlouva\n\nSD/2026/0172\n\n\n\nKupující\tProdávající\n\nStatutární město [ORGANIZATION_1]\tNázev firmy: [ORGANIZATION_2]\n\nMírové náměstí 19\tadresa: [ADDRESS_1]\n\nPSČ [ADDRESS_2]\tPSČ: [ADDRESS_3]\n\nIČO: [REGISTRATION_NUMBER_1]\tIČO: [REGISTRATION_NUMBER_2]\n\nDIČ: [TAX_IDENTIFICATION_NUMBER_1]\tDIČ: [TAX_IDENTIFICATION_NUMBER_2]\n\nčíslo účtu: [BANK_ACCOUNT_NUMBER_1]\tkontaktní osoba: [PERSON_1]\n\nbankovní ústav: KB [ADDRESS_4] \t\t[PHONE_NUMBER_1]\n\nkontaktní osoba: [PERSON_2]\t\te-mail: [EMAIL_ADDRESS_1]\n\n[PHONE_NUMBER_2]\t\n\ne-mail: [EMAIL_ADDRESS_2]\n\n\n\n\n\n\t\t\n\nI.\n\nPředmět smlouvy\n\n\n\n\n\nPředmětem této smlouvy jsou průběžné dodávky věcných a ochranných prostředků pro jednotky sboru dobrovolných hasičů [ADDRESS_4]. \n\n\n\nZboží bude dodáváno nebo osobně odebíráno na základě jednotlivých objednávek. Zboží si bude kupující vyzvedávat osobně na prodejně na adrese: U [ADDRESS_5], pokud nebude dohodnuto jinak.\n\n\n\nPředmětem této smlouvy je dále závazek kupujícího uhradit prodávajícímu za řádné a včasné plnění sjednanou cenu, to vše za podmínek stanovených nebo předpokládaných touto smlouvou.\n\n\n\n\n\nII.\n\nTermín dodání\n\n\n\nTato rámcová smlouva se uzavírá na dobu určitou, a to do [DATE_1] nebo do vyčerpání celkové ceny plnění dle čl. III. odst. 1 této smlouvy, dle toho, která z uvedených skutečností nastane dříve.\n\n\n\n\n\nIII.\n\nCena a platební podmínky\n\n\n\nCena za předmět plnění nepřesáhne v součtu [MONETARY_AMOUNT_1] bez DPH.\n\n\n\nCena za předmět plnění bude hrazena průběžně na základě vystavených faktur, popř. hotovostní/bezhotovostní platbou na prodejně na adrese U [ADDRESS_6]. Přílohou faktury bude seznam odebraného zboží.\n\n\n\n\n\n\n\nSplatnost faktury (bez ohledu na datum uvedený na faktuře) je 30 dní ode dne, kdy byla doručena na podatelnu MMJN (prostřednictvím datové schránky wufbr2a nebo na [EMAIL_ADDRESS_3]). \n\n\n\n\n\nIV.\n\nZáruční doba\n\n\n\nK předmětu plnění poskytuje prodávající záruční dobu v délce 24 měsíců. \n\n\n\n\n\nV.\n\nZávěrečná ustanovení\n\n\n\nVztahy dle této smlouvy se řídí zák. č. 89/2012 Sb., občanský zákoník.\n\n\n\nTuto smlouvu lze měnit či doplňovat pouze písemnými dodatky podepsanými oběma stranami.\n\n\n\nTato smlouva bude uveřejněna v souladu se zák. č. 340/2015 Sb., o registru smluv. Obě smluvní strany prohlašují, že skutečnosti uvedené v této smlouvě nejsou obchodním tajemstvím a lze je zveřejnit stanoveným způsobem bez omezení či zvláštních podmínek.\n\n\n\nTato smlouva je podepsaná vlastnoručně, nebo elektronicky. Je-li smlouva podepsaná vlastnoručně, je vyhotovena v počtu 2 stejnopisů, kdy každá ze smluvních stran obdrží po 1 vyhotovení. Je-li smlouva podepsána elektronicky, je podepsána pomocí elektronického podpisu založeného na kvalifikovaném certifikátu vydaném akreditovaným poskytovatelem certifikačních služeb.\n\n\n\n\n\n\n\nV Jablonci nad Nisou dne:\t                                                     V                             dne: \n\n\t\t\t\n\n\n\n\n\n…………………………….…                                                             ………………………………\n\n[PERSON_3] \t\n\nvedoucí kanceláře primátora \t\t\t                      za dodavatele/prodávajícího\n\n\t \t\t\t\t\t          \n\n\n\n\n\n……………………………….\n\n[PERSON_2]\n\nvedoucí oddělení krizového řízení\n\n\n\n\n\n\n\n…………………………………..\n\n[PERSON_4]\n\nza věcnou správnost"
+  "redactedText": "Rámcová kupní smlouva\n\nSD/2026/0172\n\n\n\nKupující\tProdávající\n\n[ORGANIZATION_1]\tNázev firmy: [ORGANIZATION_2]\n\nMírové náměstí 19\tadresa: [ADDRESS_1]\n\nPSČ [ADDRESS_2]\tPSČ: [ADDRESS_3]\n\nIČO: [REGISTRATION_NUMBER_1]\tIČO: [REGISTRATION_NUMBER_2]\n\nDIČ: [TAX_IDENTIFICATION_NUMBER_1]\tDIČ: [TAX_IDENTIFICATION_NUMBER_2]\n\nčíslo účtu: [BANK_ACCOUNT_NUMBER_1]\tkontaktní osoba: [PERSON_1]\n\nbankovní ústav: KB [ADDRESS_4] \t\t[PHONE_NUMBER_1]\n\nkontaktní osoba: [PERSON_2]\t\te-mail: [EMAIL_ADDRESS_1]\n\n[PHONE_NUMBER_2]\t\n\ne-mail: [EMAIL_ADDRESS_2]\n\n\n\n\n\n\t\t\n\nI.\n\nPředmět smlouvy\n\n\n\n\n\nPředmětem této smlouvy jsou průběžné dodávky věcných a ochranných prostředků pro jednotky sboru dobrovolných hasičů [ADDRESS_4]. \n\n\n\nZboží bude dodáváno nebo osobně odebíráno na základě jednotlivých objednávek. Zboží si bude kupující vyzvedávat osobně na prodejně na adrese: [ADDRESS_5], pokud nebude dohodnuto jinak.\n\n\n\nPředmětem této smlouvy je dále závazek kupujícího uhradit prodávajícímu za řádné a včasné plnění sjednanou cenu, to vše za podmínek stanovených nebo předpokládaných touto smlouvou.\n\n\n\n\n\nII.\n\nTermín dodání\n\n\n\nTato rámcová smlouva se uzavírá na dobu určitou, a to do [DATE_1] nebo do vyčerpání celkové ceny plnění dle čl. III. odst. 1 této smlouvy, dle toho, která z uvedených skutečností nastane dříve.\n\n\n\n\n\nIII.\n\nCena a platební podmínky\n\n\n\nCena za předmět plnění nepřesáhne v součtu [MONETARY_AMOUNT_1] bez DPH.\n\n\n\nCena za předmět plnění bude hrazena průběžně na základě vystavených faktur, popř. hotovostní/bezhotovostní platbou na prodejně na adrese [ADDRESS_6]. Přílohou faktury bude seznam odebraného zboží.\n\n\n\n\n\n\n\nSplatnost faktury (bez ohledu na datum uvedený na faktuře) je 30 dní ode dne, kdy byla doručena na podatelnu MMJN (prostřednictvím datové schránky [REGISTRATION_NUMBER_3] nebo na [EMAIL_ADDRESS_3]). \n\n\n\n\n\nIV.\n\nZáruční doba\n\n\n\nK předmětu plnění poskytuje prodávající záruční dobu v délce 24 měsíců. \n\n\n\n\n\nV.\n\nZávěrečná ustanovení\n\n\n\nVztahy dle této smlouvy se řídí zák. č. 89/2012 Sb., občanský zákoník.\n\n\n\nTuto smlouvu lze měnit či doplňovat pouze písemnými dodatky podepsanými oběma stranami.\n\n\n\nTato smlouva bude uveřejněna v souladu se zák. č. 340/2015 Sb., o registru smluv. Obě smluvní strany prohlašují, že skutečnosti uvedené v této smlouvě nejsou obchodním tajemstvím a lze je zveřejnit stanoveným způsobem bez omezení či zvláštních podmínek.\n\n\n\nTato smlouva je podepsaná vlastnoručně, nebo elektronicky. Je-li smlouva podepsaná vlastnoručně, je vyhotovena v počtu 2 stejnopisů, kdy každá ze smluvních stran obdrží po 1 vyhotovení. Je-li smlouva podepsána elektronicky, je podepsána pomocí elektronického podpisu založeného na kvalifikovaném certifikátu vydaném akreditovaným poskytovatelem certifikačních služeb.\n\n\n\n\n\n\n\nV Jablonci nad Nisou dne:\t                                                     V                             dne: \n\n\t\t\t\n\n\n\n\n\n…………………………….…                                                             ………………………………\n\n[PERSON_3] \t\n\nvedoucí kanceláře primátora \t\t\t                      za dodavatele/prodávajícího\n\n\t \t\t\t\t\t          \n\n\n\n\n\n……………………………….\n\n[PERSON_2]\n\nvedoucí oddělení krizového řízení\n\n\n\n\n\n\n\n…………………………………..\n\n[PERSON_4]\n\nza věcnou správnost"
 }

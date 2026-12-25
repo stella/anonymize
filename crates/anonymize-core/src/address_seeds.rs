@@ -5,7 +5,7 @@ use regex::Regex;
 use unicode_properties::{GeneralCategory, UnicodeGeneralCategory};
 
 use crate::false_positives::ends_with_number_abbrev;
-use crate::labels::CASE_NUMBER_LABEL;
+use crate::labels::{CASE_NUMBER_LABEL, PERSON_LABEL, is_identifier_label};
 use crate::processors::{DenyListFilterData, PatternSlice};
 use crate::resolution::{DetectionSource, PipelineEntity, SourceDetail};
 use crate::search::{SearchIndex, SearchOptions, SearchPattern};
@@ -28,12 +28,24 @@ const STANDALONE_STREET_MAX_TAIL_WORDS: usize = 6;
 const LINE_BREAKS: [char; 7] = [
   '\n', '\r', '\u{000b}', '\u{000c}', '\u{0085}', '\u{2028}', '\u{2029}',
 ];
+/// Words between a street's opening preposition and its last word, inclusive
+/// of the preposition.
+const MAX_PREPOSITIONAL_STREET_WORDS: usize = 2;
 const ADDRESS_CLUSTER_MAX_GAP: usize = 150;
 /// Ordinary words and UTF-16 text units tolerated between two address seeds
 /// before the gap reads as prose rather than as a separator. The unit bound
 /// covers scripts whose prose is not separated by spaces.
 const MAX_PROSE_WORDS_BETWEEN_SEEDS: usize = 1;
 const MAX_PROSE_UNITS_BETWEEN_SEEDS: usize = 8;
+/// Lower-case words in a row after a comma that make the rest a clause of the
+/// sentence rather than another line of the address ("Brno, za cenu uvedenou").
+const PROSE_CLAUSE_WORDS: usize = 3;
+/// Longest name of a town, in words ("San Cristóbal de la Laguna").
+const MAX_TOWN_WORDS: usize = 6;
+/// Longest lower-case word inside the name of a town ("nad", "pod", "sur").
+const MAX_TOWN_PREPOSITION_CHARS: usize = 3;
+/// Digits of the district number behind a town ("Praha 10").
+const MAX_DISTRICT_DIGITS: usize = 2;
 const IN_NAME_CONNECTORS: &str = "of|the|and";
 const ADDRESS_RIGHT_EXPAND_LIMIT: usize = 200;
 const BR_CEP_CONTEXT_WINDOW: usize = 200;
@@ -236,6 +248,10 @@ pub struct AddressSeedData {
   #[serde(default)]
   pub unit_abbreviations: Vec<String>,
   pub directional_abbreviations: Vec<String>,
+  /// Lower-case prepositions that open a street name of their own ("Na
+  /// hlinách 5"), of the selected languages.
+  #[serde(default)]
+  pub street_name_prepositions: Vec<String>,
   #[serde(default)]
   pub standalone_street: Option<StandaloneStreetData>,
 }
@@ -257,6 +273,7 @@ pub(crate) struct PreparedAddressSeedData {
   br_cep_cue_search: Option<SearchIndex>,
   unit_abbreviations: BTreeSet<String>,
   directional_abbreviations: BTreeSet<String>,
+  street_name_prepositions: BTreeSet<String>,
   standalone_street: Option<PreparedStandaloneStreetData>,
   postal_code_re: Regex,
   br_cep_shape_re: Regex,
@@ -356,6 +373,7 @@ impl PreparedAddressSeedData {
         .directional_abbreviations
         .into_iter()
         .collect(),
+      street_name_prepositions: lowercased_set(data.street_name_prepositions),
       standalone_street,
       postal_code_re: compile_regex(
         r"(?u)(?:\d{5}[-‐‑‒–—―]\d{4}|\d{5}[-‐‑‒–—―]\d{3}|\d{3}\s\d{2}|\d{2}[-‐‑‒–—―]\d{3}|\d{5})",
@@ -548,7 +566,7 @@ impl PreparedAddressSeedData {
 
     let street_number_start = Instant::now();
     let before_street_number = seeds.len();
-    Self::collect_street_number_seeds(&mut seeds, full_text, entity_index);
+    self.collect_street_number_seeds(&mut seeds, full_text, entity_index);
     profile.street_number_elapsed_us = elapsed_us(street_number_start);
     profile.street_number_seed_count =
       seeds.len().saturating_sub(before_street_number);
@@ -743,11 +761,14 @@ impl PreparedAddressSeedData {
   }
 
   fn collect_street_number_seeds(
+    &self,
     seeds: &mut Vec<Seed>,
     full_text: &str,
     entity_index: &NonAddressEntityIndex,
   ) {
-    for found in street_number_candidates(full_text) {
+    for found in
+      street_number_candidates(full_text, &self.street_name_prepositions)
+    {
       if entity_index.overlaps(found.start, found.end) {
         continue;
       }
@@ -941,7 +962,12 @@ impl PreparedAddressSeedData {
         SpanGrowth::None
         | SpanGrowth::ToAddressBoundary
         | SpanGrowth::ToUnitValue(_),
-      ) => expand_left(full_text, cluster.start, left_bound),
+      ) => expand_left(
+        full_text,
+        cluster.start,
+        left_bound,
+        &self.street_name_prepositions,
+      ),
     };
     let end = match growth {
       SpanGrowth::None => cluster.end,
@@ -982,6 +1008,12 @@ impl PreparedAddressSeedData {
     if let Some(double_newline) = remaining.find("\n\n") {
       nearest_boundary = nearest_boundary.min(double_newline);
     }
+    if let Some(bracket) = unopened_bracket(
+      full_text.get(cluster.start..right_pos).unwrap_or_default(),
+      remaining.get(..nearest_boundary).unwrap_or_default(),
+    ) {
+      nearest_boundary = nearest_boundary.min(bracket);
+    }
     if let Some(sentence_boundary) = sentence_boundary(&SentenceBoundaryArgs {
       full_text,
       from: right_pos,
@@ -989,6 +1021,13 @@ impl PreparedAddressSeedData {
       directional_abbreviations: &self.directional_abbreviations,
     }) {
       nearest_boundary = nearest_boundary.min(sentence_boundary);
+    }
+
+    if let Some(clause) = remaining
+      .get(..nearest_boundary)
+      .and_then(prose_clause_start)
+    {
+      nearest_boundary = clause;
     }
 
     let end = right_pos.saturating_add(nearest_boundary);
@@ -1768,7 +1807,19 @@ fn postal_boundaries(full_text: &str, start: usize, end: usize) -> bool {
     .is_none_or(|(_, ch)| !is_postal_adjacent(ch));
   let after_ok =
     next_char(full_text, end).is_none_or(|(_, ch)| !is_postal_adjacent(ch));
-  before_ok && after_ok
+  before_ok && after_ok && !opens_grouped_number(full_text, start, end)
+}
+
+/// "123 45 679" is one number printed in groups, not a postal code and a
+/// house number.
+fn opens_grouped_number(full_text: &str, start: usize, end: usize) -> bool {
+  let is_spaced = full_text
+    .get(start..end)
+    .is_some_and(|code| code.contains(char::is_whitespace));
+  is_spaced
+    && skip_inline_whitespace(full_text, end)
+      .and_then(|next| scan_exact_ascii_digits(full_text, next, 3))
+      .is_some()
 }
 
 fn is_postal_adjacent(ch: char) -> bool {
@@ -1783,25 +1834,30 @@ const fn is_dash(ch: char) -> bool {
   matches!(ch, '-' | '‐' | '‑' | '‒' | '–' | '—' | '―')
 }
 
-fn street_number_candidates(
-  full_text: &str,
-) -> impl Iterator<Item = StreetNumberCandidate<'_>> {
-  full_text
-    .char_indices()
-    .filter_map(|(start, ch)| street_number_candidate_at(full_text, start, ch))
+fn street_number_candidates<'a>(
+  full_text: &'a str,
+  prepositions: &BTreeSet<String>,
+) -> impl Iterator<Item = StreetNumberCandidate<'a>> {
+  full_text.char_indices().filter_map(move |(start, ch)| {
+    street_number_candidate_at(full_text, start, ch, prepositions)
+  })
 }
 
-fn street_number_candidate_at(
-  full_text: &str,
+fn street_number_candidate_at<'a>(
+  full_text: &'a str,
   start: usize,
   first: char,
-) -> Option<StreetNumberCandidate<'_>> {
+  prepositions: &BTreeSet<String>,
+) -> Option<StreetNumberCandidate<'a>> {
   if !first.is_uppercase() || !has_left_word_boundary(full_text, start) {
     return None;
   }
-  let street_end = scan_title_word_tail(full_text, start, first)?;
-  let number_start = skip_required_whitespace(full_text, street_end)?;
-  let number_end = scan_house_number(full_text, number_start)?;
+  let (street_end, number_start, number_end) =
+    scan_title_word_tail(full_text, start, first)
+      .and_then(|street_end| number_after_street(full_text, street_end))
+      .or_else(|| {
+        prepositional_street_number(full_text, start, prepositions)
+      })?;
   if !has_comma_or_newline_after_optional_whitespace(full_text, number_end) {
     return None;
   }
@@ -1811,6 +1867,62 @@ fn street_number_candidate_at(
     street: full_text.get(start..street_end)?,
     number: full_text.get(number_start..number_end)?,
   })
+}
+
+/// End of the street, and the start and end of the house number behind it.
+type StreetNumberBounds = (usize, usize, usize);
+
+fn number_after_street(
+  full_text: &str,
+  street_end: usize,
+) -> Option<StreetNumberBounds> {
+  let number_start = skip_required_whitespace(full_text, street_end)?;
+  let number_end = scan_house_number(full_text, number_start)?;
+  Some((street_end, number_start, number_end))
+}
+
+/// The number behind a street name that opens with a preposition and ends in
+/// lower case ("Na hlinách 5"). A year is no house number there: the same
+/// words also tell a time ("V roce 2026").
+fn prepositional_street_number(
+  full_text: &str,
+  start: usize,
+  prepositions: &BTreeSet<String>,
+) -> Option<StreetNumberBounds> {
+  let mut street_end = scan_letters(full_text, start);
+  let preposition = full_text.get(start..street_end)?;
+  if prepositions.is_empty()
+    || !prepositions.contains(&preposition.to_lowercase())
+  {
+    return None;
+  }
+  for _ in 0..MAX_PREPOSITIONAL_STREET_WORDS {
+    let word_start = skip_inline_whitespace(full_text, street_end)?;
+    street_end = scan_letters(full_text, word_start);
+    if street_end == word_start {
+      return None;
+    }
+    if let Some(bounds) = number_after_street(full_text, street_end) {
+      return full_text
+        .get(bounds.1..bounds.2)
+        .is_some_and(|number| !is_year(number))
+        .then_some(bounds);
+    }
+  }
+  None
+}
+
+fn is_year(number: &str) -> bool {
+  number.len() == 4 && (number.starts_with("19") || number.starts_with("20"))
+}
+
+fn scan_letters(full_text: &str, start: usize) -> usize {
+  let letters = full_text.get(start..).map_or(0, |rest| {
+    rest
+      .find(|ch: char| !ch.is_alphabetic())
+      .unwrap_or(rest.len())
+  });
+  start.saturating_add(letters)
 }
 
 fn italian_cap_candidates(
@@ -2518,6 +2630,9 @@ impl NonAddressEntityIndex {
           .filter_map(|entity| {
             let start = usize::try_from(entity.start).ok()?;
             let end = usize::try_from(entity.end).ok()?;
+            if names_numbered_street(full_text, entity, end) {
+              return None;
+            }
             let span = NonAddressEntitySpan {
               start,
               end,
@@ -2647,6 +2762,35 @@ impl NonAddressEntityIndex {
   }
 }
 
+/// Whether a dictionary name is the street of an address: streets are named
+/// after people ("Boženy Němcové 12, 602 00 Brno") and in words that are also
+/// names, so a house number right after the name says it is no person here.
+/// A labelled or titled name keeps its person reading.
+fn names_numbered_street(
+  full_text: &str,
+  entity: &PipelineEntity,
+  end: usize,
+) -> bool {
+  if entity.label != PERSON_LABEL
+    || !matches!(
+      entity.source,
+      DetectionSource::DenyList | DetectionSource::Regex
+    )
+    || entity.source_detail == Some(SourceDetail::CustomDenyList)
+    || entity.text.contains(['.', '\n'])
+  {
+    return false;
+  }
+  let Some(number_start) = skip_inline_whitespace(full_text, end) else {
+    return false;
+  };
+  let number_end = scan_street_name_word_end(full_text, number_start);
+  full_text
+    .get(number_start..number_end)
+    .is_some_and(is_house_number_word)
+    && has_comma_or_newline_after_optional_whitespace(full_text, number_end)
+}
+
 fn within_text_window(
   full_text: &str,
   left: usize,
@@ -2730,7 +2874,8 @@ impl ClusterJoin<'_> {
   /// is street-name material: "10 rue de la paix et de la liberté, Paris"
   /// carries lowercase name words and a non-English connective that no
   /// particle list can enumerate. Before a street word is found, a gap of
-  /// running prose means the seeds belong to different sentences.
+  /// running prose means the seeds belong to different sentences, and so it
+  /// does behind a postal code that already closed the street name.
   fn guards_against_prose(self) -> bool {
     let cluster_has_street = self
       .cluster
@@ -2741,7 +2886,18 @@ impl ClusterJoin<'_> {
       self.seed.kind,
       SeedType::City | SeedType::PostalCode | SeedType::State
     );
-    !(cluster_has_street && seed_completes_address)
+    !(cluster_has_street
+      && seed_completes_address
+      && !self.street_name_is_closed())
+  }
+
+  fn street_name_is_closed(self) -> bool {
+    self
+      .cluster
+      .seeds
+      .iter()
+      .skip_while(|seed| seed.kind != SeedType::StreetWord)
+      .any(|seed| seed.kind == SeedType::PostalCode)
   }
 }
 
@@ -3147,24 +3303,16 @@ fn nearest_left_non_address(
 }
 
 fn non_address_label(label: &str) -> bool {
-  matches!(
-    label,
-    "registration number"
-      | "case number"
-      | "tax identification number"
-      | "national identification number"
-      | "social security number"
-      | "birth number"
-      | "identity card number"
-      | "date"
-      | "date of birth"
-      | "person"
-      | "bank account number"
-      | "email address"
-      | "phone number"
-      | "organization"
-      | "iban"
-  )
+  is_identifier_label(label)
+    || matches!(
+      label,
+      "date"
+        | "date of birth"
+        | "person"
+        | "email address"
+        | "phone number"
+        | "organization"
+    )
 }
 
 fn date_label(label: &str) -> bool {
@@ -3192,7 +3340,12 @@ fn date_can_prefix_street_name(
   })
 }
 
-fn expand_left(full_text: &str, start: usize, left_bound: usize) -> usize {
+fn expand_left(
+  full_text: &str,
+  start: usize,
+  left_bound: usize,
+  prepositions: &BTreeSet<String>,
+) -> usize {
   let mut left_pos = start;
   while left_pos > left_bound {
     let Some((word_start, word_end, word)) =
@@ -3200,8 +3353,32 @@ fn expand_left(full_text: &str, start: usize, left_bound: usize) -> usize {
     else {
       break;
     };
+    if let Some(opening) = street_name_opening(
+      WordAt {
+        full_text,
+        word_start,
+        left_bound,
+        word,
+      },
+      prepositions,
+    ) && full_text
+      .get(word_end..left_pos)
+      .is_some_and(|gap| gap.chars().all(is_inline_whitespace))
+    {
+      left_pos = opening;
+      break;
+    }
     // A gap the clustering would read as a distance gap ends the address.
-    if word.len() < 2
+    if (word.len() < 2
+      && !is_one_digit_house_number(
+        WordAt {
+          full_text,
+          word_start,
+          left_bound,
+          word,
+        },
+        prepositions,
+      ))
       || !starts_uppercase_or_digit(word)
       || is_left_address_label(word)
       || !within_text_window(
@@ -3237,6 +3414,118 @@ fn expand_left(full_text: &str, start: usize, left_bound: usize) -> usize {
     }
   }
   left_pos
+}
+
+/// A lone digit is a house number only behind a street name ("Dlouhá 5");
+/// after ordinary words it counts something else.
+fn is_one_digit_house_number(
+  at: WordAt<'_>,
+  prepositions: &BTreeSet<String>,
+) -> bool {
+  let WordAt {
+    full_text,
+    word_start,
+    left_bound,
+    word,
+  } = at;
+  if !word.chars().all(|ch| ch.is_ascii_digit()) {
+    return false;
+  }
+  let Some((start, end, name)) =
+    word_before_for_address(full_text, word_start, left_bound)
+  else {
+    return false;
+  };
+  let same_line = full_text
+    .get(end..word_start)
+    .is_some_and(|gap| gap.chars().all(is_inline_whitespace));
+  same_line
+    && (name.chars().next().is_some_and(char::is_uppercase)
+      || street_name_opening(
+        WordAt {
+          full_text,
+          word_start: start,
+          left_bound,
+          word: name,
+        },
+        prepositions,
+      )
+      .is_some())
+}
+
+/// Start of a street name whose first words the capital-letter walk cannot
+/// cross: a one-letter preposition ("U Hřiště 15") or the day that opens a
+/// name given after a date ("28. října 12").
+fn street_name_opening(
+  at: WordAt<'_>,
+  prepositions: &BTreeSet<String>,
+) -> Option<usize> {
+  let WordAt {
+    full_text,
+    word_start,
+    left_bound,
+    word,
+  } = at;
+  let mut chars = word.chars();
+  let first = chars.next()?;
+  if chars.next().is_none() {
+    // Any other lone capital marks a section, a block or an exhibit.
+    return (first.is_uppercase()
+      && prepositions.contains(&word.to_lowercase()))
+    .then_some(word_start);
+  }
+  if !first.is_lowercase() || !word.chars().all(char::is_alphabetic) {
+    return None;
+  }
+  if let Some(opening) = prepositional_street_opening(at, prepositions) {
+    return Some(opening);
+  }
+  let (day_start, day_end, day) =
+    word_before_for_address(full_text, word_start, left_bound)?;
+  let number = day.strip_suffix('.')?;
+  let names_day = (1..=2).contains(&number.len())
+    && number.chars().all(|ch| ch.is_ascii_digit());
+  (names_day
+    && full_text
+      .get(day_end..word_start)
+      .is_some_and(|gap| gap.chars().all(is_inline_whitespace)))
+  .then_some(day_start)
+}
+
+/// Start of a street name that opens with a capitalized preposition and goes
+/// on in lower case up to its number ("Na hlinách 5", "U Zimního stadionu 3").
+fn prepositional_street_opening(
+  at: WordAt<'_>,
+  prepositions: &BTreeSet<String>,
+) -> Option<usize> {
+  let WordAt {
+    full_text,
+    word_start,
+    left_bound,
+    ..
+  } = at;
+  let mut left = word_start;
+  for _ in 0..MAX_PREPOSITIONAL_STREET_WORDS {
+    let (start, end, word) =
+      word_before_for_address(full_text, left, left_bound)?;
+    let same_line = full_text
+      .get(end..left)
+      .is_some_and(|gap| gap.chars().all(is_inline_whitespace));
+    if !same_line || !word.chars().all(char::is_alphabetic) {
+      return None;
+    }
+    if word.starts_with(char::is_uppercase)
+      && prepositions.contains(&word.to_lowercase())
+    {
+      return Some(start);
+    }
+    left = start;
+  }
+  None
+}
+
+fn is_inline_whitespace(ch: char) -> bool {
+  ch.is_whitespace() && !LINE_BREAKS.contains(&ch)
 }
 
 fn word_before_for_address(
@@ -3298,6 +3587,28 @@ fn trim_address_tail(full_text: &str, start: usize, mut end: usize) -> usize {
   end
 }
 
+/// Offset in `remaining` of the bracket that closes one opened before the
+/// address: the address stands inside the brackets and ends with them.
+fn unopened_bracket(address: &str, remaining: &str) -> Option<usize> {
+  let mut open = 0usize;
+  for ch in address.chars() {
+    match ch {
+      '(' => open = open.saturating_add(1),
+      ')' => open = open.saturating_sub(1),
+      _ => {}
+    }
+  }
+  for (index, ch) in remaining.char_indices() {
+    match ch {
+      '(' => open = open.saturating_add(1),
+      ')' if open == 0 => return Some(index),
+      ')' => open = open.saturating_sub(1),
+      _ => {}
+    }
+  }
+  None
+}
+
 /// Offset of the first sentence terminator at or after `from`, relative to
 /// `from`. The abbreviation check reads the whole text, not the tail: a unit
 /// abbreviation can start before `from` when a deny-list city span already
@@ -3322,6 +3633,11 @@ fn sentence_boundary(args: &SentenceBoundaryArgs<'_>) -> Option<usize> {
         args.from.saturating_add(index),
         args.unit_abbreviations,
       )
+    {
+      continue;
+    }
+    if ch == '.'
+      && abbreviates_town_joint(args.full_text, args.from.saturating_add(index))
     {
       continue;
     }
@@ -3360,6 +3676,33 @@ fn sentence_boundary(args: &SentenceBoundaryArgs<'_>) -> Option<usize> {
     }
   }
   None
+}
+
+/// Whether the full stop at `dot_index` shortens the preposition inside a
+/// town's name ("Brandýs n. Labem", "Lhota p. Horami") on one line. Only these
+/// two letters stand for a preposition ("nad", "pod"); any other one names a
+/// part of a building, and a sentence may follow it ("Budova a. Nájemce").
+pub(crate) fn abbreviates_town_joint(text: &str, dot_index: usize) -> bool {
+  let is_space = |ch: char| matches!(ch, ' ' | '\u{a0}');
+  let Some(name) = text
+    .get(..dot_index)
+    .and_then(|before| before.strip_suffix(['n', 'p']))
+    .and_then(|before| before.strip_suffix(is_space))
+    .and_then(|before| before.rsplit(char::is_whitespace).next())
+  else {
+    return false;
+  };
+  // Punctuation behind the word closes the name ("Brno, p. Novák").
+  let name = name.trim_start_matches(['(', '[', '"', '„', '“', '«', '»']);
+  let follows_name =
+    name.starts_with(char::is_uppercase) && name.ends_with(is_name_char);
+  let mut after = text
+    .get(dot_index.saturating_add(1)..)
+    .unwrap_or_default()
+    .chars();
+  follows_name
+    && after.next().is_some_and(is_space)
+    && after.next().is_some_and(char::is_uppercase)
 }
 
 fn is_unit_abbreviation(
@@ -3403,17 +3746,146 @@ const fn is_address_trailing_trim(ch: char) -> bool {
     )
 }
 
+/// Offset of the first comma behind which the text goes on as a sentence.
+/// Scripts without letter case never match.
+fn prose_clause_start(growth: &str) -> Option<usize> {
+  growth.match_indices(',').find_map(|(comma, separator)| {
+    let after = growth.get(comma.saturating_add(separator.len())..)?;
+    let opening_words = after
+      .split_whitespace()
+      .take(PROSE_CLAUSE_WORDS)
+      .take_while(|word| {
+        word.chars().next().is_some_and(char::is_lowercase)
+          && word.chars().all(char::is_alphabetic)
+      })
+      .count();
+    (opening_words == PROSE_CLAUSE_WORDS).then_some(comma)
+  })
+}
+
+/// Line breaks that part an address span into its lines. A postal code that
+/// ends the line of the street and is followed by the town does not part them:
+/// "110 00" and "Praha 1" are one line of the address, wrapped.
+fn address_line_breaks(
+  span_start: usize,
+  text: &str,
+  cluster: &SeedCluster,
+) -> impl Iterator<Item = usize> {
+  text
+    .match_indices('\n')
+    .map(|(index, _)| index)
+    .filter(move |index| {
+      let line_end = span_start.saturating_add(
+        text.get(..*index).map_or(0, |line| line.trim_end().len()),
+      );
+      let ends_at_postal_code = cluster.seeds.iter().any(|seed| {
+        seed.kind == SeedType::PostalCode
+          && seed.end == line_end
+          && cluster.start < seed.start
+      });
+      !(ends_at_postal_code
+        && text
+          .get(index.saturating_add(1)..)
+          .is_some_and(opens_with_town_name))
+    })
+}
+
+/// A letter, or the accent of a letter written as a character of its own.
+fn is_name_char(ch: char) -> bool {
+  ch.is_alphabetic() || is_mark_category(ch.general_category())
+}
+
+/// Whether the text up to the next comma or line break reads as the name of a
+/// town: capitalized words with short prepositions, a dash or a district
+/// number between or behind them.
+fn opens_with_town_name(text: &str) -> bool {
+  let name = text
+    .split([',', ';', '(', ')', '\n', '\t'])
+    .next()
+    .unwrap_or_default();
+  let mut words = name.split_whitespace().peekable();
+  let mut count = 0usize;
+  while let Some(word) = words.next() {
+    count = count.saturating_add(1);
+    // A full stop behind a word or a district number ends the sentence, and
+    // the name with it; behind a short lowercase word it abbreviates
+    // ("n. Labem").
+    let bare = word.trim_end_matches('.');
+    let is_mark = |ch: char| is_mark_category(ch.general_category());
+    let letters = bare.chars().filter(|ch| !is_mark(*ch)).count();
+    let ends_sentence = bare.len() < word.len()
+      && (letters > MAX_TOWN_PREPOSITION_CHARS
+        || letters > 1 && bare.starts_with(char::is_uppercase)
+        || count > 1 && bare.chars().all(|ch| ch.is_ascii_digit()));
+    let is_last = ends_sentence || words.peek().is_none();
+    let is_capitalized = word.starts_with(char::is_uppercase)
+      && word
+        .chars()
+        .all(|ch| is_name_char(ch) || matches!(ch, '-' | '.'));
+    let is_joint = !is_last
+      && (matches!(word, "-" | "–")
+        || letters <= MAX_TOWN_PREPOSITION_CHARS
+          && bare.chars().all(|ch| ch.is_lowercase() || is_mark(ch)));
+    let is_district = bare.len() <= MAX_DISTRICT_DIGITS
+      && bare.chars().all(|ch| ch.is_ascii_digit());
+    if count > MAX_TOWN_WORDS
+      || !(is_capitalized || count > 1 && (is_joint || is_district))
+    {
+      return false;
+    }
+    if ends_sentence {
+      return true;
+    }
+  }
+  count > 0
+}
+
+/// Growth past the last seed may finish that seed's line; the lines below are
+/// other content. Drops the span when the seeds themselves sit on more lines
+/// than an address has.
+fn clip_growth_to_line(
+  span_start: usize,
+  text: &str,
+  cluster: &SeedCluster,
+) -> NewlineBoundaryResolution {
+  let grown_from = cluster.end.saturating_sub(span_start);
+  let line_end = address_line_breaks(span_start, text, cluster)
+    .find(|index| *index >= grown_from);
+  let Some((relative_end, clipped)) =
+    line_end.and_then(|end| Some((end, text.get(..end)?)))
+  else {
+    return NewlineBoundaryResolution::Drop;
+  };
+  if clipped.contains('\n') {
+    return match resolve_newline_boundary(span_start, clipped, cluster) {
+      NewlineBoundaryResolution::Keep => {
+        NewlineBoundaryResolution::Trim { relative_end }
+      }
+      resolution => resolution,
+    };
+  }
+  let has_destination = cluster
+    .seeds
+    .iter()
+    .any(|seed| matches!(seed.kind, SeedType::PostalCode | SeedType::City));
+  if has_destination {
+    NewlineBoundaryResolution::Trim { relative_end }
+  } else {
+    NewlineBoundaryResolution::Drop
+  }
+}
+
 fn resolve_newline_boundary(
   span_start: usize,
   text: &str,
   cluster: &SeedCluster,
 ) -> NewlineBoundaryResolution {
-  let mut newline_positions = text.match_indices('\n').map(|(index, _)| index);
-  let Some(relative_newline) = newline_positions.next() else {
+  let mut line_breaks = address_line_breaks(span_start, text, cluster);
+  let Some(relative_newline) = line_breaks.next() else {
     return NewlineBoundaryResolution::Keep;
   };
-  if newline_positions.next().is_some() {
-    return NewlineBoundaryResolution::Drop;
+  if line_breaks.next().is_some() {
+    return clip_growth_to_line(span_start, text, cluster);
   }
 
   let newline_abs = span_start.saturating_add(relative_newline);
@@ -3504,6 +3976,60 @@ mod tests {
   use proptest::prelude::*;
 
   use super::*;
+
+  #[test]
+  fn every_identifier_ends_an_address() {
+    for label in crate::labels::IDENTIFIER_LABELS {
+      assert!(non_address_label(label), "{label}");
+    }
+  }
+
+  #[test]
+  fn a_street_may_open_with_a_preposition_of_the_language() {
+    let prepositions = ["na", "u", "v"].into_iter().map(String::from).collect();
+    let streets = |text, configured: &BTreeSet<String>| {
+      street_number_candidates(text, configured)
+        .map(|found| format!("{}|{}", found.street, found.number))
+        .collect::<Vec<_>>()
+    };
+    for (text, expected) in [
+      ("Na hlinách 5, 602 00", "Na hlinách|5"),
+      ("U Zimního stadionu 12/3, 602 00", "U Zimního stadionu|12/3"),
+      ("U Hřiště 15,", "U Hřiště|15"),
+    ] {
+      assert!(
+        streets(text, &prepositions).contains(&expected.to_owned()),
+        "{text}"
+      );
+    }
+    for text in [
+      "V roce 2026, 602 00",
+      "na hlinách 5, 602 00",
+      "Na hlinách, 602 00",
+      "Na základě této smlouvy 5, 602 00",
+    ] {
+      assert_eq!(streets(text, &prepositions), Vec::<String>::new(), "{text}");
+    }
+    assert_eq!(
+      streets("In room 5, 602 00", &BTreeSet::new()),
+      Vec::<String>::new()
+    );
+  }
+
+  #[test]
+  fn an_address_ends_where_a_clause_of_the_sentence_begins() {
+    for (growth, expected) in [
+      (" nad Labem, zmocňuji tímto k převodu", Some(10)),
+      (" nad Labem, okres Praha, za cenu uvedenou níže", Some(23)),
+      (" nad Labem, okres Praha-východ", None),
+      (", byt č. 3, vchod vlevo", None),
+      (", second floor", None),
+      (", 日本 東京 都 港区", None),
+      ("", None),
+    ] {
+      assert_eq!(prose_clause_start(growth), expected, "{growth}");
+    }
+  }
 
   #[test]
   fn unit_abbreviations_match_with_and_without_the_dot() {

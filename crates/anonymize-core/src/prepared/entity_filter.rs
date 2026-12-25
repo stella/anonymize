@@ -1,6 +1,6 @@
-use crate::byte_offsets::ByteOffsets;
+use crate::byte_offsets::Utf16Offsets;
 use crate::resolution::{DetectionSource, PipelineEntity, SourceDetail};
-use crate::types::{Error, Result};
+use crate::types::Result;
 
 const NEAR_MISS_BAND: f64 = 0.15;
 const BOOST_PER_NEIGHBOUR: f64 = 0.05;
@@ -99,15 +99,14 @@ fn boost_near_miss_entities(
   anchor_labels: &[String],
 ) -> Result<Vec<PipelineEntity>> {
   let near_miss_floor = f64::max(0.0, threshold - NEAR_MISS_BAND);
-  let byte_offsets = ByteOffsets::new(full_text);
-  let text_offsets = TextOffsetMap::new(full_text);
+  let offsets = Utf16Offsets::new(full_text)?;
   let anchors = entities
     .iter()
     .filter(|entity| {
       entity.score >= HIGH_CONFIDENCE_FLOOR
         && label_is_allowed(&entity.label, anchor_labels)
     })
-    .map(|entity| entity_midpoint(entity, &byte_offsets, &text_offsets))
+    .map(|entity| entity_midpoint(entity, &offsets))
     .collect::<Result<Vec<_>>>()?;
 
   let mut boosted = Vec::with_capacity(entities.len());
@@ -120,7 +119,7 @@ fn boost_near_miss_entities(
       continue;
     }
 
-    let midpoint = entity_midpoint(&entity, &byte_offsets, &text_offsets)?;
+    let midpoint = entity_midpoint(&entity, &offsets)?;
     let neighbours = anchors
       .iter()
       .filter(|anchor| (midpoint - **anchor).abs() <= CONTEXT_WINDOW_CHARS)
@@ -139,66 +138,15 @@ fn boost_near_miss_entities(
   Ok(boosted)
 }
 
+/// Distances use UTF-16 units, the unit of the public offsets, so a character
+/// outside the Basic Multilingual Plane counts as two.
 fn entity_midpoint(
   entity: &PipelineEntity,
-  byte_offsets: &ByteOffsets<'_>,
-  text_offsets: &TextOffsetMap,
+  offsets: &Utf16Offsets<'_>,
 ) -> Result<f64> {
-  let start = text_offsets.offset_for(byte_offsets, entity.start)?;
-  let end = text_offsets.offset_for(byte_offsets, entity.end)?;
+  let start = f64::from(offsets.units_at(entity.start)?);
+  let end = f64::from(offsets.units_at(entity.end)?);
   Ok(f64::midpoint(start, end))
-}
-
-/// A character boundary paired with the cumulative UTF-16 code-unit offset at
-/// that boundary. The public offset space (matching the TypeScript pipeline and
-/// its entity offsets) counts UTF-16 code units, so the near-miss window must be
-/// measured in the same units: a non-BMP character (emoji, astral CJK) counts as
-/// two units, not one scalar value.
-struct TextBoundary {
-  byte_offset: usize,
-  utf16_offset: u32,
-}
-
-struct TextOffsetMap {
-  boundaries: Vec<TextBoundary>,
-}
-
-impl TextOffsetMap {
-  fn new(full_text: &str) -> Self {
-    let mut boundaries = Vec::with_capacity(full_text.len().saturating_add(1));
-    let mut utf16_offset = 0_u32;
-    for (byte_offset, ch) in full_text.char_indices() {
-      boundaries.push(TextBoundary {
-        byte_offset,
-        utf16_offset,
-      });
-      let width = u32::try_from(ch.len_utf16()).unwrap_or(u32::MAX);
-      utf16_offset = utf16_offset.saturating_add(width);
-    }
-    boundaries.push(TextBoundary {
-      byte_offset: full_text.len(),
-      utf16_offset,
-    });
-    Self { boundaries }
-  }
-
-  fn offset_for(
-    &self,
-    byte_offsets: &ByteOffsets<'_>,
-    offset: u32,
-  ) -> Result<f64> {
-    let byte_offset = byte_offsets.validate_offset(offset)?;
-    let index = self
-      .boundaries
-      .binary_search_by_key(&byte_offset, |boundary| boundary.byte_offset)
-      .map_err(|_| Error::ByteOffsetInsideCodepoint { offset })?;
-    let utf16_offset = self
-      .boundaries
-      .get(index)
-      .ok_or(Error::ByteOffsetOutOfBounds { offset })?
-      .utf16_offset;
-    Ok(f64::from(utf16_offset))
-  }
 }
 
 #[cfg(test)]

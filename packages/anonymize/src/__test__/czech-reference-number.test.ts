@@ -14,7 +14,7 @@ const TRIGGERS_ONLY_CONFIG: PipelineConfig = {
   enableGazetteer: false,
   enableConfidenceBoost: false,
   enableCoreference: false,
-  labels: ["registration number"],
+  labels: ["case number", "reference number", "registration number"],
   workspaceId: "czech-reference-number-test",
 };
 
@@ -23,23 +23,29 @@ const detect = (fullText: string): Promise<NativePipelineEntity[]> =>
 
 describe("Czech reference-number triggers", () => {
   test.each([
-    ["sp. zn.", "sp. zn. C 75209", "C 75209"],
-    ["č. j.", "č. j. SPU 123456/2024", "SPU 123456/2024"],
+    ["sp. zn.", "sp. zn. C 75209", "C 75209", "registration number"],
+    ["č. j.", "č. j. SPU 123456/2024", "SPU 123456/2024", "case number"],
     [
       "číslo jednací",
       "číslo jednací ČKPP-54890/2022-210",
       "ČKPP-54890/2022-210",
+      "case number",
     ],
-    ["číslo smlouvy", "číslo smlouvy 2024/S/507/0031", "2024/S/507/0031"],
+    [
+      "číslo smlouvy",
+      "číslo smlouvy 2024/S/507/0031",
+      "2024/S/507/0031",
+      "reference number",
+    ],
   ] as const)(
     "%s captures the following reference",
-    async (_name, text, expected) => {
+    async (_name, text, expected, label) => {
       const entities = await detect(text);
 
       expect(entities).toEqual(
         expect.arrayContaining([
           expect.objectContaining({
-            label: "registration number",
+            label,
             text: expected,
           }),
         ]),

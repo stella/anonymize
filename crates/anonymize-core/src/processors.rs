@@ -913,6 +913,7 @@ pub(crate) fn process_prepared_regex_matches(
       continue;
     }
 
+    let corroborated = meta.proves_value(entry, &value);
     let mut entity = PipelineEntity::detected(
       found.start(),
       found.end(),
@@ -922,6 +923,7 @@ pub(crate) fn process_prepared_regex_matches(
       DetectionSource::Regex,
     );
     entity.source_detail = entry.source_detail();
+    entity.corroborated = corroborated;
     results.push(entity);
   }
 

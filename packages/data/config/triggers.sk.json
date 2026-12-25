@@ -64,7 +64,8 @@
       "korešpondenčná adresa",
       "fakturačná adresa",
       "miesto dodania",
-      "miesto plnenia"
+      "miesto plnenia",
+      "na adrese"
     ],
     "extensions": ["add-colon"]
   },
@@ -78,7 +79,9 @@
       "súpisné číslo",
       "or. č.",
       "orientačné číslo"
-    ]
+    ],
+    "includeTrigger": true,
+    "validations": [{ "type": "has-digits" }]
   },
   {
     "id": "sk-address-psc",
@@ -111,7 +114,11 @@
   {
     "id": "sk-organization-municipalities",
     "label": "organization",
-    "strategy": { "type": "to-next-comma" },
+    "strategy": {
+      "type": "match-pattern",
+      "pattern": "\\s*(?<value>\\p{Lu}\\p{Ll}+(?:-\\p{L}\\p{Ll}+)*(?:[^\\S\\n\\t](?:(?:nad|pod|u|v|ve|na|při|pri|vo)[^\\S\\n\\t])?\\p{Lu}\\p{Ll}+(?:-\\p{L}\\p{Ll}+)*){0,2})(?![^\\S\\n]?[,.]?[^\\S\\n]?(?:s\\.|a\\.|spol))",
+      "flags": "u"
+    },
     "triggers": [
       "mestská časť",
       "mestskej časti",
@@ -122,16 +129,20 @@
       "obce",
       "obci"
     ],
-    "extensions": ["add-trailing-space"],
-    "validations": [{ "type": "starts-uppercase" }]
+    "extensions": [],
+    "includeTrigger": true
   },
   {
     "id": "sk-organization-trailing-space",
     "label": "organization",
-    "strategy": { "type": "to-next-comma" },
+    "strategy": {
+      "type": "match-pattern",
+      "pattern": "\\s*(?<value>\\p{Lu}\\p{Ll}+(?:-\\p{L}\\p{Ll}+)*(?:[^\\S\\n\\t](?:(?:nad|pod|u|v|ve|na|při|pri|vo)[^\\S\\n\\t])?\\p{Lu}\\p{Ll}+(?:-\\p{L}\\p{Ll}+)*){0,2})(?![^\\S\\n]?[,.]?[^\\S\\n]?(?:s\\.|a\\.|spol))",
+      "flags": "u"
+    },
     "triggers": ["mesto", "mesta", "mestom", "mestu"],
-    "extensions": ["add-trailing-space"],
-    "validations": [{ "type": "starts-uppercase" }]
+    "extensions": [],
+    "includeTrigger": true
   },
   {
     "id": "sk-organization-institutions",
@@ -186,10 +197,22 @@
     "validations": [{ "type": "max-length", "max": 30 }]
   },
   {
+    "id": "sk-date-period",
+    "label": "date",
+    "strategy": {
+      "type": "match-pattern",
+      "pattern": "(?:od\\s+)?(?<value>(?:0?[1-9]|1[0-2])/20\\d{2}(?:\\s?(?:[-–]|do|až)\\s?(?:0?[1-9]|1[0-2])/20\\d{2})?)\\b"
+    },
+    "triggers": ["obdobie", "mesiac"]
+  },
+  {
     "id": "sk-birth-number",
     "label": "birth number",
-    "strategy": { "type": "n-words", "count": 1 },
-    "triggers": ["r.č.", "r. č.", "rodné číslo"],
+    "strategy": {
+      "type": "match-pattern",
+      "pattern": "\\d{6}[^\\S\\n]?/[^\\S\\n]?\\d{3,4}\\b|(?!\\d{8}\\b)\\S*\\d\\S*"
+    },
+    "triggers": ["r.č.", "rodné číslo", "RČ"],
     "extensions": ["add-colon"]
   },
   {
@@ -204,15 +227,27 @@
     ]
   },
   {
-    "id": "sk-bank-account-nwords",
+    "id": "sk-bank-account-number",
     "label": "bank account number",
-    "strategy": { "type": "n-words", "count": 1 },
+    "strategy": {
+      "type": "match-pattern",
+      "pattern": "[^\\d/]{0,60}?(?<value>(?:\\d{1,6}[^\\S\\n]?-[^\\S\\n]?)?(?:\\d(?:[^\\S\\n]?\\d){1,9}[^\\S\\n]?/[^\\S\\n]?(?:0\\d|2[1-9]|[3-8]\\d)\\d{2}|\\d(?:[^\\S\\n]?\\d){4,9}[^\\S\\n]?/[^\\S\\n]?20[1-7]0)\\b|^\\S*\\d\\S*)"
+    },
     "triggers": ["č. účtu", "č.ú.", "číslo účtu"],
     "extensions": ["add-colon"],
     "validations": [
       { "type": "has-digits" },
       { "type": "min-length", "min": 5 }
     ]
+  },
+  {
+    "id": "sk-bank-account-mention",
+    "label": "bank account number",
+    "strategy": {
+      "type": "match-pattern",
+      "pattern": "[^\\d/]{0,60}?(?<value>(?:\\d{1,6}[^\\S\\n]?-[^\\S\\n]?)?(?:\\d(?:[^\\S\\n]?\\d){1,9}[^\\S\\n]?/[^\\S\\n]?(?:0\\d|2[1-9]|[3-8]\\d)\\d{2}|\\d(?:[^\\S\\n]?\\d){4,9}[^\\S\\n]?/[^\\S\\n]?20[1-7]0)\\b)"
+    },
+    "triggers": ["účet", "bankový účet"]
   },
   {
     "id": "sk-company-id",
@@ -223,7 +258,8 @@
       "1ČO",
       "lČO",
       "identifikačné číslo",
-      "identifikačné číslo organizácie"
+      "identifikačné číslo organizácie",
+      "IČO/DIČ"
     ]
   },
   {
@@ -245,21 +281,32 @@
       "type": "match-pattern",
       "pattern": "^[\"„«»'()]?(?:[A-Z]{2}[ -]?[A-Z]{5}|(?i:[A-Z]{2}[ -]?[0-9]{3}[ -]?[A-Z]{2}|[A-Z]{2}[ -]?(?=[A-Z0-9]{0,4}[0-9])[A-Z0-9]{5}|[A-Z]{1,3}[0-9]{3,5}[A-Z0-9]{0,2}))\\b"
     },
-    "triggers": ["EČV", "ŠPZ", "evidenčné číslo vozidla"],
+    "triggers": ["EČV", "ŠPZ", "evidenčné číslo vozidla", "registračná značka"],
     "extensions": ["add-colon"]
+  },
+  {
+    "id": "sk-vehicle-identification-number",
+    "label": "registration number",
+    "strategy": {
+      "type": "match-pattern",
+      "pattern": "\\)?:?\\s{0,3}(?<value>[A-HJ-NPR-Z\\d]{17})\\b"
+    },
+    "triggers": [
+      "VIN",
+      "VIN kód",
+      "identifikačné číslo vozidla",
+      "číslo karosérie"
+    ]
   },
   {
     "id": "sk-oddiel",
     "label": "registration number",
-    "strategy": { "type": "n-words", "count": 1 },
-    "triggers": ["oddiel", "oddiele", "oddielu", "oddielom"],
-    "extensions": ["add-colon", "add-trailing-space"],
-    "validations": [
-      {
-        "type": "matches-pattern",
-        "pattern": "^(?:Sa|Sro|Sr|Po|Dr|Pšn|Insre|Po-Re)[,.;:]?$"
-      }
-    ]
+    "strategy": {
+      "type": "match-pattern",
+      "pattern": "(?<value>\\p{L}{1,5}\\.?(?:[^\\S\\n]?:[^\\S\\n]?\\p{Lu}{1,8})?\\s{0,2},?\\s{0,2}(?:a\\s)?(?i:vložk\\p{L}|vl\\.)\\s{0,2}(?i:č\\.|čís\\.|číslo)?\\s{0,2}:?\\s{0,2}\\d{1,7}(?:/\\p{Lu}{1,5})?\\b|^(?:Sa|Sro|Sr|Po|Dr|Pšn|Insre|Po-Re)(?![\\p{L}\\d-]))"
+    },
+    "triggers": ["oddiel"],
+    "includeTrigger": true
   },
   {
     "id": "sk-vlozka",
@@ -275,50 +322,119 @@
       "vložke",
       "vložkou"
     ],
-    "extensions": ["add-colon", "add-trailing-space"]
+    "extensions": ["add-colon", "add-trailing-space"],
+    "validations": [{ "type": "has-digits" }]
   },
   {
     "id": "sk-sp-zn",
+    "label": "case number",
+    "strategy": {
+      "type": "match-pattern",
+      "pattern": "(?<value>(?:\\p{Lu}{2,6}[^\\S\\n])?\\d{1,4}[^\\S\\n]?\\p{Lu}\\p{L}{0,4}[^\\S\\n]?\\d{1,6}[^\\S\\n]?/[^\\S\\n]?\\d{2,4}(?:[^\\S\\n]?[-–][^\\S\\n]?\\d{1,4})?\\b|(?!\\p{Lu}\\p{L}{0,2}[^\\S\\n]\\d{1,6}(?:/\\p{Lu}{2,5})?(?![\\p{L}\\d]|[._-][\\p{L}\\d]|[^\\S\\n]?/[^\\S\\n]?[\\p{L}\\d]))(?:(?:\\p{Lu}[\\p{Lu}\\d-]{0,9}[^\\S\\n])?(?:[\\p{L}\\d]+[./_-])*\\p{L}*\\d[\\p{L}\\d]*(?:(?:[._-]|[^\\S\\n]?/[^\\S\\n]?)[\\p{L}\\d]+)*|\\p{Lu}\\p{L}{0,2}[^\\S\\n]\\d{1,6}(?:/\\p{Lu}{2,5})?\\b))"
+    },
+    "triggers": ["sp. zn.", "spis. zn.", "spisová značka"]
+  },
+  {
+    "id": "sk-register-entry",
     "label": "registration number",
-    "strategy": { "type": "n-words", "count": 2 },
+    "strategy": {
+      "type": "match-pattern",
+      "pattern": "(?!(?:\\p{Lu}{2,6}[^\\S\\n])?\\d{1,4}[^\\S\\n]?\\p{Lu}\\p{L}{0,4}[^\\S\\n]?\\d{1,6}[^\\S\\n]?/[^\\S\\n]?\\d{2,4}(?:[^\\S\\n]?[-–][^\\S\\n]?\\d{1,4})?\\b)(?<value>\\p{Lu}\\p{L}{0,2}[^\\S\\n]\\d{1,6}(?:/\\p{Lu}{2,5})?(?![\\p{L}\\d]|[._-][\\p{L}\\d]|[^\\S\\n]?/[^\\S\\n]?[\\p{L}\\d]))"
+    },
+    "triggers": ["sp. zn.", "spis. zn.", "spisová značka"]
+  },
+  {
+    "id": "sk-variable-symbol",
+    "label": "reference number",
+    "strategy": { "type": "match-pattern", "pattern": "\\d{4,10}\\b" },
+    "triggers": ["v.s.", "variabilný symbol", "špecifický symbol"]
+  },
+  {
+    "id": "sk-file-number",
+    "label": "case number",
+    "strategy": {
+      "type": "match-pattern",
+      "pattern": "(?<value>(?:\\p{Lu}[\\p{Lu}\\d-]{0,9}[^\\S\\n])?(?!(?:[\\p{L}\\d._-]|[^\\S\\n]?/[^\\S\\n]?)*[^\\S\\n]+Z\\. ?z)(?=(?:\\p{L}+[./_-])*\\p{L}*\\d)[\\p{L}\\d]+(?:(?:[._-]|[^\\S\\n]?/[^\\S\\n]?)[\\p{L}\\d]+)*)"
+    },
+    "triggers": ["č. j.", "čj.", "číslo jednacie", "číslo spisu"],
+    "validations": [{ "type": "min-length", "min": 2 }]
+  },
+  {
+    "id": "sk-reference-number",
+    "label": "reference number",
+    "strategy": {
+      "type": "match-pattern",
+      "pattern": "(?<value>(?:\\p{Lu}[\\p{Lu}\\d-]{0,9}[^\\S\\n])?(?!(?:[\\p{L}\\d._-]|[^\\S\\n]?/[^\\S\\n]?)*[^\\S\\n]+Z\\. ?z)(?=(?:\\p{L}+[./_-])*\\p{L}*\\d)[\\p{L}\\d]+(?:(?:[._-]|[^\\S\\n]?/[^\\S\\n]?)[\\p{L}\\d]+)*)"
+    },
     "triggers": [
-      "sp. zn.",
-      "sp.zn.",
-      "spisovej značky",
-      "spisovou značkou",
-      "pod sp. zn.",
-      "pod sp.zn."
-    ]
+      "číslo zmluvy",
+      "číslo dohody",
+      "číslo objednávky",
+      "číslo faktúry",
+      "číslo zákazky",
+      "číslo projektu",
+      "číslo uznesenia",
+      "evidenčné číslo zmluvy",
+      "registračné číslo projektu",
+      "ref. č."
+    ],
+    "validations": [{ "type": "min-length", "min": 2 }]
+  },
+  {
+    "id": "sk-party-reference-number",
+    "label": "reference number",
+    "strategy": {
+      "type": "match-pattern",
+      "pattern": "(?<value>(?:\\p{Lu}[\\p{Lu}\\d-]{0,9}[^\\S\\n])?(?:[\\p{L}\\d]+[./_-])*\\p{L}*\\d[\\p{L}\\d]*(?:(?:[._-]|[^\\S\\n]?/[^\\S\\n]?)[\\p{L}\\d]+)*)"
+    },
+    "triggers": [
+      "číslo objednávateľa",
+      "číslo zhotoviteľa",
+      "číslo dodávateľa",
+      "číslo poskytovateľa",
+      "číslo predávajúceho",
+      "číslo kupujúceho"
+    ],
+    "validations": [{ "type": "min-length", "min": 4 }]
+  },
+  {
+    "id": "sk-document-number",
+    "label": "reference number",
+    "strategy": {
+      "type": "match-pattern",
+      "pattern": "(?:(?i:o)\\s+(?:(?!(?i:podľa|v\\b|vo\\b|zák|vyhl|nariad|smern|príloh|dodat|člán|ods|bod|časť|stran|úč|parc|pozem|LV|č\\.|čís))[\\p{L}-]+\\s+){1,8}|(?:(?!(?i:podľa|v\\b|vo\\b|zák|vyhl|nariad|smern|príloh|dodat|člán|ods|bod|časť|stran|úč|parc|pozem|LV|č\\.|čís))[\\p{L}-]+\\s+){1,3})?(?i:č\\.|čís\\.|číslo)\\s{0,3}:?\\s{0,3}(?<value>(?:\\p{Lu}[\\p{Lu}\\d-]{0,9}[^\\S\\n])?(?!(?:[\\p{L}\\d._-]|[^\\S\\n]?/[^\\S\\n]?)*[^\\S\\n]+(?:Sb|Z\\. ?z))(?=(?:\\p{L}+[./_-])*\\p{L}*\\d)[\\p{L}\\d]+(?:(?:[._-]|[^\\S\\n]?/[^\\S\\n]?)[\\p{L}\\d]+)*)"
+    },
+    "triggers": [
+      "zmluva",
+      "dohoda",
+      "objednávka",
+      "faktúra",
+      "zákazka",
+      "uznesenie"
+    ],
+    "validations": [{ "type": "min-length", "min": 3 }]
   },
   {
     "id": "sk-parcel-number",
     "label": "land parcel",
-    "strategy": { "type": "n-words", "count": 1 },
-    "triggers": ["parc. č.", "parc.č.", "p.č.", "parcela č.", "parcelné číslo"],
-    "extensions": ["add-colon"],
-    "validations": [
-      {
-        "type": "matches-pattern",
-        "pattern": "^\\d{1,6}(?:/\\d{1,5})?$"
-      }
-    ]
+    "strategy": {
+      "type": "match-pattern",
+      "pattern": "\\d{1,6}(?:/\\d{1,5})?\\b"
+    },
+    "triggers": ["parc.č.", "p.č.", "parcela č.", "parcelné číslo"],
+    "extensions": ["add-colon"]
+  },
+  {
+    "id": "sk-parcel-subdivision",
+    "label": "land parcel",
+    "strategy": { "type": "match-pattern", "pattern": "\\d{1,6}/\\d{1,5}\\b" },
+    "triggers": ["parcela"]
   },
   {
     "id": "sk-ownership-sheet",
     "label": "land parcel",
-    "strategy": { "type": "n-words", "count": 1 },
-    "triggers": [
-      "LV č.",
-      "listu vlastníctva č.",
-      "liste vlastníctva č.",
-      "list vlastníctva č."
-    ],
-    "validations": [
-      {
-        "type": "matches-pattern",
-        "pattern": "^\\d{1,6}$"
-      }
-    ]
+    "strategy": { "type": "match-pattern", "pattern": "\\d{1,6}\\b" },
+    "triggers": ["LV", "list vlastníctva"]
   },
   {
     "id": "sk-cadastral-territory",

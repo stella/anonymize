@@ -1,0 +1,286 @@
+{
+  "_comment": "Case forms of the noun phrases that head trigger labels, by language. A configured trigger uses the citation form (the first entry of a paradigm); the assembler derives the label in every other form of the leftmost, then longest, phrase it contains, so a label is typed once however a sentence inflects it. Forms list the singular, the plurals that occur as labels, and the usual abbreviations. `numberWords` are interchangeable at the end of a label ('parcela č.', 'parcela číslo').",
+  "_scope": "Czech and Slovak only: both decline the head of a field label in running text. Languages without an entry match their triggers in the configured form; languages whose labels do not decline (en, fr, es, it, pt-br, sv) need none.",
+  "languages": {
+    "cs": {
+      "numberWords": ["č.", "čís.", "číslo"],
+      "phrases": [
+        [
+          "datová schránka",
+          "datové schránky",
+          "datové schránce",
+          "datovou schránku",
+          "datovou schránkou"
+        ],
+        [
+          "registrační značka",
+          "registrační značky",
+          "registrační značce",
+          "registrační značku",
+          "registrační značkou"
+        ],
+        [
+          "státní poznávací značka",
+          "státní poznávací značky",
+          "státní poznávací značce",
+          "státní poznávací značku",
+          "státní poznávací značkou"
+        ],
+        [
+          "spisová značka",
+          "spisové značky",
+          "spisové značce",
+          "spisovou značku",
+          "spisovou značkou"
+        ],
+        [
+          "bankovní účet",
+          "bankovního účtu",
+          "bankovnímu účtu",
+          "bankovním účtu",
+          "bankovním účtem",
+          "bankovní účty",
+          "bankovních účtů"
+        ],
+        ["účet", "účtu", "účtem", "účty", "účtů"],
+        [
+          "pozemková parcela",
+          "pozemkové parcely",
+          "pozemkové parcele",
+          "pozemkovou parcelu",
+          "pozemkovou parcelou",
+          "pozemkových parcel"
+        ],
+        [
+          "stavební parcela",
+          "stavební parcely",
+          "stavební parcele",
+          "stavební parcelu",
+          "stavební parcelou",
+          "stavebních parcel"
+        ],
+        ["parcela", "parcely", "parcele", "parcelu", "parcelou", "parcel"],
+        [
+          "parcelní číslo",
+          "parcelního čísla",
+          "parcelnímu číslu",
+          "parcelním čísle",
+          "parcelním číslem"
+        ],
+        [
+          "list vlastnictví",
+          "listu vlastnictví",
+          "listě vlastnictví",
+          "listem vlastnictví",
+          "listy vlastnictví",
+          "listech vlastnictví"
+        ],
+        ["smlouva", "smlouvy", "smlouvě", "smlouvu", "smlouvou", "smluv"],
+        ["dohoda", "dohody", "dohodě", "dohodu", "dohodou"],
+        ["objednávka", "objednávky", "objednávce", "objednávku", "objednávkou"],
+        ["faktura", "faktury", "faktuře", "fakturu", "fakturou"],
+        ["zakázka", "zakázky", "zakázce", "zakázku", "zakázkou"],
+        ["usnesení", "usnesením"],
+        [
+          "rodné číslo",
+          "rodného čísla",
+          "rodnému číslu",
+          "rodném čísle",
+          "rodným číslem",
+          "rodná čísla",
+          "rod. číslo",
+          "rod. č."
+        ],
+        [
+          "identifikační číslo",
+          "identifikačního čísla",
+          "identifikačnímu číslu",
+          "identifikačním čísle",
+          "identifikačním číslem"
+        ],
+        [
+          "daňové identifikační číslo",
+          "daňového identifikačního čísla",
+          "daňovému identifikačnímu číslu",
+          "daňovém identifikačním čísle",
+          "daňovým identifikačním číslem"
+        ],
+        [
+          "číslo jednací",
+          "čísla jednacího",
+          "číslu jednacímu",
+          "čísle jednacím",
+          "číslem jednacím"
+        ],
+        [
+          "evidenční číslo",
+          "evidenčního čísla",
+          "evidenčnímu číslu",
+          "evidenčním čísle",
+          "evidenčním číslem",
+          "ev. č.",
+          "ev. číslo",
+          "evid. č."
+        ],
+        [
+          "registrační číslo",
+          "registračního čísla",
+          "registračnímu číslu",
+          "registračním čísle",
+          "registračním číslem",
+          "reg. č.",
+          "reg. číslo"
+        ],
+        [
+          "variabilní symbol",
+          "variabilního symbolu",
+          "variabilnímu symbolu",
+          "variabilním symbolu",
+          "variabilním symbolem"
+        ],
+        [
+          "specifický symbol",
+          "specifického symbolu",
+          "specifickému symbolu",
+          "specifickém symbolu",
+          "specifickým symbolem"
+        ],
+        ["číslo", "čísla", "číslu", "čísle", "číslem", "č.", "čís."],
+        ["oddíl", "oddílu", "oddíle", "oddílem", "odd."],
+        ["vložka", "vložky", "vložce", "vložku", "vložkou", "vl."],
+        [
+          "kontaktní osoba",
+          "kontaktní osoby",
+          "kontaktní osobě",
+          "kontaktní osobu",
+          "kontaktní osobou"
+        ]
+      ]
+    },
+    "sk": {
+      "numberWords": ["č.", "čís.", "číslo"],
+      "phrases": [
+        [
+          "registračná značka",
+          "registračnej značky",
+          "registračnej značke",
+          "registračnú značku",
+          "registračnou značkou"
+        ],
+        [
+          "spisová značka",
+          "spisovej značky",
+          "spisovej značke",
+          "spisovú značku",
+          "spisovou značkou"
+        ],
+        [
+          "bankový účet",
+          "bankového účtu",
+          "bankovému účtu",
+          "bankovom účte",
+          "bankovým účtom",
+          "bankové účty",
+          "bankových účtov"
+        ],
+        ["účet", "účtu", "účte", "účtom", "účty", "účtov"],
+        ["parcela", "parcely", "parcele", "parcelu", "parcelou", "parciel"],
+        [
+          "parcelné číslo",
+          "parcelného čísla",
+          "parcelnému číslu",
+          "parcelnom čísle",
+          "parcelným číslom"
+        ],
+        [
+          "list vlastníctva",
+          "listu vlastníctva",
+          "liste vlastníctva",
+          "listom vlastníctva",
+          "listy vlastníctva",
+          "listoch vlastníctva"
+        ],
+        ["zmluva", "zmluvy", "zmluve", "zmluvu", "zmluvou", "zmlúv"],
+        ["dohoda", "dohody", "dohode", "dohodu", "dohodou"],
+        ["objednávka", "objednávky", "objednávke", "objednávku", "objednávkou"],
+        ["faktúra", "faktúry", "faktúre", "faktúru", "faktúrou"],
+        ["zákazka", "zákazky", "zákazke", "zákazku", "zákazkou"],
+        ["uznesenie", "uznesenia", "uzneseniu", "uznesení", "uznesením"],
+        [
+          "rodné číslo",
+          "rodného čísla",
+          "rodnému číslu",
+          "rodnom čísle",
+          "rodným číslom",
+          "rodné čísla",
+          "rod. číslo",
+          "rod. č."
+        ],
+        [
+          "identifikačné číslo",
+          "identifikačného čísla",
+          "identifikačnému číslu",
+          "identifikačnom čísle",
+          "identifikačným číslom"
+        ],
+        [
+          "daňové identifikačné číslo",
+          "daňového identifikačného čísla",
+          "daňovému identifikačnému číslu",
+          "daňovom identifikačnom čísle",
+          "daňovým identifikačným číslom"
+        ],
+        [
+          "číslo jednacie",
+          "čísla jednacieho",
+          "číslu jednaciemu",
+          "čísle jednacom",
+          "číslom jednacím"
+        ],
+        [
+          "evidenčné číslo",
+          "evidenčného čísla",
+          "evidenčnému číslu",
+          "evidenčnom čísle",
+          "evidenčným číslom",
+          "ev. č.",
+          "ev. číslo",
+          "evid. č."
+        ],
+        [
+          "registračné číslo",
+          "registračného čísla",
+          "registračnému číslu",
+          "registračnom čísle",
+          "registračným číslom",
+          "reg. č.",
+          "reg. číslo"
+        ],
+        [
+          "variabilný symbol",
+          "variabilného symbolu",
+          "variabilnému symbolu",
+          "variabilnom symbole",
+          "variabilným symbolom"
+        ],
+        [
+          "špecifický symbol",
+          "špecifického symbolu",
+          "špecifickému symbolu",
+          "špecifickom symbole",
+          "špecifickým symbolom"
+        ],
+        ["číslo", "čísla", "číslu", "čísle", "číslom", "č.", "čís."],
+        ["oddiel", "oddielu", "oddieli", "oddiele", "oddielom", "odd."],
+        ["vložka", "vložky", "vložke", "vložku", "vložkou", "vl."],
+        [
+          "kontaktná osoba",
+          "kontaktnej osoby",
+          "kontaktnej osobe",
+          "kontaktnú osobu",
+          "kontaktnou osobou"
+        ]
+      ]
+    }
+  }
+}

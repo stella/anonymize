@@ -1,6 +1,6 @@
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::labels::{DATE_LABEL, DATE_OF_BIRTH_LABEL};
+use crate::labels::{DATE_LABEL, DATE_OF_BIRTH_LABEL, is_identifier_label};
 use crate::types::Result;
 
 use super::common::{entity_len, is_caller_owned};
@@ -78,10 +78,16 @@ fn merge_frontier(
         continue;
       };
 
-      if let Some(existing) = merged.get(index)
-        && should_replace(&entity, existing)
-      {
-        merged.replace(index, entity);
+      if let Some(existing) = merged.get(index) {
+        if should_replace(&entity, existing) {
+          entity.corroborated |=
+            existing.is_corroborated() && !entity.is_corroborated();
+          merged.replace(index, entity);
+        } else if entity.is_corroborated() && !existing.is_corroborated() {
+          let mut kept = existing.clone();
+          kept.corroborated = true;
+          merged.replace(index, kept);
+        }
       }
       continue;
     }
@@ -442,12 +448,12 @@ fn should_replace(
     return false;
   }
 
-  if address_contains_bare_postal(candidate, existing)
+  if address_contains_number(candidate, existing)
     && candidate_len > existing_len
   {
     return true;
   }
-  if address_contains_bare_postal(existing, candidate)
+  if address_contains_number(existing, candidate)
     && existing_len > candidate_len
   {
     return false;
@@ -652,7 +658,7 @@ fn curated_organization_contains_fragment(
     && outer.end >= inner.end
 }
 
-fn address_contains_bare_postal(
+fn address_contains_number(
   outer: &PipelineEntity,
   inner: &PipelineEntity,
 ) -> bool {
@@ -660,7 +666,7 @@ fn address_contains_bare_postal(
     && inner.label == crate::labels::ADDRESS_LABEL
     && outer.start <= inner.start
     && outer.end >= inner.end
-    && is_bare_postal_code(&inner.text)
+    && (is_bare_postal_code(&inner.text) || is_labelled_house_number(inner))
 }
 
 fn legal_form_contains(outer: &PipelineEntity, inner: &PipelineEntity) -> bool {
@@ -764,23 +770,8 @@ fn u32_char_len(ch: char) -> u32 {
 }
 
 fn regex_shape_preferred_label(label: &str) -> bool {
-  matches!(
-    label,
-    DATE_LABEL
-      | DATE_OF_BIRTH_LABEL
-      | "phone number"
-      | "tax identification number"
-      | "registration number"
-      | "case number"
-      | "national identification number"
-      | "social security number"
-      | "birth number"
-      | "identity card number"
-      | "passport number"
-      | "credit card number"
-      | "bank account number"
-      | "iban"
-  )
+  is_identifier_label(label)
+    || matches!(label, DATE_LABEL | DATE_OF_BIRTH_LABEL | "phone number")
 }
 
 fn person_regex_contains_name_fragment(
@@ -846,32 +837,38 @@ fn longest_wins_label(label: &str) -> bool {
 }
 
 fn precise_over_address(label: &str) -> bool {
-  matches!(
-    label,
-    "person"
-      | DATE_LABEL
-      | DATE_OF_BIRTH_LABEL
-      | "phone number"
-      | "email address"
-      | "monetary amount"
-      | "iban"
-      | "bank account number"
-      | "tax identification number"
-      | "registration number"
-      | "case number"
-      | "identity card number"
-      | "national identification number"
-      | "passport number"
-      | "credit card number"
-  )
+  is_identifier_label(label)
+    || matches!(
+      label,
+      "person"
+        | DATE_LABEL
+        | DATE_OF_BIRTH_LABEL
+        | "phone number"
+        | "email address"
+        | "monetary amount"
+    )
 }
 
 fn person_preferred_over(label: &str) -> bool {
   matches!(label, "address" | "country" | "land parcel")
 }
 
+/// "č. p. 45" on its own, as the house-number labels read it: abbreviations
+/// and a number, no name of a street or town.
+fn is_labelled_house_number(entity: &PipelineEntity) -> bool {
+  let text = entity.text.trim_end_matches([',', ';', ' ']);
+  entity.source == DetectionSource::Trigger
+    && text.chars().any(|ch| ch.is_ascii_digit())
+    && !text.contains(['\n', ','])
+    && text.split_whitespace().all(|word| {
+      word.starts_with(|ch: char| ch.is_ascii_digit())
+        || !word.starts_with(char::is_uppercase)
+    })
+}
+
 fn is_bare_postal_code(text: &str) -> bool {
   let compact = text
+    .trim_end_matches([',', ';', '.', ' '])
     .chars()
     .filter(|ch| !ch.is_whitespace() && *ch != '-' && *ch != '–')
     .collect::<String>();
@@ -889,7 +886,56 @@ mod tests {
   use sha2::{Digest, Sha256};
 
   use super::*;
+
+  use crate::labels::IDENTIFIER_LABELS;
   use crate::resolution::common::byte_len;
+
+  #[test]
+  fn every_identifier_keeps_its_shape_and_outranks_an_address() {
+    for label in IDENTIFIER_LABELS {
+      assert!(regex_shape_preferred_label(label), "{label}");
+      assert!(precise_over_address(label), "{label}");
+    }
+  }
+
+  /// A labelled house number or a postal code is a part of the address around
+  /// it, whichever detector read it.
+  #[test]
+  fn an_address_wins_over_the_number_inside_it() -> Result<()> {
+    for (text, inner) in [
+      ("Lhota č. p. 45, 678 01 Brno", "č. p. 45,"),
+      ("Lhota č. p. 45, 678 01 Brno", "678 01"),
+      ("Lhota čp. 45", "čp. 45"),
+    ] {
+      let start = text.find(inner).expect("the fixture holds the number");
+      let outer = PipelineEntity::detected(
+        0,
+        byte_len(text),
+        crate::labels::ADDRESS_LABEL,
+        text,
+        0.8,
+        DetectionSource::Regex,
+      );
+      let number = PipelineEntity::detected(
+        u32::try_from(start).expect("fixture offset fits"),
+        u32::try_from(start.saturating_add(inner.len()))
+          .expect("fixture offset fits"),
+        crate::labels::ADDRESS_LABEL,
+        inner,
+        0.95,
+        DetectionSource::Trigger,
+      );
+      for order in [[outer.clone(), number.clone()], [number, outer.clone()]] {
+        let merged = merge_and_dedup_with_document(
+          &order,
+          &ResolutionDocument::new(text),
+        )?;
+        assert_eq!(merged.len(), 1);
+        assert_eq!(merged.first().map(|entity| entity.end), Some(outer.end));
+      }
+    }
+    Ok(())
+  }
 
   #[test]
   fn partial_and_custom_dates_do_not_shorten_birth_triggers() {
@@ -1077,11 +1123,12 @@ mod tests {
           merged.sort_by_key(|entry| entry.start);
           continue;
         };
-        if let Some(existing) = merged.get(index)
-          && should_replace(&entity, existing)
-          && let Some(slot) = merged.get_mut(index)
-        {
-          *slot = entity;
+        if let Some(slot) = merged.get_mut(index) {
+          let supported = entity.is_corroborated() || slot.is_corroborated();
+          if should_replace(&entity, slot) {
+            *slot = entity;
+          }
+          slot.corroborated |= supported && !slot.is_corroborated();
         }
         continue;
       }
@@ -1253,7 +1300,7 @@ mod tests {
     }));
     assert_eq!(
       output_digest(&resolved),
-      "6e693d836e58a7d8dd111f620502c348c4a074cfd421721c1a42df2514e130a2",
+      "54a42554aa0ae252f22661c137dab924775ef545f0b231b09cb3c414021af06a",
     );
     std::hint::black_box(elapsed);
   }

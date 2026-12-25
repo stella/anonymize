@@ -65,6 +65,10 @@ struct MagnitudeSuffix {
   words: Vec<String>,
   #[serde(rename = "abbreviationsCaseInsensitive", default)]
   abbreviations_case_insensitive: Vec<String>,
+  /// Case-insensitive abbreviations that are ordinary words of other
+  /// languages, so they apply only when their language is configured.
+  #[serde(rename = "abbreviationsLanguageScoped", default)]
+  abbreviations_language_scoped: Vec<String>,
   #[serde(rename = "abbreviationsCaseSensitive", default)]
   abbreviations_case_sensitive: Vec<String>,
   #[serde(rename = "abbreviationsAttached", default)]
@@ -132,6 +136,7 @@ pub(super) fn build_monetary_data(
   let languages = ctx.content_languages.as_deref();
   let selected =
     |lang: &str| language::language_config_matches(lang, languages);
+  let has_language = language::chosen_languages(languages).is_some();
 
   Ok(Some(BindingMonetaryData {
     currencies: BindingCurrencyData {
@@ -161,11 +166,17 @@ pub(super) fn build_monetary_data(
         .magnitude_suffixes
         .into_iter()
         .filter(|entry| selected(&entry.lang))
-        .map(|entry| BindingMagnitudeSuffixData {
-          words: entry.words,
-          abbreviations_case_insensitive: entry.abbreviations_case_insensitive,
-          abbreviations_case_sensitive: entry.abbreviations_case_sensitive,
-          abbreviations_attached: entry.abbreviations_attached,
+        .map(|entry| {
+          let mut abbreviations = entry.abbreviations_case_insensitive;
+          if has_language {
+            abbreviations.extend(entry.abbreviations_language_scoped);
+          }
+          BindingMagnitudeSuffixData {
+            words: entry.words,
+            abbreviations_case_insensitive: abbreviations,
+            abbreviations_case_sensitive: entry.abbreviations_case_sensitive,
+            abbreviations_attached: entry.abbreviations_attached,
+          }
         })
         .collect(),
       share_quantity_terms: amount_words

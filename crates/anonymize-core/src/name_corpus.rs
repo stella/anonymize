@@ -6,6 +6,10 @@ use crate::resolution::{DetectionSource, PipelineEntity};
 use crate::types::{Error, Result};
 
 mod cjk;
+mod clues;
+
+use clues::PreparedPersonClues;
+pub use clues::{PersonClueData, PersonClueWeights};
 
 use crate::labels::PERSON_LABEL;
 const HIGH_CONFIDENCE_NAME_SCORE: f64 = 0.9;
@@ -54,6 +58,8 @@ pub struct NameCorpusData {
   pub cjk_surname_starters: Vec<String>,
   #[serde(default)]
   pub organization_terms: Vec<String>,
+  #[serde(default)]
+  pub person_clues: Option<PersonClueData>,
 }
 
 #[derive(Clone, Debug)]
@@ -75,6 +81,7 @@ pub struct PreparedNameCorpusData {
   cjk_non_person_terms: HashSet<String>,
   cjk_surname_starters: HashSet<char>,
   organization_terms: HashSet<String>,
+  person_clues: Option<PreparedPersonClues>,
 }
 
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
@@ -182,6 +189,7 @@ impl PreparedNameCorpusData {
         .filter_map(|value| value.chars().next())
         .collect(),
       organization_terms: lower_string_set(data.organization_terms),
+      person_clues: data.person_clues.map(PreparedPersonClues::new),
     }
   }
 
@@ -232,9 +240,23 @@ impl PreparedNameCorpusData {
     profile.cjk_elapsed_us = elapsed_us(cjk_start);
     profile.cjk_count = entities.len();
 
-    let token_detection = self.detect_token_names_profiled(full_text, mode)?;
+    let segment_start = Instant::now();
+    let words = segment_words(full_text);
+    let segment_elapsed_us = elapsed_us(segment_start);
+
+    let token_detection =
+      self.detect_token_names_profiled(full_text, &words, mode)?;
     merge_name_profile(&mut profile, &token_detection.profile);
+    profile.segment_elapsed_us = segment_elapsed_us;
     entities.extend(token_detection.entities);
+    if let Some(clues) = &self.person_clues {
+      entities.extend(self.detect_by_clues(
+        clues,
+        full_text,
+        &words,
+        deny_list_entities,
+      )?);
+    }
 
     let dedupe_start = Instant::now();
     let mut entities = deduplicate_spans(entities);
@@ -258,17 +280,17 @@ impl PreparedNameCorpusData {
   fn detect_token_names_profiled(
     &self,
     full_text: &str,
+    words: &[WordSegment<'_>],
     mode: NameCorpusMode,
   ) -> Result<TokenNameDetection> {
-    let mut profile = NameCorpusDetectionProfile::default();
-    let segment_start = Instant::now();
-    let words = segment_words(full_text);
-    profile.segment_elapsed_us = elapsed_us(segment_start);
-    profile.word_count = words.len();
+    let mut profile = NameCorpusDetectionProfile {
+      word_count: words.len(),
+      ..NameCorpusDetectionProfile::default()
+    };
 
     let seed_start = Instant::now();
     let seed_indexes = if mode == NameCorpusMode::Supplemental {
-      self.supplemental_seed_indexes(&words)
+      self.supplemental_seed_indexes(words)
     } else {
       Vec::new()
     };
@@ -286,12 +308,12 @@ impl PreparedNameCorpusData {
     let token_windows = if mode == NameCorpusMode::Supplemental {
       self.classify_supplemental_windows(
         full_text,
-        &words,
+        words,
         &seed_indexes,
         &mut lines,
       )
     } else {
-      vec![self.classify_tokens(full_text, &words, &mut lines)]
+      vec![self.classify_tokens(full_text, words, &mut lines)]
     };
     profile.classify_elapsed_us = elapsed_us(classify_start);
     profile.token_count = token_windows.iter().map(Vec::len).sum();
@@ -678,7 +700,6 @@ const fn merge_name_profile(
   source: &NameCorpusDetectionProfile,
 ) {
   target.word_count = source.word_count;
-  target.segment_elapsed_us = source.segment_elapsed_us;
   target.supplemental_seed_count = source.supplemental_seed_count;
   target.supplemental_seed_elapsed_us = source.supplemental_seed_elapsed_us;
   target.token_count = source.token_count;

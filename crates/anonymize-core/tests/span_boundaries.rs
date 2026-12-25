@@ -1097,3 +1097,113 @@ fn enclosed_organizations_are_redacted_whole_across_scripts() {
     &engine(&[]),
   );
 }
+
+#[test]
+fn an_address_in_three_lines_ends_with_its_town() {
+  let engine = czech_engine();
+  for town in [
+    "Brno",
+    "Aš",
+    "Praha 1",
+    "Horní Lhota",
+    "Brandýs nad Labem",
+    "Brandýs n. Labem",
+    "Brandy\u{301}s n. Labem",
+    "Lhota p. Horami",
+  ] {
+    for street in ["Dlouhá 5", "ul. Dlouhá 5", "Na Výsluní 1287/4"] {
+      for joint in ["\n", ",\n"] {
+        for rest in [
+          "",
+          "\nDalší řádek",
+          "\ndalší řádek",
+          ", zastoupená",
+          ".",
+          ". Zastoupená jednatelem",
+          ")",
+          ") a dále",
+        ] {
+          let address = format!("{street}{joint}602 00\n{town}");
+          let text = format!("{address}{rest}");
+          assert_eq!(
+            spans(&engine, &text).first(),
+            Some(&(0..address.len())),
+            "{text:?}"
+          );
+        }
+      }
+    }
+  }
+}
+
+#[test]
+fn a_shortened_town_stays_whole_inside_brackets_and_quotes() {
+  let engine = czech_engine();
+  for (open, close) in [("(", ")"), ("„", "“"), ("\"", "\"")] {
+    let text = format!("ul. Dlouhá 5, 602 00 {open}Brandýs n. Labem{close}");
+    let town_end = text.len().saturating_sub(close.len());
+    assert!(
+      spans(&engine, &text)
+        .first()
+        .is_some_and(|span| span.end >= town_end),
+      "{text:?}"
+    );
+  }
+}
+
+#[test]
+fn a_line_that_opens_with_a_shortened_word_is_no_town() {
+  let engine = czech_engine();
+  for text in [
+    "Vodičkova 10, 110 00\nČ. smlouvy 123/2025",
+    "Vodičkova 10, 110 00\nC\u{30c}. smlouvy 123/2025",
+  ] {
+    let line_end = text.find('\n').unwrap();
+    assert!(
+      spans(&engine, text)
+        .iter()
+        .all(|span| span.end <= line_end || span.start > line_end),
+      "{text:?}"
+    );
+  }
+}
+
+#[test]
+fn an_address_stops_before_the_sentence_behind_a_building_letter() {
+  let engine = czech_engine();
+  for text in [
+    "ul. Dlouhá 5, 602 00 Brno, Budova a. Nájemce se zavazuje.",
+    "ul. Dlouhá 5, 602 00\nBrno, Budova a. Nájemce se zavazuje.",
+    "ul. Dlouhá 5, 602 00 Brno, Budova n.\u{2028}Nájemce se zavazuje.",
+    "ul. Dlouhá 5, 602 00 Brno, p. Nájemce se zavazuje.",
+  ] {
+    let sentence = text.find("Nájemce").unwrap();
+    let spans = spans(&engine, text);
+    assert!(!spans.is_empty(), "{text:?}");
+    assert!(
+      spans.iter().all(|span| span.end <= sentence),
+      "{text:?}: {spans:?}"
+    );
+  }
+}
+
+fn czech_engine() -> PreparedEngine {
+  let config: PipelineConfig = serde_json::from_value(serde_json::json!({
+    "languages": ["cs"],
+    "enableGazetteer": false,
+    "threshold": 0.3,
+    "enableTriggerPhrases": true,
+    "enableRegex": true,
+    "enableLegalForms": true,
+    "enableNameCorpus": true,
+    "enableDenyList": true,
+    "enableConfidenceBoost": true,
+    "enableCoreference": true,
+    "labels": [],
+    "workspaceId": "czech-addresses"
+  }))
+  .unwrap();
+  let binding = assemble_static_search_config(&config, None, &[]).unwrap();
+  PreparedEngine::new(prepared_search_config_from_binding(binding).unwrap())
+    .unwrap()
+}

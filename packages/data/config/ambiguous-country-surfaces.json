@@ -1,4 +1,5 @@
 {
-  "_comment": "Country surface forms that collide with much more common non-country usage. Full country names and aliases remain registered separately when present.",
-  "words": ["indie", "island", "man", "norfolk"]
+  "_comment": "Country surface forms that collide with much more common non-country usage. Full country names and aliases remain registered separately when present. 'words' applies to every language; 'wordsByLanguage' only where one of its languages is configured, not in the all-language default ('ROK' is a year in a Czech heading and the Republic of Korea in English).",
+  "words": ["indie", "island", "man", "norfolk"],
+  "wordsByLanguage": { "cs": ["rok"], "pl": ["rok"], "sk": ["rok"] }
 }

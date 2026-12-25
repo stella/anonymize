@@ -2,8 +2,8 @@
 //!
 //! Reads `packages/data/config/*.json` (the mirror-linted canonical source)
 //! relative to `CARGO_MANIFEST_DIR` and emits a generated Rust file that maps
-//! each data file name to its `include_str!` contents. The generated table is
-//! consumed by `crate::assemble::data`.
+//! each data file name to its contents without formatting whitespace. The
+//! generated table is consumed by `crate::assemble::data`.
 //!
 //! Fails the build with a clear message if the tree is missing so a broken
 //! checkout does not silently produce an empty data set.
@@ -76,6 +76,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     // the generated file is hermetic and reproducible across machines.
     let contents = fs::read_to_string(path)
       .map_err(|error| format!("failed to read {}: {error}", path.display()))?;
+    let contents = without_formatting(&contents);
     writeln!(generated, "  ({name:?}, {contents:?}),")?;
   }
   generated.push_str("];\n");
@@ -84,4 +85,25 @@ fn main() -> Result<(), Box<dyn Error>> {
   let out_path = Path::new(&out_dir).join("assemble_data_generated.rs");
   fs::write(&out_path, generated)?;
   Ok(())
+}
+
+/// The JSON document without the whitespace between its tokens, which every
+/// binary would otherwise carry. Key order and strings stay as written.
+fn without_formatting(json: &str) -> String {
+  let mut compact = String::with_capacity(json.len());
+  let mut in_string = false;
+  let mut escaped = false;
+  for ch in json.chars() {
+    if in_string {
+      compact.push(ch);
+      in_string = escaped || ch != '"';
+      escaped = !escaped && ch == '\\';
+      continue;
+    }
+    in_string = ch == '"';
+    if !matches!(ch, ' ' | '\t' | '\n' | '\r') {
+      compact.push(ch);
+    }
+  }
+  compact
 }

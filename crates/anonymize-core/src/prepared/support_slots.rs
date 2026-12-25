@@ -6,7 +6,7 @@ use crate::coreference::{CoreferenceData, PreparedCoreferenceData};
 use crate::hotwords::{HotwordRuleData, PreparedHotwordData};
 use crate::legal_forms::{LegalFormData, PreparedLegalFormData};
 use crate::name_corpus::{
-  NameCorpusData, PreparedNameCorpusData as PreparedNames,
+  NameCorpusData, PersonClueData, PreparedNameCorpusData as PreparedNames,
 };
 use crate::signatures::{PreparedSignatureData, SignatureData};
 use crate::triggers::{PreparedTriggerData, TriggerData};
@@ -205,6 +205,7 @@ fn address_seed_data_len(data: Option<&AddressSeedData>) -> usize {
       .saturating_add(data.br_cep_cue_words.len())
       .saturating_add(data.unit_abbreviations.len())
       .saturating_add(data.directional_abbreviations.len())
+      .saturating_add(data.street_name_prepositions.len())
   })
 }
 
@@ -258,6 +259,10 @@ fn name_corpus_data_len(data: Option<&NameCorpusData>) -> usize {
       data.cjk_non_person_terms.len(),
       data.cjk_surname_starters.len(),
       data.organization_terms.len(),
+      data
+        .person_clues
+        .as_ref()
+        .map_or(0, PersonClueData::word_count),
     ]
     .into_iter()
     .fold(0usize, usize::saturating_add)

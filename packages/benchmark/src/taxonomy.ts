@@ -62,6 +62,7 @@ export const STELLA_MAPPING: NativeMapping = {
   "social security number": "id-number",
   "registration number": "id-number",
   "case number": "id-number",
+  "reference number": "id-number",
   "credit card number": "id-number",
   "passport number": "id-number",
   crypto: "id-number",

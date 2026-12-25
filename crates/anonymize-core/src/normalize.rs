@@ -1,5 +1,6 @@
 use std::borrow::Cow;
 
+use crate::labels::is_identifier_label;
 use crate::types::{Error, Result};
 
 const ID_SEPARATORS: [char; 3] = ['-', '/', '.'];
@@ -190,11 +191,11 @@ pub(crate) fn normalize_entity_text(label: &str, text: &str) -> String {
   if upper == "CREDIT_CARD_NUMBER" {
     return normalize_credit_card_text(text);
   }
-  if is_identifier_label(&upper) {
-    return normalize_identifier_text(text);
-  }
   if upper == "PASSPORT_NUMBER" {
     return normalize_passport_text(text);
+  }
+  if is_identifier_label(&upper.to_lowercase().replace('_', " ")) {
+    return normalize_identifier_text(text);
   }
   if is_collapsible_text_label(&upper) {
     return collapse_whitespace(text, " ", false)
@@ -266,21 +267,6 @@ fn normalize_credit_card_text(text: &str) -> String {
   }
 
   normalize_identifier_text(text)
-}
-
-fn is_identifier_label(upper: &str) -> bool {
-  matches!(
-    upper,
-    "IBAN"
-      | "BANK_ACCOUNT_NUMBER"
-      | "TAX_IDENTIFICATION_NUMBER"
-      | "REGISTRATION_NUMBER"
-      | "NATIONAL_IDENTIFICATION_NUMBER"
-      | "SOCIAL_SECURITY_NUMBER"
-      | "BIRTH_NUMBER"
-      | "IDENTITY_CARD_NUMBER"
-      | "CREDIT_CARD_NUMBER"
-  )
 }
 
 fn is_collapsible_text_label(upper: &str) -> bool {

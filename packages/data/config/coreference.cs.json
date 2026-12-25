@@ -1,12 +1,17 @@
 [
   {
-    "label": "(dale jen \"X\") or (dale jen 'X') or (dale jen \"X\")",
-    "pattern": "\\(dále\\s+jen\\s+[„\"'‚]([^\"'\"\"]+)[\"\"']\\)",
+    "label": "(dále jen \"X\") in parentheses, quoted or not",
+    "pattern": "\\(\\s*dále\\s+(?:(?:jen|též|také|rovněž|jako|společně)\\s+){1,3}[„“”\"'‚‘’«»,]*([^„“”\"'‚‘’«»,;.\\n()]+?)[„“”\"'‚‘’«»,;.]*\\s*\\)",
     "flags": "gi"
   },
   {
-    "label": "dale jen \"X\" without parens",
-    "pattern": "dále\\s+jen\\s+[„\"'‚]([^\"'\"\"]+)[\"\"']",
+    "label": "dále jen \"X\" without parentheses",
+    "pattern": "dále\\s+(?:(?:jen|též|také|rovněž|jako|společně)\\s+){1,3}[„“”\"'‚‘’«»]([^„“”\"'‚‘’«»\\n()]+)[„“”\"'‚‘’«»]",
+    "flags": "gi"
+  },
+  {
+    "label": "dále jen \"X\" nebo také \"Y\"",
+    "pattern": "dále\\s+(?:(?:jen|též|také|rovněž|jako|společně)\\s+){1,3}[„“”\"'‚‘’«»]([^„“”\"'‚‘’«»\\n()]+)[„“”\"'‚‘’«»]\\s+nebo\\s+(?:(?:také|též|jen|jako)\\s+){0,2}[„“”\"'‚‘’«»,]{1,2}([^„“”\"'‚‘’«»\\n()]+)[„“”\"'‚‘’«»]",
     "flags": "gi"
   }
 ]

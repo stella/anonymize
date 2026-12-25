@@ -217,6 +217,7 @@ export type NativeAddressSeedData = {
   br_cep_cue_words: string[];
   unit_abbreviations: string[];
   directional_abbreviations: string[];
+  street_name_prepositions: string[];
   /** Present only when `standaloneStreetDetection` is enabled. */
   standalone_street?: NativeStandaloneStreetData;
 };
@@ -241,6 +242,42 @@ export type NativeCoreferenceData = {
   organization_determiners: string[];
 };
 
+/** Points each clue adds to (or takes from) a candidate name. */
+export type NativePersonClueWeights = {
+  capitalized_pair: number;
+  first_name: number;
+  surname: number;
+  surname_ending: number;
+  title: number;
+  person_label: number;
+  party_label: number;
+  personal_data: number;
+  introduced: number;
+  common_word: number;
+  capitalized_neighbor: number;
+  sentence_start: number;
+  all_caps: number;
+  line_break: number;
+  place: number;
+  legal_form: number;
+};
+
+/** Clues that decide whether a run of capitalized words is a person's name. */
+export type NativePersonClueData = {
+  threshold: number;
+  weights: NativePersonClueWeights;
+  person_labels: string[];
+  party_labels: string[];
+  connectors: string[];
+  personal_data: string[];
+  surname_endings: string[];
+  common_endings: string[];
+  common_words: string[];
+  places: string[];
+  post_nominals: string[];
+  legal_forms: string[];
+};
+
 export type NativeNameCorpusData = {
   first_names: string[];
   surnames: string[];
@@ -257,6 +294,8 @@ export type NativeNameCorpusData = {
   cjk_non_person_terms: string[];
   cjk_surname_starters: string[];
   organization_terms: string[];
+  /** Absent when no selected language ships person clues. */
+  person_clues?: NativePersonClueData;
 };
 
 export type NativeNameCorpusMode = "full" | "supplemental";

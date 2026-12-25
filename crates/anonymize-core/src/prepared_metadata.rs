@@ -1,7 +1,7 @@
 use crate::processors::{CountryMatchData, PatternSlice, RegexMatchMeta};
 use crate::resolution::SourceDetail;
 use crate::types::{Error, Result};
-use crate::validators::validate_id;
+use crate::validators::{validate_id, validator_proves_value};
 
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct PreparedRegexMatchData {
@@ -15,6 +15,7 @@ pub(crate) struct PreparedRegexMatchRow {
   score: f64,
   source_detail: Option<SourceDetail>,
   validation: RegexValidation,
+  proves_value: bool,
   min_byte_length: Option<u32>,
 }
 
@@ -31,6 +32,9 @@ enum RegexValidation {
 enum ValidatorInput {
   DigitsOnly,
   CryptoWalletCandidate,
+  /// The match with its whitespace removed, for numbers that documents print
+  /// in groups and whose validator accepts only the unspaced form.
+  WithoutWhitespace,
 }
 
 impl ValidatorInput {
@@ -38,6 +42,7 @@ impl ValidatorInput {
     match value {
       "digits-only" => Ok(Self::DigitsOnly),
       "crypto-wallet-candidate" => Ok(Self::CryptoWalletCandidate),
+      "without-whitespace" => Ok(Self::WithoutWhitespace),
       _ => Err(Error::InvalidStaticData {
         field,
         reason: format!("unsupported validator_input '{value}'"),
@@ -45,10 +50,17 @@ impl ValidatorInput {
     }
   }
 
-  const fn as_str(self) -> &'static str {
+  fn accepts(self, id: &str, value: &str) -> bool {
     match self {
-      Self::DigitsOnly => "digits-only",
-      Self::CryptoWalletCandidate => "crypto-wallet-candidate",
+      Self::DigitsOnly => validate_id(id, value, Some("digits-only")),
+      Self::CryptoWalletCandidate => {
+        validate_id(id, value, Some("crypto-wallet-candidate"))
+      }
+      Self::WithoutWhitespace => {
+        let compact: String =
+          value.chars().filter(|ch| !ch.is_whitespace()).collect();
+        validate_id(id, &compact, None)
+      }
     }
   }
 }
@@ -82,9 +94,17 @@ impl RegexValidation {
   fn accepts(&self, value: &str) -> bool {
     match self {
       Self::None => true,
-      Self::Validator { id, input } => {
-        validate_id(id, value, input.map(ValidatorInput::as_str))
-      }
+      Self::Validator { id, input } => input.map_or_else(
+        || validate_id(id, value, None),
+        |input| input.accepts(id, value),
+      ),
+    }
+  }
+
+  fn proves_value(&self) -> bool {
+    match self {
+      Self::None => false,
+      Self::Validator { id, .. } => validator_proves_value(id),
     }
   }
 }
@@ -101,17 +121,19 @@ impl PreparedRegexMatchData {
       .enumerate()
       .map(|(index, row)| {
         let pattern = pattern_at(slice, index, field)?;
+        let validation = RegexValidation::prepare(
+          row.requires_validation,
+          row.validator_id,
+          row.validator_input.as_deref(),
+          pattern,
+          field,
+        )?;
         Ok(PreparedRegexMatchRow {
           label: row.label,
           score: row.score,
           source_detail: row.source_detail,
-          validation: RegexValidation::prepare(
-            row.requires_validation,
-            row.validator_id,
-            row.validator_input.as_deref(),
-            pattern,
-            field,
-          )?,
+          proves_value: validation.proves_value(),
+          validation,
           min_byte_length: row.min_byte_length,
         })
       })
@@ -121,6 +143,21 @@ impl PreparedRegexMatchData {
 
   pub(crate) const fn is_empty(&self) -> bool {
     self.rows.is_empty()
+  }
+
+  /// Whether a value the row accepted identifies itself, whatever precedes it.
+  /// Of two rows that match one span only the first is reported, so a row that
+  /// checks nothing also asks the rows of its label that do.
+  pub(crate) fn proves_value(
+    &self,
+    row: &PreparedRegexMatchRow,
+    value: &str,
+  ) -> bool {
+    row.proves_value
+      || (row.validation == RegexValidation::None
+        && self.rows.iter().any(|other| {
+          other.proves_value && other.label == row.label && other.accepts(value)
+        }))
   }
 
   pub(crate) fn get(&self, pattern: u32) -> Option<&PreparedRegexMatchRow> {

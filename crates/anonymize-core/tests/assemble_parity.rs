@@ -537,6 +537,9 @@ fn compare_name_corpus_data(
           want_vec,
         )?;
       }
+      if got.person_clues != want.person_clues {
+        return Err(format!("{name}: name_corpus_data.person_clues differs"));
+      }
       Ok(())
     }
     (got, want) => Err(format!(

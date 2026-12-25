@@ -827,7 +827,7 @@ fn detect_witness_blocks(
     find_next_witness_phrase(full_text, cursor, data)
   {
     if !has_word_boundaries(full_text, anchor, phrase_len) {
-      cursor = anchor.saturating_add(1);
+      cursor = full_text.ceil_char_boundary(anchor.saturating_add(1));
       continue;
     }
     let anchor_line_end = find_line_end(full_text, anchor);
@@ -1153,7 +1153,7 @@ fn contains_bounded(text: &str, needle: &str) -> bool {
     if boundary_before(text, start) && boundary_after(text, end) {
       return true;
     }
-    cursor = start.saturating_add(1);
+    cursor = text.ceil_char_boundary(start.saturating_add(1));
   }
   false
 }
@@ -1649,7 +1649,7 @@ mod tests {
 
   use super::{
     DetectSignaturesArgs, PreparedSignatureData, SignatureData,
-    detect_signatures,
+    contains_bounded, detect_signatures,
   };
 
   #[allow(
@@ -1713,6 +1713,20 @@ mod tests {
       },
       Vec::new(),
     )
+  }
+
+  #[test]
+  fn a_bounded_term_is_found_past_its_first_occurrence() {
+    for term in ["oy", "öy", "östb", "ооо", "株式会社"] {
+      assert!(
+        contains_bounded(&format!("x{term}x {term}"), term),
+        "{term}"
+      );
+      assert!(
+        !contains_bounded(&format!("x{term} {term}x"), term),
+        "{term}"
+      );
+    }
   }
 
   #[test]

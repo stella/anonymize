@@ -155,6 +155,8 @@ pub fn parse_ordered_data_file<T: DeserializeOwned>(
 
 #[cfg(test)]
 mod tests {
+  #![allow(clippy::unwrap_used)]
+
   use super::*;
 
   #[test]
@@ -174,6 +176,73 @@ mod tests {
       let value = parse_data_file::<serde_json::Value>(name);
       assert!(value.is_ok(), "embedded data file {name} is not valid JSON");
     }
+  }
+
+  /// The build drops whitespace between tokens and nothing else: the parsed
+  /// documents are equal, and so is the order of everything visible.
+  #[test]
+  fn embedded_files_differ_from_their_source_in_formatting_only() {
+    let config =
+      concat!(env!("CARGO_MANIFEST_DIR"), "/../../packages/data/config");
+    let visible = |json: &str| {
+      json
+        .chars()
+        .filter(|ch| !ch.is_whitespace())
+        .collect::<String>()
+    };
+    for name in data_file_names() {
+      let source = std::fs::read_to_string(format!("{config}/{name}")).unwrap();
+      let embedded = data_file(name).unwrap();
+
+      assert_eq!(
+        serde_json::from_str::<serde_json::Value>(embedded).unwrap(),
+        serde_json::from_str::<serde_json::Value>(&source).unwrap(),
+        "{name}"
+      );
+      assert_eq!(visible(embedded), visible(&source), "{name}");
+      assert!(!embedded.contains('\n'), "{name}");
+    }
+  }
+
+  /// A label the trigger data gives a value is either an identifier or one of
+  /// the kinds below; a new one has to be sorted before it ships.
+  #[test]
+  fn every_trigger_label_is_an_identifier_or_a_known_other_kind() {
+    use crate::labels::{
+      ADDRESS_LABEL, DATE_LABEL, DATE_OF_BIRTH_LABEL, MONETARY_AMOUNT_LABEL,
+      ORGANIZATION_LABEL, PERSON_LABEL, PHONE_NUMBER_LABEL,
+      is_identifier_label,
+    };
+    let mut seen = 0_usize;
+    for name in data_file_names() {
+      let Some(groups) = name
+        .starts_with("triggers.")
+        .then(|| parse_data_file::<serde_json::Value>(name).unwrap())
+      else {
+        continue;
+      };
+      for group in groups.as_array().into_iter().flatten() {
+        let label = group.get("label").and_then(|label| label.as_str());
+        let label = label.unwrap();
+        seen = seen.saturating_add(1);
+        assert!(
+          is_identifier_label(label)
+            || matches!(
+              label,
+              ADDRESS_LABEL
+                | DATE_LABEL
+                | DATE_OF_BIRTH_LABEL
+                | MONETARY_AMOUNT_LABEL
+                | ORGANIZATION_LABEL
+                | PERSON_LABEL
+                | PHONE_NUMBER_LABEL
+                | "land parcel"
+            ),
+          "{name}: {label}"
+        );
+      }
+    }
+    assert!(seen > 0, "no trigger data was checked");
   }
 
   #[test]
