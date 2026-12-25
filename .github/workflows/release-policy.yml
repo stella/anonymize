@@ -18,6 +18,6 @@ permissions:
 jobs:
   enforce:
     name: Enforce release boundaries
-    uses: stella/.github/.github/workflows/release-policy.yml@a4f213c17b1859653b66b5cecb061c02bc8ea656
+    uses: stella/.github/.github/workflows/release-policy.yml@47e71d31b98ea7d10389970b77dabc7ed754ca0c
     permissions:
       contents: read

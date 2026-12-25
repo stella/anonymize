@@ -29,7 +29,7 @@ jobs:
           persist-credentials: false
 
       - name: Enforce release intent
-        uses: stella/.github/.github/actions/changeset-policy@5498aa0fc51842a46b550846e60f517ab0059910
+        uses: stella/.github/.github/actions/changeset-policy@47e71d31b98ea7d10389970b77dabc7ed754ca0c
         with:
           release-paths: |
             Cargo.lock
@@ -446,6 +446,16 @@ jobs:
       - uses: ./.github/actions/collect-pdf-reader
       - name: Package exports (publint + attw)
         run: bun run check:exports
+      - name: Check declared imports
+        uses: stella/.github/.github/actions/npm-declared-imports@47e71d31b98ea7d10389970b77dabc7ed754ca0c
+        with:
+          packages: |
+            packages/anonymize
+            packages/cli
+            packages/data
+            packages/document-docx
+            packages/document-pdf
+            packages/mcp
       - name: Verify package tarballs
         run: node .github/tools/check-packlist.mjs
       - name: Install the packed PDF package and make a PDF safe
