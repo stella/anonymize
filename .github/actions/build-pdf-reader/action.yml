@@ -9,6 +9,20 @@ runs:
         bun-version-file: package.json
         no-cache: true
 
+    - name: Install the pinned Rust toolchain
+      shell: bash
+      env:
+        RUSTUP_MAX_RETRIES: "5"
+      run: |
+        set -euo pipefail
+        channel="$(sed -n 's/^channel = "\([^"]*\)".*$/\1/p' rust-toolchain.toml)"
+        rustup toolchain install "$channel" --profile minimal --no-self-update
+        version="$(rustc --version)"
+        if [[ -z "$channel" || "$version" != "rustc $channel "* ]]; then
+          echo "::error::rust-toolchain.toml pins '$channel', but the build would use '$version'"
+          exit 1
+        fi
+
     - name: Build the stripped program
       shell: bash
       env:

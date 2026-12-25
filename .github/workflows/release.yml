@@ -676,10 +676,15 @@ jobs:
 
   publish-pypi:
     name: Publish Python wheels
-    needs: [verify, build-wheels]
+    # A published version cannot be replaced, so every package is tried first.
+    needs: [verify, build-wheels, pack-native, pack-runtime, check-pdf-install]
     if: >-
       github.ref == 'refs/heads/main' && (
         needs.verify.outputs.publish_runtime == 'true'
+        && needs.build-wheels.result == 'success'
+        && needs.pack-native.result == 'success'
+        && needs.pack-runtime.result == 'success'
+        && needs.check-pdf-install.result == 'success'
         && (github.event_name == 'push'
             || inputs.publish_to_npm == true))
     runs-on: ubuntu-latest
