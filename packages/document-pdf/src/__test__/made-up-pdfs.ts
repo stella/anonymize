@@ -141,12 +141,18 @@ const nestedForms = (count: number, content: string): Buffer =>
     resources: "/XObject << /X 5 0 R >>",
   });
 
+/** The start of the first row of a picture that claims to be far larger. */
+const STARTED_ROW = { color: [200, 100, 50], pixels: 2000 } as const;
+
 const imagePage = (width: number, height: number): Buffer =>
   onePage({
     content: stream("q 612 0 0 792 0 0 cm /I Do Q"),
     objects: [
       compressed(
-        Buffer.alloc(1024),
+        Buffer.alloc(
+          STARTED_ROW.pixels * STARTED_ROW.color.length,
+          Uint8Array.from(STARTED_ROW.color),
+        ),
         `/Type /XObject /Subtype /Image /Width ${width} /Height ${height} /ColorSpace /DeviceRGB /BitsPerComponent 8`,
       ),
     ],
@@ -164,11 +170,41 @@ export const BLANK_PDFS: ReadonlySet<string> = new Set([
   "a form that draws itself",
   "a page of 2000000000 points",
   "a page without a size",
-  "a picture of 100000 by 100000 pixels",
   "a picture of 2147483647 by 2147483647 pixels",
   "a picture of -1 by -1 pixels",
   "a content stream of 1 GiB",
 ]);
+
+/**
+ * The hostile file whose picture is drawn as far as its data goes. The rest of a
+ * row that was started is black, and rows without data leave the page white.
+ */
+export const STARTED_PICTURE_PDF = "a picture of 100000 by 100000 pixels";
+
+/**
+ * Whether a page in RGB shows STARTED_PICTURE_PDF. Smoothing mixes the two colors
+ * in the two pixels where the data ends; all other pixels are exact.
+ */
+export const showsStartedPicture = (
+  page: Buffer,
+  { height, width }: { height: number; width: number },
+): boolean => {
+  const color = Buffer.from(STARTED_ROW.color);
+  const end = Math.round((STARTED_ROW.pixels * width) / 100_000) * color.length;
+  const expected = Buffer.alloc(height * width * color.length, 255);
+  expected.fill(0, 0, width * color.length);
+  expected.fill(color, 0, end);
+  const isMixed = page
+    .subarray(end - color.length, end + color.length)
+    .every((value, index) => value <= (color[index % color.length] ?? 0));
+  page.copy(
+    expected,
+    end - color.length,
+    end - color.length,
+    end + color.length,
+  );
+  return isMixed && page.equals(expected);
+};
 
 /** Damaged and hostile files. */
 export const hostilePdfs = (): Readonly<Record<string, Buffer>> => {
@@ -235,7 +271,7 @@ export const hostilePdfs = (): Readonly<Record<string, Buffer>> => {
       content: stream(""),
       size: { height: 0, width: 0 },
     }),
-    "a picture of 100000 by 100000 pixels": imagePage(100_000, 100_000),
+    [STARTED_PICTURE_PDF]: imagePage(100_000, 100_000),
     "a picture of 2147483647 by 2147483647 pixels": imagePage(
       2_147_483_647,
       2_147_483_647,

@@ -19,6 +19,7 @@ import {
   hostilePdfs,
   MADE_UP_WORDS,
   scanPage,
+  STARTED_PICTURE_PDF,
   textPage,
 } from "./made-up-pdfs.ts";
 
@@ -87,17 +88,27 @@ for (const [name, document] of Object.entries(hostilePdfs())) {
       `${name}: ${outcome} (${Math.round(performance.now() - started)} ms)`,
     );
   try {
-    const { pages } = await renderPdfWithDarkline({
+    const observed = await renderPdfWithDarkline({
       document,
       ocrLanguage: "en",
       timeoutMs: 20_000,
     });
-    assert.equal(BLANK_PDFS.has(name), true, `${name} was not refused`);
+    const isStarted = name === STARTED_PICTURE_PDF;
+    if (!isStarted) {
+      assert.equal(BLANK_PDFS.has(name), true, `${name} was not refused`);
+    }
     assert.deepEqual(
-      pages.map(({ observation }) => observation.text),
+      observed.pages.map(({ observation }) => observation.text),
       [""],
     );
-    log("an empty page");
+    const { emptyPageIndexes } = anonymizePdfRaster({
+      document,
+      pages: observed.pages,
+      pipeline: getDefaultNativePipeline({ language: "en" }),
+      provider: observed.provider,
+    });
+    assert.deepEqual(emptyPageIndexes, isStarted ? [] : [0]);
+    log(isStarted ? "a page with one row" : "an empty page");
   } catch (error) {
     if (
       !(error instanceof PdfLocalProviderError) &&

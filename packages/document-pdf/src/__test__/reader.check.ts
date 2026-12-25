@@ -8,6 +8,7 @@
  * the `reader` folder of this package.
  */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -19,6 +20,8 @@ import {
   hostilePdfs,
   MADE_UP_WORDS,
   scanPage,
+  showsStartedPicture,
+  STARTED_PICTURE_PDF,
   textPage,
 } from "./made-up-pdfs";
 
@@ -82,6 +85,9 @@ const read = async (document: Uint8Array, changes: readonly string[] = []) => {
   };
 };
 
+const sha256 = (bytes: Uint8Array): string =>
+  createHash("sha256").update(bytes).digest("hex");
+
 const wordsIn = (report: string): readonly string[] =>
   Array.from(report.matchAll(/"text":"([^"]+)"/gu), ([, word]) => word ?? "");
 
@@ -111,6 +117,14 @@ describe("PDF reader", () => {
         `${name}: ${result.signal ?? `exit code ${result.exitCode}`}, ${result.milliseconds} ms, ${result.megabytes} MiB, ${wordsIn(result.report).length} words, ${result.reason}`,
       );
       expect(result.megabytes).toBeLessThan(MEMORY_LIMIT_MIB);
+      if (name === STARTED_PICTURE_PDF) {
+        expect(result).toMatchObject({ exitCode: 0, reason: "" });
+        expect(wordsIn(result.report)).toEqual([]);
+        const drawn = await readFile(result.output);
+        console.log(`${name}: ${sha256(drawn)}`);
+        expect(showsStartedPicture(drawn, SIZE)).toBeTrue();
+        return;
+      }
       if (BLANK_PDFS.has(name) && result.exitCode === 0) {
         expect(result.reason).toBe("");
         expect(wordsIn(result.report)).toEqual([]);
