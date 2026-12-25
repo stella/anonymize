@@ -3,4 +3,16 @@ excludes = [
   "stella-aho-corasick-core", # quarantine-excluded-since: 2026-12-19T17:50:46.000Z
   "stella-fuzzy-search-core", # quarantine-excluded-since: 2026-12-19T17:50:46.000Z
   "stella-regex-set-core", # quarantine-excluded-since: 2026-12-19T17:50:46.000Z
+  "hayro-cmap@0.1.1", # quarantine-expires: 2026-12-30T03:27:17.000Z
+  "hayro-font@0.5.0", # quarantine-expires: 2026-12-30T03:27:17.000Z
+  "hayro-interpret@0.9.0", # quarantine-expires: 2026-12-30T03:27:17.000Z
+  "hayro-jbig2@0.4.0", # quarantine-expires: 2026-12-30T03:27:17.000Z
+  "hayro-jpeg2000@0.5.0", # quarantine-expires: 2026-12-30T03:27:17.000Z
+  "hayro-syntax@0.9.0", # quarantine-expires: 2026-12-30T03:27:17.000Z
+  "reader-3d@0.1.0", # quarantine-expires: 2026-12-30T03:27:17.000Z
+  "reader-core@0.1.0", # quarantine-expires: 2026-12-30T03:27:17.000Z
+  "reader-ocr@0.1.0", # quarantine-expires: 2026-12-30T03:27:17.000Z
+  "vello_common@0.3.0", # quarantine-expires: 2026-12-30T03:27:17.000Z
+  "vello_cpu@0.3.0", # quarantine-expires: 2026-12-30T03:27:17.000Z
+  "zune-jpeg@0.5.15", # quarantine-expires: 2026-12-30T03:27:17.000Z
 ]
