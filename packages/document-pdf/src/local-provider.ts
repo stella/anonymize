@@ -8,7 +8,7 @@ import {
   writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join, sep } from "node:path";
+import { basename, join, resolve } from "node:path";
 
 import { loadNativeAnonymizeBinding } from "@stll/anonymize";
 
@@ -136,7 +136,7 @@ const runExecutable = (
   timeoutMs: number,
   stage: "OCR" | "renderer" | "version probe",
 ): Promise<ProcessResult> =>
-  new Promise((resolve, reject) => {
+  new Promise((resolveOutput, reject) => {
     execFile(
       executable,
       args,
@@ -156,7 +156,10 @@ const runExecutable = (
           );
           return;
         }
-        resolve({ stdout: Buffer.from(stdout), stderr: Buffer.from(stderr) });
+        resolveOutput({
+          stdout: Buffer.from(stdout),
+          stderr: Buffer.from(stderr),
+        });
       },
     );
   });
@@ -499,8 +502,7 @@ const parseTesseractTsv = (
 };
 
 const safeCleanup = async (directory: string): Promise<void> => {
-  const expectedPrefix = `${tmpdir()}${sep}${TEMP_PREFIX}`;
-  if (!directory.startsWith(expectedPrefix)) {
+  if (!basename(directory).startsWith(TEMP_PREFIX)) {
     throw providerError(
       PDF_LOCAL_PROVIDER_ERROR_CODES.cleanupFailed,
       "local PDF temporary directory could not be verified",
@@ -565,7 +567,7 @@ export const renderPdfWithPopplerTesseract = async (
     "tesseract ",
     "Tesseract version",
   );
-  const directory = await mkdtemp(join(tmpdir(), TEMP_PREFIX));
+  const directory = await mkdtemp(join(resolve(tmpdir()), TEMP_PREFIX));
   try {
     const sourcePath = join(directory, "source.pdf");
     const outputPrefix = join(directory, "page");

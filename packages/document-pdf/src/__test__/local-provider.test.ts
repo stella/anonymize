@@ -1,8 +1,15 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
-import { chmod, mkdtemp, rm, writeFile } from "node:fs/promises";
+import {
+  chmod,
+  mkdir,
+  mkdtemp,
+  readdir,
+  rm,
+  writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join, relative } from "node:path";
 
 import {
   anonymizePdfRaster,
@@ -195,6 +202,33 @@ describe("local Poppler/Tesseract PDF provider", () => {
       embeddedFileCount: 0,
       metadataStreamCount: 0,
     });
+  });
+
+  test("leaves no files behind for any spelling of the temporary folder", async () => {
+    const temporary = join(fakeDirectory, "temporary files");
+    await mkdir(temporary);
+    const before = process.env["TMPDIR"];
+    try {
+      for (const spelling of [
+        `${temporary}//`,
+        `${temporary}/./`,
+        `${dirname(temporary)}//temporary files`,
+        relative(process.cwd(), temporary),
+      ]) {
+        process.env["TMPDIR"] = spelling;
+        await renderPdfWithPopplerTesseract({
+          document: source,
+          dpi: 72,
+          ocrLanguage: "eng",
+          pdftoppmPath,
+          tesseractPath,
+        });
+        expect(await readdir(temporary)).toEqual([]);
+      }
+    } finally {
+      if (before === undefined) delete process.env["TMPDIR"];
+      else process.env["TMPDIR"] = before;
+    }
   });
 
   test("rejects mixed and option-shaped OCR languages before execution", async () => {
