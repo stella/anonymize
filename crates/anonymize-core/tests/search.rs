@@ -868,3 +868,126 @@ fn every_static_row_passes_its_own_prefilter() {
   assert!(checked > 0, "no row was checked");
   assert_eq!(missed, Vec::new());
 }
+
+/// Bytes that stand between two generated texts, more than any window spans.
+const APART: usize = 400;
+
+/// `text` with single spaces and no long s, as the literals spell it. How a
+/// prefilter reads other spaces is not the matter here.
+fn spelled_like_a_literal(text: &str) -> String {
+  let mut spelled = String::with_capacity(text.len());
+  for ch in text.chars() {
+    if ch == 'ſ' {
+      spelled.push('s');
+    } else if ch == '\n' || !ch.is_whitespace() {
+      spelled.push(ch);
+    } else if !spelled.ends_with(' ') {
+      spelled.push(' ');
+    }
+  }
+  spelled
+}
+
+/// `text` with its character at `at` repeated until it fills `bytes`.
+fn stretched(text: &str, at: usize, bytes: usize) -> String {
+  let ch = text[at..].chars().next().unwrap();
+  let (before, after) = text.split_at(at);
+  format!(
+    "{before}{}{after}",
+    ch.to_string().repeat(bytes.div_ceil(ch.len_utf8()))
+  )
+}
+
+fn regex_starts_and_ends(index: &SearchIndex, text: &str) -> Vec<(u32, u32)> {
+  index
+    .find_iter(text)
+    .unwrap()
+    .iter()
+    .map(|found| (found.start(), found.end()))
+    .collect()
+}
+
+/// A prefilter and its window only save time: a row finds the same with and
+/// without them, however long the words of a match grow and wherever the cue
+/// stands. Not covered: a run of spaces longer than the window.
+#[test]
+fn every_static_row_finds_the_same_without_its_prefilter() {
+  const TABLE: &str = include_str!(
+    "../../anonymize-adapter-contract/src/assemble/native-regex-table.json"
+  );
+  const SAMPLES: usize = 5;
+  const PLACES: usize = 5;
+  let rows: Vec<serde_json::Value> = serde_json::from_str(TABLE).unwrap();
+  let mut runner = TestRunner::deterministic();
+  let mut checked = 0_usize;
+  let mut differ = Vec::new();
+  for (index, row) in rows.iter().enumerate() {
+    let pattern = &row["pattern"];
+    let Some(literals) = pattern["prefilter_any"].as_array() else {
+      continue;
+    };
+    let window = pattern["prefilter_window_bytes"]
+      .as_u64()
+      .map(|bytes| usize::try_from(bytes).unwrap());
+    let source = pattern["pattern"].as_str().unwrap();
+    let row_index = |prefilter_any: Vec<String>,
+                     window_bytes: Option<usize>| {
+      SearchIndex::new(
+        vec![SearchPattern::RegexWithOptions {
+          pattern: source.to_owned(),
+          lazy: true,
+          prefilter_any,
+          prefilter_case_insensitive: pattern["prefilter_case_insensitive"]
+            .as_bool(),
+          prefilter_regex: None,
+          prefilter_window_bytes: window_bytes,
+          prepared_artifact_policy: Some(PreparedArtifactPolicy::Omit),
+        }],
+        written_email_search_options(),
+      )
+      .unwrap()
+    };
+    let filtered = row_index(
+      literals
+        .iter()
+        .map(|literal| literal.as_str().unwrap().to_owned())
+        .collect(),
+      window,
+    );
+    let reference = row_index(Vec::new(), None);
+
+    let texts = string_regex(&without_assertions(source)).unwrap();
+    let apart = format!("\n{}", ".\n".repeat(APART));
+    let mut document = String::new();
+    for _ in 0..SAMPLES {
+      let text =
+        spelled_like_a_literal(&texts.new_tree(&mut runner).unwrap().current());
+      // Several matches in one line.
+      document.extend([&text, ", ", &text, " ", &text, &apart]);
+      // Only a window depends on the length of a match.
+      let Some(window) = window else {
+        continue;
+      };
+      let places: Vec<usize> = text
+        .char_indices()
+        .filter_map(|(at, ch)| ch.is_alphanumeric().then_some(at))
+        .collect();
+      for place in places.iter().step_by(places.len().div_ceil(PLACES).max(1)) {
+        for bytes in [window.div_ceil(2), window, window * 2] {
+          document.push_str(&stretched(&text, *place, bytes));
+          document.push_str(&apart);
+        }
+      }
+    }
+    checked += 1;
+    let expected = regex_starts_and_ends(&reference, &document);
+    let found = regex_starts_and_ends(&filtered, &document);
+    if found != expected {
+      let missed = expected.iter().find(|span| !found.contains(span));
+      differ.push((index, window, missed.map(|(start, end)| end - start)));
+    }
+  }
+
+  assert!(checked > 0, "no row was checked");
+  assert_eq!(differ, Vec::new());
+}
