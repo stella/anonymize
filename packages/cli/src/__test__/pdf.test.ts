@@ -78,6 +78,15 @@ const pipeline: PdfCliPipeline = {
   redactTextWithCallerDetections: () => detectorResult,
 };
 
+const nothingFound = {
+  resolvedEntities: [],
+  redaction: { ...detectorResult.redaction, redactedText: "", entityCount: 0 },
+};
+const emptyPipeline: PdfCliPipeline = {
+  redactText: () => nothingFound,
+  redactTextWithCallerDetections: () => nothingFound,
+};
+
 const args = (outputPath: string, sourcePath = inputPath): string[] => [
   "anonymize",
   "--output",
@@ -188,6 +197,32 @@ describe("PDF CLI workflow", () => {
         message: "--unread-areas must be one of redact, refuse",
       });
     });
+  });
+
+  test("names an empty page even with --quiet and writes it", async () => {
+    const blank = await installFakeReader(directory, "blank", {
+      isBlank: true,
+    });
+    const written: string[] = [];
+    const spy = spyOn(process.stderr, "write").mockImplementation((chunk) => {
+      written.push(String(chunk));
+      return true;
+    });
+    const outputPath = join(directory, "blank-output.pdf");
+    try {
+      await runPdfCommand({
+        argv: args(outputPath).map((value) =>
+          value === fake.readerPath ? blank.readerPath : value,
+        ),
+        preparePipeline: async () => emptyPipeline,
+      });
+    } finally {
+      spy.mockRestore();
+    }
+    expect(written).toEqual([
+      "anonymize: warning: page 1 came out empty; compare it with the original\n",
+    ]);
+    expect((await readFile(outputPath)).length).toBeGreaterThan(0);
   });
 
   test("rejects an OCR language that cannot be read as a usage failure", async () => {

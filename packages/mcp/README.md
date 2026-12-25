@@ -57,7 +57,9 @@ The tool also looks for writing that OCR did not read, such as poor print,
 handwriting, stamps and signatures. By default it fills these areas, lists all of
 them in `unreadPages` and adds a `warning` for the user, which names the first 20.
 With `unreadAreas: "refuse"` it writes no output and returns a `validation_error`
-that names the first 20. The check does not find everything; see [what is reported and what is not](https://github.com/stella/anonymize/tree/main/packages/document-pdf#writing-that-was-not-read).
+that names the first 20. Pages that came out empty are listed in
+`emptyPageIndexes` and named in the `warning`; compare them with the original.
+The check does not find everything; see [what is reported and what is not](https://github.com/stella/anonymize/tree/main/packages/document-pdf#writing-that-was-not-read).
 
 By default, sessions live only in the MCP server process. Restoration therefore
 requires the same `sessionId` and the same running process that performed

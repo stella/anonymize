@@ -4,6 +4,7 @@ import { join } from "node:path";
 
 import {
   anonymizePdfRaster,
+  describeEmptyPages,
   inspectPdf,
   PDF_MAX_OBSERVED_TEXT_UTF8_BYTES,
   PDF_MAX_PAGE_TEXT_UTF8_BYTES,
@@ -135,6 +136,42 @@ describe("PDF destructive raster anonymization", () => {
     });
     expect(redacted.certificate.outputSha256).not.toBe(
       plain.certificate.outputSha256,
+    );
+  });
+
+  test("lists the pages whose pixels all have one color", () => {
+    const page = (value: number, changedByte?: number) => {
+      const bytes = new Uint8Array(17 * 22 * 3).fill(value);
+      if (changedByte !== undefined) bytes[changedByte] = value - 1;
+      return bytes;
+    };
+    const emptyPageIndexes = (pagePixels: Uint8Array) =>
+      anonymizePdfRaster({
+        document: source,
+        pipeline: {
+          redactText: () => detectorResult(),
+          redactTextWithCallerDetections: () => detectorResult(),
+        },
+        provider,
+        pages: [
+          {
+            observation: { ...observation, glyphs: [], text: "" },
+            widthPixels: 17,
+            heightPixels: 22,
+            pixels: pagePixels,
+          },
+        ],
+      }).emptyPageIndexes;
+    expect(emptyPageIndexes(page(255))).toEqual([0]);
+    expect(emptyPageIndexes(page(0))).toEqual([0]);
+    for (const changedByte of [0, 500, 17 * 22 * 3 - 1]) {
+      expect(emptyPageIndexes(page(255, changedByte))).toEqual([]);
+    }
+    expect(describeEmptyPages([2])).toBe(
+      "page 3 came out empty; compare it with the original",
+    );
+    expect(describeEmptyPages(Array.from({ length: 22 }, (_, i) => i))).toBe(
+      "pages 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20 and 2 more came out empty; compare them with the original",
     );
   });
 

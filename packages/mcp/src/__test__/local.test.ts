@@ -751,6 +751,7 @@ describe("local MCP surface", () => {
         entityCount: 1,
         mappedRegionCount: 1,
         unreadPages: [],
+        emptyPageIndexes: [],
         structurePixelRewriteVerified: true,
         piiCleanGuaranteed: false,
       });
@@ -815,6 +816,44 @@ describe("local MCP surface", () => {
       hint: expect.stringContaining("No output was written."),
     });
     expect(await rejectionOf(readFile(refusedPath))).toBeInstanceOf(Error);
+  });
+
+  test("names a PDF page that came out empty", async () => {
+    const root = await temporaryDirectory();
+    const inputPath = join(root, "input.pdf");
+    await writeFile(
+      inputPath,
+      readFileSync(
+        join(
+          import.meta.dir,
+          "../../../../crates/anonymize-pdf-core/tests/fixtures/minimal-text.pdf",
+        ),
+      ),
+    );
+    const { readerPath, ocrModelsDirectory } = await installFakeReader(
+      root,
+      "reader",
+      { isBlank: true },
+    );
+    const service = new LocalAnonymizeService(await PathScope.create([root]), {
+      pdfProvider: { readerPath, ocrModelsDirectory },
+    });
+    expect(
+      await service.anonymizePdf({
+        inputPath,
+        outputPath: join(root, "output.pdf"),
+        ocrLanguage: "en",
+        dpi: 72,
+        timeoutMs: 10_000,
+        fillRgb: [0, 0, 0],
+        unreadAreas: "refuse",
+      }),
+    ).toMatchObject({
+      outputCreated: true,
+      unreadPages: [],
+      emptyPageIndexes: [0],
+      warning: "page 1 came out empty; compare it with the original",
+    });
   });
 
   test("says how to repair the installation when the PDF toolchain is incomplete", async () => {

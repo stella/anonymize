@@ -79,8 +79,9 @@ The command also looks for writing that OCR did not read, such as poor print,
 handwriting, stamps and signatures. By default it fills these areas, and a
 warning on stderr names the page and position of the first 20 and the number of
 the others, also with `--quiet`. `--unread-areas refuse` writes no output
-instead. `--json` prints the certificate and all areas in `unreadPages`. The
-check does not find everything;
+instead. `--json` prints the certificate and all areas in `unreadPages`.
+Another warning names pages that came out empty, which `--json` lists in
+`emptyPageIndexes`; compare them with the original. The check does not find everything;
 see [what is reported and what is not](https://github.com/stella/anonymize/tree/main/packages/document-pdf#writing-that-was-not-read).
 
 ## DOCX workflows

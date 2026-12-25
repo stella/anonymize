@@ -150,6 +150,11 @@ export type PdfUnreadPage = {
 export type PdfRasterAnonymizationResult = PdfRasterRewriteResult & {
   /** Every page with areas that were not read; they are filled in `document`. */
   unreadPages: readonly PdfUnreadPage[];
+  /**
+   * Every page whose pixels all have one color. It may be blank in the source,
+   * or hold something that could not be drawn.
+   */
+  emptyPageIndexes: readonly number[];
 };
 
 export const PDF_INSPECTION_ERROR_CODES = {

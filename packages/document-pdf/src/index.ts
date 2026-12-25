@@ -94,6 +94,32 @@ export const describeUnreadPages = (
   return pages.join("; ");
 };
 
+const MAX_DESCRIBED_PAGES = 20;
+
+/** Name the empty pages for a person, who has to look at the original. */
+export const describeEmptyPages = (
+  emptyPageIndexes: readonly number[],
+): string => {
+  const named = emptyPageIndexes
+    .slice(0, MAX_DESCRIBED_PAGES)
+    .map((pageIndex) => pageIndex + 1)
+    .join(", ");
+  if (emptyPageIndexes.length === 1) {
+    return `page ${named} came out empty; compare it with the original`;
+  }
+  const omitted = emptyPageIndexes.length - MAX_DESCRIBED_PAGES;
+  const others = omitted > 0 ? ` and ${omitted} more` : "";
+  return `pages ${named}${others} came out empty; compare them with the original`;
+};
+
+const RGB_BYTES = 3;
+
+/** All pixels are equal when the page equals itself moved by one pixel. */
+const isOneColor = ({ buffer, byteLength, byteOffset }: Uint8Array): boolean =>
+  Buffer.from(buffer, byteOffset + RGB_BYTES, byteLength - RGB_BYTES).equals(
+    Buffer.from(buffer, byteOffset, byteLength - RGB_BYTES),
+  );
+
 /** The document was refused because parts of it were not read. */
 export class PdfUnreadAreasError extends PdfRasterError {
   readonly unreadPages: readonly PdfUnreadPage[];
@@ -371,7 +397,10 @@ export const anonymizePdfRaster = ({
     },
     pagePixels: pages.map(({ pixels }) => pixels),
   });
-  return { ...rewritten, unreadPages };
+  const emptyPageIndexes = pages.flatMap(({ observation, pixels }) =>
+    isOneColor(pixels) ? [observation.pageIndex] : [],
+  );
+  return { ...rewritten, emptyPageIndexes, unreadPages };
 };
 
 export { PDF_INSPECTION_ERROR_CODES } from "./types";

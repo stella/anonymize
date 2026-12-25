@@ -7,6 +7,7 @@ import { parseArgs } from "node:util";
 import type { PreparedNativePipeline } from "@stll/anonymize";
 import {
   anonymizePdfRaster,
+  describeEmptyPages,
   describeUnreadPages,
   isPdfOcrLanguage,
   PDF_DOCUMENT_MAX_BYTES,
@@ -89,9 +90,9 @@ Detection options:
 
 Output options:
       --json                   Print the verification certificate and the
-                               areas that were not read
-      --quiet                  Suppress the summary, but not the warning about
-                               areas that were not read
+                               areas that were not read and the empty pages
+      --quiet                  Suppress the summary, but not the warnings about
+                               areas that were not read and empty pages
   -h, --help                   Show this help
 
 OCR languages: ${PDF_OCR_LANGUAGES.join(" ")}
@@ -422,16 +423,21 @@ export const runPdfCommand = async ({
     fillRgb: command.fillRgb,
     unreadAreas: command.unreadAreas,
   });
-  const { certificate, unreadPages } = result;
+  const { certificate, emptyPageIndexes, unreadPages } = result;
   await publishNewFile(command.outputPath, result.document);
   if (command.json) {
     process.stdout.write(
-      `${JSON.stringify({ ...certificate, unreadPages }, null, 2)}\n`,
+      `${JSON.stringify({ ...certificate, emptyPageIndexes, unreadPages }, null, 2)}\n`,
     );
   }
   if (unreadPages.length > 0) {
     process.stderr.write(
       `anonymize: warning: OCR did not read all writing. These areas are filled in the output (left,bottom,right,top in points): ${describeUnreadPages(unreadPages)}\n`,
+    );
+  }
+  if (emptyPageIndexes.length > 0) {
+    process.stderr.write(
+      `anonymize: warning: ${describeEmptyPages(emptyPageIndexes)}\n`,
     );
   }
   if (!command.quiet) {

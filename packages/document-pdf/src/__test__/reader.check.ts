@@ -114,7 +114,10 @@ describe("PDF reader", () => {
       if (BLANK_PDFS.has(name) && result.exitCode === 0) {
         expect(result.reason).toBe("");
         expect(wordsIn(result.report)).toEqual([]);
-        expect(existsSync(result.output)).toBeTrue();
+        const isWhite = (await readFile(result.output)).every(
+          (value) => value === 255,
+        );
+        expect(isWhite).toBeTrue();
         return;
       }
       expect(result.exitCode).not.toBe(0);

@@ -166,6 +166,11 @@ bounds. `describeUnreadPages` puts them into one line of text for a person, whic
 names the first 20 areas and the number of the others. An empty list means that none were found. The certificate counts the
 areas in `manualRegionCount`.
 
+`emptyPageIndexes` lists every page whose pixels all have one color. Such a page
+may be blank in the source, or hold a picture that could not be decoded, so
+compare it with the original. `describeEmptyPages` says so in one line of text.
+These pages do not cause a refusal.
+
 No area is dropped. A call with more than 1,000,000 areas and manual regions
 fails with `limit-exceeded` and returns no document.
 
@@ -194,7 +199,8 @@ The check has limits. Review the output when a missed word matters:
   identity card, may be filled only in part.
 - A shaded banner with a small title is filled as one picture when it also holds a
   logo or other writing that was not read.
-- A picture that cannot be decoded is left out of the page and not reported.
+- A picture that cannot be decoded is left out. Only a page that is then
+  empty is reported, in `emptyPageIndexes`.
 - An area is a rectangle. It can also cover words next to it that were read,
   mostly in tables with narrow rows.
 

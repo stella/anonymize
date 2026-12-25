@@ -21,6 +21,8 @@ export type FakeReaderBehavior = {
   lines?: readonly (readonly FakeWord[])[];
   /** Marks drawn on the page that the report says nothing about. */
   ink?: readonly Omit<FakeWord, "confidence" | "text">[];
+  /** Draw every page in one color, and report no words. */
+  isBlank?: boolean;
   /** Fields replaced in the report. */
   report?: Readonly<Record<string, unknown>>;
   /** Written instead of the report. */
@@ -54,7 +56,7 @@ const width = Math.ceil(points.width * scale - 1e-6);
 const height = Math.ceil(points.height * scale - 1e-6);
 const page = Number(option("page"));
 const pixels = Buffer.alloc(width * height * 3, 255);
-for (let y = 0; y < height; y += 1) pixels[y * width * 3] = y % 251;
+if (!behavior.isBlank) for (let y = 0; y < height; y += 1) pixels[y * width * 3] = y % 251;
 for (const mark of behavior.ink) {
   for (let y = mark.top; y < mark.top + mark.height; y += 1) {
     for (let x = mark.left + (y % 2); x < mark.left + mark.width; x += 2) {
@@ -127,7 +129,7 @@ export const installFakeReader = async (
   const resolved = {
     pagePoints: { width: 612, height: 792 },
     pageBytesDropped: 0,
-    lines: DEFAULT_LINES,
+    lines: behavior.isBlank === true ? [] : DEFAULT_LINES,
     ink: [],
     ...behavior,
   };

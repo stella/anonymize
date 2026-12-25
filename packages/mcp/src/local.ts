@@ -39,6 +39,7 @@ import {
 } from "@stll/anonymize-docx";
 import {
   anonymizePdfRaster,
+  describeEmptyPages,
   describeUnreadPages,
   PDF_DOCUMENT_MAX_BYTES,
   PDF_LOCAL_PROVIDER_ERROR_CODES,
@@ -204,7 +205,9 @@ type PdfAnonymizationAuditResult = {
   mappedRegionCount: number;
   /** Pages with writing that OCR did not read; it is filled in the output. */
   unreadPages: readonly PdfUnreadPage[];
-  /** Present when `unreadPages` is not empty: what to tell the user. */
+  /** Pages whose pixels all have one color; something may be missing there. */
+  emptyPageIndexes: readonly number[];
+  /** Present when one of these lists is not empty: what to tell the user. */
   warning?: string;
   structurePixelRewriteVerified: true;
   piiCleanGuaranteed: false;
@@ -1243,7 +1246,16 @@ export class LocalAnonymizeService {
     } catch (error) {
       throw mapPdfUnreadAreasError(error);
     }
-    const { unreadPages } = anonymized;
+    const { emptyPageIndexes, unreadPages } = anonymized;
+    const warnings: string[] = [];
+    if (unreadPages.length > 0) {
+      warnings.push(
+        `OCR did not read all writing. These areas are filled in the output (left,bottom,right,top in points): ${describeUnreadPages(unreadPages)}`,
+      );
+    }
+    if (emptyPageIndexes.length > 0) {
+      warnings.push(describeEmptyPages(emptyPageIndexes));
+    }
     await this.#faults.beforeOutputPublish?.();
     await safeWrite(destination, anonymized.document);
     return {
@@ -1254,9 +1266,8 @@ export class LocalAnonymizeService {
       entityCount: anonymized.certificate.detectionCount,
       mappedRegionCount: anonymized.certificate.mappedRegionCount,
       unreadPages,
-      ...(unreadPages.length > 0 && {
-        warning: `OCR did not read all writing. These areas are filled in the output (left,bottom,right,top in points): ${describeUnreadPages(unreadPages)}`,
-      }),
+      emptyPageIndexes,
+      ...(warnings.length > 0 && { warning: warnings.join("\n") }),
       structurePixelRewriteVerified: true,
       piiCleanGuaranteed: false,
     };
@@ -1782,7 +1793,7 @@ export const createAnonymizeMcpServer = (
     "anonymize_pdf_file",
     {
       description:
-        "Destructively raster-anonymize a local PDF into a fresh image-only PDF. Returns aggregate verification only; it does not claim perfect OCR or detector recall. Areas where OCR left writing unread are filled and listed in unreadPages; relay the warning to the user.",
+        "Destructively raster-anonymize a local PDF into a fresh image-only PDF. Returns aggregate verification only; it does not claim perfect OCR or detector recall. Areas where OCR left writing unread are filled and listed in unreadPages, and pages that came out empty in emptyPageIndexes; relay the warning to the user.",
       inputSchema: pdfInput,
       annotations: { destructiveHint: false, idempotentHint: false },
     },
