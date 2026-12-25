@@ -1,5 +1,12 @@
 # @stll/anonymize-docx
 
+## 4.2.2
+
+### Patch Changes
+
+- Updated dependencies [[`a41cb78`](https://github.com/stella/anonymize/commit/a41cb78f3dae9a25fd0aae3f49ce1f530a4a6ca8), [`a41cb78`](https://github.com/stella/anonymize/commit/a41cb78f3dae9a25fd0aae3f49ce1f530a4a6ca8), [`a41cb78`](https://github.com/stella/anonymize/commit/a41cb78f3dae9a25fd0aae3f49ce1f530a4a6ca8)]:
+  - @stll/anonymize@4.2.2
+
 ## 4.2.1
 
 ### Patch Changes
