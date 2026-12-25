@@ -1,6 +1,6 @@
 {
   "name": "@stll/anonymize-pdf",
-  "version": "5.0.0",
+  "version": "5.0.1",
   "description": "Fail-closed PDF coverage and risk inspection contracts for stella anonymization",
   "type": "module",
   "exports": {
@@ -34,7 +34,7 @@
     "test": "bun test"
   },
   "dependencies": {
-    "@stll/anonymize": "5.0.0"
+    "@stll/anonymize": "5.0.1"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
