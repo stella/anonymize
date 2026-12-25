@@ -1210,9 +1210,20 @@ fn czech_engine() -> PreparedEngine {
 
 #[test]
 fn polish_legal_identifiers_preserve_labels_and_surrounding_prose() {
-  let cases: Vec<(&str, &str, &str, &str)> =
+  let rows: Vec<[String; 4]> =
     serde_json::from_str(include_str!("fixtures/polish-identifiers.json"))
       .unwrap();
+  let cases: Vec<(&str, &str, &str, &str)> = rows
+    .iter()
+    .map(|[family, prefix, value, suffix]| {
+      (
+        family.as_str(),
+        prefix.as_str(),
+        value.as_str(),
+        suffix.as_str(),
+      )
+    })
+    .collect();
   for language in ["pl", "en"] {
     let config: PipelineConfig = serde_json::from_value(serde_json::json!({
       "languages": [language],

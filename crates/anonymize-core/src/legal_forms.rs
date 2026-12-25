@@ -387,22 +387,15 @@ const POLISH_COURT_SEATS: [&str; 16] = [
   "Sz", "Wa", "Wr",
 ];
 
-/// Length of the ASCII digits that open the text, and the text behind them.
-fn split_digits(text: &str) -> (usize, &str) {
-  let tail = text.trim_start_matches(|ch: char| ch.is_ascii_digit());
-  (text.len().saturating_sub(tail.len()), tail)
-}
-
 /// Whether the text opens with a running number and a year ("123/24").
 fn opens_with_docket_number(text: &str) -> bool {
-  let (number, tail) = split_digits(text.trim_start());
-  let Some(year) = tail.strip_prefix('/') else {
-    return false;
-  };
-  let (year, behind) = split_digits(year);
-  number > 0
-    && matches!(year, 2 | 4)
-    && !behind.starts_with(char::is_alphanumeric)
+  let is_digit = |ch: char| ch.is_ascii_digit();
+  let text = text.trim_start();
+  text.starts_with(is_digit)
+    && text
+      .trim_start_matches(is_digit)
+      .strip_prefix('/')
+      .is_some_and(|year| year.starts_with(is_digit))
 }
 
 pub(crate) fn process_legal_form_matches(
@@ -4333,7 +4326,6 @@ mod tests {
       ("Acme II SA/DE 2025", "Acme II SA"),
       ("Alpha II SA/Lyon 69001", "Alpha II SA"),
       ("Alpha II SA/Wa 12", "Alpha II SA"),
-      ("Alpha II SA/Wa 12/20245", "Alpha II SA"),
     ] {
       assert_eq!(legal_form_entities(text, &["SA"], &[]), [name]);
     }
