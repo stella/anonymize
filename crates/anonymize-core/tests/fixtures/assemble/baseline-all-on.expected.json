@@ -18336,7 +18336,6 @@
         "nurse"
       ],
       "prefilter_case_insensitive": true,
-      "prefilter_window_bytes": 160,
       "prepared_artifact_policy": "omit"
     },
     {
@@ -18455,8 +18454,7 @@
       "prefilter_any": [
         "percent"
       ],
-      "prefilter_case_insensitive": true,
-      "prefilter_window_bytes": 160
+      "prefilter_case_insensitive": true
     },
     {
       "kind": "regex",
@@ -18943,8 +18941,7 @@
       "prefilter_any": [
         "raj"
       ],
-      "prefilter_case_insensitive": false,
-      "prefilter_window_bytes": 96
+      "prefilter_case_insensitive": false
     },
     {
       "kind": "regex",
@@ -18953,8 +18950,7 @@
       "prefilter_any": [
         "kraj"
       ],
-      "prefilter_case_insensitive": false,
-      "prefilter_window_bytes": 96
+      "prefilter_case_insensitive": false
     },
     {
       "kind": "regex",
@@ -18963,8 +18959,7 @@
       "prefilter_any": [
         "atastráln"
       ],
-      "prefilter_case_insensitive": false,
-      "prefilter_window_bytes": 320
+      "prefilter_case_insensitive": false
     },
     {
       "kind": "regex",
@@ -18998,8 +18993,7 @@
       "prefilter_any": [
         "PSČ"
       ],
-      "prefilter_case_insensitive": false,
-      "prefilter_window_bytes": 160
+      "prefilter_case_insensitive": false
     },
     {
       "kind": "regex",
@@ -19008,8 +19002,7 @@
       "prefilter_any": [
         "nám"
       ],
-      "prefilter_case_insensitive": false,
-      "prefilter_window_bytes": 160
+      "prefilter_case_insensitive": false
     },
     {
       "kind": "regex",
@@ -19024,8 +19017,7 @@
         "CZ",
         "SK"
       ],
-      "prefilter_case_insensitive": false,
-      "prefilter_window_bytes": 160
+      "prefilter_case_insensitive": false
     },
     {
       "kind": "regex",
@@ -19042,8 +19034,7 @@
       "prefilter_any": [
         "@"
       ],
-      "prefilter_case_insensitive": false,
-      "prefilter_window_bytes": 160
+      "prefilter_case_insensitive": false
     },
     {
       "kind": "regex",
@@ -19160,8 +19151,7 @@
         "agentur",
         "polečenstv"
       ],
-      "prefilter_case_insensitive": false,
-      "prefilter_window_bytes": 256
+      "prefilter_case_insensitive": false
     },
     {
       "kind": "regex",
@@ -19254,8 +19244,7 @@
         "agentur",
         "polečenstv"
       ],
-      "prefilter_case_insensitive": false,
-      "prefilter_window_bytes": 256
+      "prefilter_case_insensitive": false
     },
     {
       "kind": "regex",
@@ -19348,8 +19337,7 @@
         "agentur",
         "polečenstv"
       ],
-      "prefilter_case_insensitive": false,
-      "prefilter_window_bytes": 256
+      "prefilter_case_insensitive": false
     },
     {
       "kind": "regex",
@@ -19417,8 +19405,7 @@
         "Slovensk",
         "Sociáln"
       ],
-      "prefilter_case_insensitive": false,
-      "prefilter_window_bytes": 256
+      "prefilter_case_insensitive": false
     },
     {
       "kind": "regex",
@@ -19486,8 +19473,7 @@
         "Slovensk",
         "Sociáln"
       ],
-      "prefilter_case_insensitive": false,
-      "prefilter_window_bytes": 256
+      "prefilter_case_insensitive": false
     },
     {
       "kind": "regex",
@@ -19555,8 +19541,7 @@
         "Slovensk",
         "Sociáln"
       ],
-      "prefilter_case_insensitive": false,
-      "prefilter_window_bytes": 256
+      "prefilter_case_insensitive": false
     },
     {
       "kind": "regex",
@@ -19567,8 +19552,7 @@
         "OS",
         "MS"
       ],
-      "prefilter_case_insensitive": false,
-      "prefilter_window_bytes": 256
+      "prefilter_case_insensitive": false
     },
     {
       "kind": "regex",
