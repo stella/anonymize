@@ -1,0 +1,48 @@
+name: Build PDF reader
+description: Build the PDF reader for this system, try it, and upload it
+
+runs:
+  using: composite
+  steps:
+    - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      with:
+        bun-version-file: package.json
+        no-cache: true
+
+    - name: Build the stripped program
+      shell: bash
+      env:
+        CARGO_HTTP_TIMEOUT: "60"
+        CARGO_NET_RETRY: "5"
+        # Windows does not always have the C runtime of the build machine.
+        CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: -C target-feature=+crt-static
+      run: |
+        set -euo pipefail
+        cargo build --release --locked -p stella-anonymize-pdf-reader
+        suffix=""
+        if [[ "$RUNNER_OS" == "Windows" ]]; then suffix=".exe"; fi
+        bun packages/document-pdf/scripts/reader.mjs program \
+          "target/release/stella-anonymize-pdf-reader${suffix}"
+
+    - name: Download the OCR models
+      shell: bash
+      # Three attempts of at most two minutes for each file, then a SHA-256 check.
+      run: bun packages/document-pdf/scripts/reader.mjs models
+
+    - name: Read made-up pages and refuse damaged ones
+      shell: bash
+      working-directory: packages/document-pdf
+      run: bun test ./src/__test__/reader.check.ts
+
+    - name: Name the system
+      id: system
+      shell: bash
+      run: echo "name=$(bun -p 'process.platform + "-" + process.arch')" >> "$GITHUB_OUTPUT"
+
+    - name: Upload the program
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: pdf-reader-${{ steps.system.outputs.name }}
+        path: packages/document-pdf/reader/${{ steps.system.outputs.name }}
+        if-no-files-found: error
+        retention-days: 7
