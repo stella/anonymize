@@ -1,5 +1,13 @@
 # @stll/anonymize-pdf
 
+## 4.2.1
+
+### Patch Changes
+
+- [#721](https://github.com/stella/anonymize/pull/721) [`eec5afb`](https://github.com/stella/anonymize/commit/eec5afbc9fd528cde4e6c26cea1d72ad2e2ee2e7) Thanks [@jan-kubica](https://github.com/jan-kubica)! - Clean up the working folder on every temporary folder setting.
+- Updated dependencies []:
+  - @stll/anonymize@4.2.1
+
 ## 4.2.0
 
 ### Patch Changes

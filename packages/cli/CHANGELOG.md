@@ -1,5 +1,14 @@
 # @stll/anonymize-cli
 
+## 4.2.1
+
+### Patch Changes
+
+- Updated dependencies [[`eec5afb`](https://github.com/stella/anonymize/commit/eec5afbc9fd528cde4e6c26cea1d72ad2e2ee2e7)]:
+  - @stll/anonymize-pdf@4.2.1
+  - @stll/anonymize@4.2.1
+  - @stll/anonymize-docx@4.2.1
+
 ## 4.2.0
 
 ### Patch Changes
