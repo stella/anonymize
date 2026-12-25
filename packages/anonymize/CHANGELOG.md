@@ -17,9 +17,9 @@
 - [#720](https://github.com/stella/anonymize/pull/720) [`ee633d2`](https://github.com/stella/anonymize/commit/ee633d2192cfe68292f5de30449ee2d2e96c7567) Thanks [@jan-kubica](https://github.com/jan-kubica)! - Reduce the size of the native and browser binaries.
 
 - [#720](https://github.com/stella/anonymize/pull/720) [`ee633d2`](https://github.com/stella/anonymize/commit/ee633d2192cfe68292f5de30449ee2d2e96c7567) Thanks [@jan-kubica](https://github.com/jan-kubica)! - Improve detection in Czech and Slovak: labels in more spellings and case forms, identifiers recognized by their check digits, street and house number layouts, amounts and dates.
-  
+
   In every language, labels match in every spacing, dates may continue on the next line, a currency may follow the number directly (`50EUR`), an amount may end at a slash or a closing quote, vehicle identification numbers are recognized, and personal numbers with valid check digits stay detected behind `No.` or `Nr.`.
-  
+
   Prepared packages built by earlier versions must be rebuilt.
 
 - [#715](https://github.com/stella/anonymize/pull/715) [`6c658ca`](https://github.com/stella/anonymize/commit/6c658caf5b8e5f2226b2150760c2faa9d27d3704) Thanks [@jan-kubica](https://github.com/jan-kubica)! - Preserve the following clause when a birth-date cue and a full native date match start at the same position.
