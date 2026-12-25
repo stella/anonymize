@@ -5,7 +5,6 @@ import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import {
-  chmod,
   link as createHardLink,
   mkdir,
   mkdtemp,
@@ -24,6 +23,7 @@ import { promisify } from "node:util";
 import { extractDocxText } from "@stll/anonymize-docx";
 import { inspectPdf } from "@stll/anonymize-pdf";
 
+import { installFakeReader } from "../../../document-pdf/src/__test__/fake-reader";
 import {
   createAnonymizeMcpServer,
   LocalAnonymizeService,
@@ -719,58 +719,13 @@ describe("local MCP surface", () => {
       ),
     );
     await Promise.all(inputs.map((input) => writeFile(input, fixture)));
-    const executable = async (name: string, body: string): Promise<string> => {
-      const path = join(root, name);
-      await writeFile(path, `#!/usr/bin/env node\n${body}`, {
-        flag: "wx",
-        mode: 0o700,
-      });
-      await chmod(path, 0o700);
-      return path;
-    };
-    const pdftoppmPath = await executable(
-      "pdftoppm-test",
-      `
-const { writeFileSync } = require("node:fs");
-const args = process.argv.slice(2);
-if (args.includes("-v")) {
-  process.stderr.write("pdftoppm version 1.2.3\\n");
-  process.exit(0);
-}
-if (!args.includes("-singlefile")) process.exit(2);
-writeFileSync(args.at(-1) + ".ppm", Buffer.concat([
-  Buffer.from("P6\\n612 792\\n255\\n"),
-  Buffer.alloc(612 * 792 * 3, 255),
-]));
-`,
-    );
-    const tesseractPath = await executable(
-      "tesseract-test",
-      `
-const { closeSync, openSync, unlinkSync } = require("node:fs");
-if (process.argv.includes("--version")) {
-  process.stdout.write("tesseract 5.4.1\\n");
-  process.exit(0);
-}
-let lock;
-try {
-  lock = openSync(${JSON.stringify(ocrLock)}, "wx");
-} catch {
-  process.stderr.write("concurrent OCR process");
-  process.exit(9);
-}
-try {
-  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 100);
-  process.stdout.write("level\\tpage_num\\tblock_num\\tpar_num\\tline_num\\tword_num\\tleft\\ttop\\twidth\\theight\\tconf\\ttext\\n");
-  process.stdout.write("5\\t1\\t1\\t1\\t1\\t1\\t72\\t80\\t36\\t12\\t99\\tAlice\\n");
-} finally {
-  closeSync(lock);
-  unlinkSync(${JSON.stringify(ocrLock)});
-}
-`,
+    const { readerPath, ocrModelsDirectory } = await installFakeReader(
+      root,
+      "reader",
+      { exclusiveLockPath: ocrLock },
     );
     const service = new LocalAnonymizeService(await PathScope.create([root]), {
-      pdfProvider: { pdftoppmPath, tesseractPath },
+      pdfProvider: { readerPath, ocrModelsDirectory },
     });
 
     const audits = await Promise.all(
@@ -778,10 +733,11 @@ try {
         service.anonymizePdf({
           inputPath,
           outputPath: outputs[index] ?? "",
-          ocrLanguage: "eng",
+          ocrLanguage: "en",
           dpi: 72,
           timeoutMs: 10_000,
           fillRgb: [0, 0, 0],
+          unreadAreas: "redact",
         }),
       ),
     );
@@ -794,9 +750,12 @@ try {
         pageCount: 1,
         entityCount: 1,
         mappedRegionCount: 1,
+        unreadPages: [],
+        emptyPageIndexes: [],
         structurePixelRewriteVerified: true,
         piiCleanGuaranteed: false,
       });
+      expect(audit).not.toHaveProperty("warning");
       expect(JSON.stringify(audit)).not.toContain("Alice");
       const output = outputs[index] ?? "";
       expect(inspectPdf(await readFile(output)).risks).toMatchObject({
@@ -806,6 +765,154 @@ try {
         metadataStreamCount: 0,
       });
       expect((await stat(output)).mode & 0o777).toBe(0o600);
+    }
+  });
+
+  test("reports PDF writing that OCR left out, or refuses the PDF", async () => {
+    const root = await temporaryDirectory();
+    const inputPath = join(root, "input.pdf");
+    await writeFile(
+      inputPath,
+      readFileSync(
+        join(
+          import.meta.dir,
+          "../../../../crates/anonymize-pdf-core/tests/fixtures/minimal-text.pdf",
+        ),
+      ),
+    );
+    const { readerPath, ocrModelsDirectory } = await installFakeReader(
+      root,
+      "reader",
+      { ink: [{ left: 112, top: 80, width: 24, height: 12 }] },
+    );
+    const service = new LocalAnonymizeService(await PathScope.create([root]), {
+      pdfProvider: { readerPath, ocrModelsDirectory },
+    });
+    const anonymize = (outputPath: string, unreadAreas: "redact" | "refuse") =>
+      service.anonymizePdf({
+        inputPath,
+        outputPath,
+        ocrLanguage: "en",
+        dpi: 72,
+        timeoutMs: 10_000,
+        fillRgb: [0, 0, 0],
+        unreadAreas,
+      });
+
+    const audit = await anonymize(join(root, "output.pdf"), "redact");
+    expect(audit).toMatchObject({
+      outputCreated: true,
+      unreadPages: [{ areas: [{}], pageIndex: 0 }],
+      warning: expect.stringMatching(
+        /^OCR did not read all writing\..*: page 1: \d+,\d+,\d+,\d+$/u,
+      ),
+      piiCleanGuaranteed: false,
+    });
+
+    const refusedPath = join(root, "refused.pdf");
+    expect(await rejectionOf(anonymize(refusedPath, "refuse"))).toMatchObject({
+      code: "validation_error",
+      message: expect.stringContaining("page 1: "),
+      hint: expect.stringContaining("No output was written."),
+    });
+    expect(await rejectionOf(readFile(refusedPath))).toBeInstanceOf(Error);
+  });
+
+  test("names a PDF page that came out empty", async () => {
+    const root = await temporaryDirectory();
+    const inputPath = join(root, "input.pdf");
+    await writeFile(
+      inputPath,
+      readFileSync(
+        join(
+          import.meta.dir,
+          "../../../../crates/anonymize-pdf-core/tests/fixtures/minimal-text.pdf",
+        ),
+      ),
+    );
+    const { readerPath, ocrModelsDirectory } = await installFakeReader(
+      root,
+      "reader",
+      { isBlank: true },
+    );
+    const service = new LocalAnonymizeService(await PathScope.create([root]), {
+      pdfProvider: { readerPath, ocrModelsDirectory },
+    });
+    expect(
+      await service.anonymizePdf({
+        inputPath,
+        outputPath: join(root, "output.pdf"),
+        ocrLanguage: "en",
+        dpi: 72,
+        timeoutMs: 10_000,
+        fillRgb: [0, 0, 0],
+        unreadAreas: "refuse",
+      }),
+    ).toMatchObject({
+      outputCreated: true,
+      unreadPages: [],
+      emptyPageIndexes: [0],
+      warning: "page 1 came out empty; compare it with the original",
+    });
+  });
+
+  test("says how to repair the installation when the PDF toolchain is incomplete", async () => {
+    const root = await temporaryDirectory();
+    const inputPath = join(root, "input.pdf");
+    const outputPath = join(root, "output.pdf");
+    await writeFile(
+      inputPath,
+      readFileSync(
+        join(
+          import.meta.dir,
+          "../../../../crates/anonymize-pdf-core/tests/fixtures/minimal-text.pdf",
+        ),
+      ),
+    );
+    const { readerPath, ocrModelsDirectory } = await installFakeReader(
+      root,
+      "reader",
+      { report: { darkline: "0.0.1" } },
+    );
+    const cases = [
+      {
+        pdfProvider: { readerPath: join(root, "absent"), ocrModelsDirectory },
+        hint: "Linux on x64 with glibc",
+      },
+      {
+        pdfProvider: { readerPath, ocrModelsDirectory: join(root, "absent") },
+        hint: "Check the OCR model installation of the server.",
+      },
+      {
+        pdfProvider: { readerPath, ocrModelsDirectory },
+        hint: "belongs to another version",
+      },
+    ];
+    for (const { hint, pdfProvider } of cases) {
+      const service = new LocalAnonymizeService(
+        await PathScope.create([root]),
+        { pdfProvider },
+      );
+      const rejection = await rejectionOf(
+        service.anonymizePdf({
+          inputPath,
+          outputPath,
+          ocrLanguage: "en",
+          dpi: 72,
+          timeoutMs: 10_000,
+          fillRgb: [0, 0, 0],
+          unreadAreas: "redact",
+        }),
+      );
+      expect(rejection).toMatchObject({
+        code: "dependency_missing",
+        message: "The local PDF toolchain is unavailable",
+        hint: expect.stringContaining(hint),
+      });
+      expect(rejection).toMatchObject({
+        hint: expect.not.stringContaining(root),
+      });
+      expect(await rejectionOf(readFile(outputPath))).toBeInstanceOf(Error);
     }
   });
 
@@ -900,8 +1007,8 @@ try {
       expect(properties).not.toHaveProperty("text");
       expect(properties).not.toHaveProperty("document");
       expect(properties).not.toHaveProperty("mapping");
-      expect(properties).not.toHaveProperty("pdftoppmPath");
-      expect(properties).not.toHaveProperty("tesseractPath");
+      expect(properties).not.toHaveProperty("readerPath");
+      expect(properties).not.toHaveProperty("ocrModelsDirectory");
     }
     const capabilities = await client.callTool({
       name: "capabilities",

@@ -141,6 +141,7 @@ type PythonParityOutput = {
     none_count: number;
     invalid_code: string;
   };
+  pdf_unread_areas_codes: readonly string[];
   pdf_observation_limit_errors: readonly { code: string; calls: number }[];
   pdf_invalid_error: { code: string; message: string };
   caller_result: {
@@ -589,6 +590,31 @@ pdf_manual_regions_contract = {
     "none_count": pdf_none_manual_certificate["manualRegionCount"],
     "invalid_code": pdf_invalid_manual_regions_code,
 }
+pdf_unread_areas_codes = []
+for pdf_unread_areas in [
+    None,
+    [],
+    [{"left": 120.0, "bottom": 650.0, "right": 180.0, "top": 690.0}],
+    "",
+    123,
+]:
+    try:
+        anonymize.anonymize_pdf_raster(
+            pdf_source,
+            prepared,
+            pdf_raster_request["provider"],
+            [{
+                "observation": pdf_observation[0],
+                "widthPixels": 17,
+                "heightPixels": 22,
+                "pixels": pdf_pixels,
+                "unreadAreas": pdf_unread_areas,
+            }],
+        )
+        pdf_unread_areas_codes.append("accepted")
+    except anonymize.PdfRasterError as error:
+        assert error.code != "unread-areas" or "manualRegions" in str(error)
+        pdf_unread_areas_codes.append(error.code)
 from collections.abc import Sequence
 from stella_anonymize.pdf import _manual_regions
 
@@ -1121,6 +1147,7 @@ print(
             "pdf_raster_astral": pdf_raster_astral,
             "pdf_detection_error": pdf_detection_error,
             "pdf_manual_regions_contract": pdf_manual_regions_contract,
+            "pdf_unread_areas_codes": pdf_unread_areas_codes,
             "pdf_observation_limit_errors": pdf_observation_limit_errors,
             "pdf_invalid_error": pdf_invalid_error,
             "caller_result": {
@@ -1641,6 +1668,13 @@ describe("python binding parity", () => {
         none_count: 0,
         invalid_code: "invalid-contract",
       });
+      expect(python.pdf_unread_areas_codes).toEqual([
+        "accepted",
+        "accepted",
+        "unread-areas",
+        "invalid-contract",
+        "invalid-contract",
+      ]);
       expect(python.pdf_observation_limit_errors).toEqual([
         { code: "limit-exceeded", calls: 0 },
         { code: "limit-exceeded", calls: 0 },

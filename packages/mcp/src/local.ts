@@ -39,10 +39,18 @@ import {
 } from "@stll/anonymize-docx";
 import {
   anonymizePdfRaster,
+  describeEmptyPages,
+  describeUnreadPages,
   PDF_DOCUMENT_MAX_BYTES,
   PDF_LOCAL_PROVIDER_ERROR_CODES,
+  PDF_OCR_LANGUAGES,
+  PDF_UNREAD_AREA_ACTIONS,
   PdfLocalProviderError,
-  renderPdfWithPopplerTesseract,
+  type PdfOcrLanguage,
+  type PdfUnreadAreaAction,
+  PdfUnreadAreasError,
+  type PdfUnreadPage,
+  renderPdfWithDarkline,
 } from "@stll/anonymize-pdf";
 import {
   type AnonymizeErrorCode,
@@ -84,9 +92,47 @@ const nodeErrorCode = (error: unknown): string | undefined =>
     : undefined;
 
 /** Map an unavailable local toolchain to the shared agent-surface taxonomy. */
-const isPdfToolchainUnavailable = (error: unknown): boolean =>
-  error instanceof PdfLocalProviderError &&
-  error.code === PDF_LOCAL_PROVIDER_ERROR_CODES.executableFailed;
+const mapPdfToolchainError = (error: unknown): unknown => {
+  if (!(error instanceof PdfLocalProviderError)) return error;
+  const unavailable = (hint: string): AnonymizeSurfaceError =>
+    new AnonymizeSurfaceError(
+      "dependency_missing",
+      "The local PDF toolchain is unavailable",
+      { hint, cause: error },
+    );
+  switch (error.code) {
+    case PDF_LOCAL_PROVIDER_ERROR_CODES.ocrModelsMissing:
+      // The message names a folder of the server, which the client must not see.
+      return unavailable("Check the OCR model installation of the server.");
+    case PDF_LOCAL_PROVIDER_ERROR_CODES.executableFailed:
+    case PDF_LOCAL_PROVIDER_ERROR_CODES.unsupportedVersion:
+      // These messages name the missing part and how to repair the installation.
+      return unavailable(error.message);
+    case PDF_LOCAL_PROVIDER_ERROR_CODES.pageFailed:
+      return new AnonymizeSurfaceError("validation_error", error.message, {
+        hint: "No output was written. Remove or replace that page, or raise timeoutMs if it took too long.",
+        cause: error,
+      });
+    case PDF_LOCAL_PROVIDER_ERROR_CODES.cleanupFailed:
+    case PDF_LOCAL_PROVIDER_ERROR_CODES.invalidOptions:
+    case PDF_LOCAL_PROVIDER_ERROR_CODES.invalidOutput:
+    case PDF_LOCAL_PROVIDER_ERROR_CODES.limitExceeded:
+    case PDF_LOCAL_PROVIDER_ERROR_CODES.sourceRejected:
+      return error;
+    default:
+      error.code satisfies never;
+      return error;
+  }
+};
+
+/** A refusal names its pages and areas; anything else passes unchanged. */
+const mapPdfUnreadAreasError = (error: unknown): unknown =>
+  error instanceof PdfUnreadAreasError
+    ? new AnonymizeSurfaceError("validation_error", error.message, {
+        hint: 'No output was written. Pass unreadAreas="redact" to fill these areas, or supply a better scan.',
+        cause: error,
+      })
+    : error;
 
 /**
  * The docx package refuses under requireFull coverage with a
@@ -159,6 +205,12 @@ type PdfAnonymizationAuditResult = {
   pageCount: number;
   entityCount: number;
   mappedRegionCount: number;
+  /** Pages with writing that OCR did not read; it is filled in the output. */
+  unreadPages: readonly PdfUnreadPage[];
+  /** Pages whose pixels all have one color; something may be missing there. */
+  emptyPageIndexes: readonly number[];
+  /** Present when one of these lists is not empty: what to tell the user. */
+  warning?: string;
   structurePixelRewriteVerified: true;
   piiCleanGuaranteed: false;
 };
@@ -812,17 +864,20 @@ const docxInput: z.ZodObject<{
 const pdfInput: z.ZodObject<{
   inputPath: z.ZodString;
   outputPath: z.ZodString;
-  ocrLanguage: z.ZodString;
+  ocrLanguage: z.ZodEnum<{ [Language in PdfOcrLanguage]: Language }>;
   detectionLanguage: z.ZodOptional<z.ZodString>;
   dpi: z.ZodDefault<z.ZodOptional<z.ZodNumber>>;
   timeoutMs: z.ZodDefault<z.ZodOptional<z.ZodNumber>>;
   fillRgb: z.ZodDefault<
     z.ZodOptional<z.ZodTuple<[z.ZodNumber, z.ZodNumber, z.ZodNumber], null>>
   >;
+  unreadAreas: z.ZodDefault<
+    z.ZodOptional<z.ZodEnum<{ [Action in PdfUnreadAreaAction]: Action }>>
+  >;
 }> = z.object({
   inputPath: z.string().min(1).max(PATH_MAX_CHARACTERS),
   outputPath: z.string().min(1).max(PATH_MAX_CHARACTERS),
-  ocrLanguage: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_.-]*$/u),
+  ocrLanguage: z.enum(PDF_OCR_LANGUAGES),
   detectionLanguage: z.string().min(2).max(35).optional(),
   dpi: z.number().int().min(72).max(600).optional().default(300),
   timeoutMs: z.number().int().min(100).max(300_000).optional().default(120_000),
@@ -834,11 +889,18 @@ const pdfInput: z.ZodObject<{
     ])
     .optional()
     .default([0, 0, 0]),
+  unreadAreas: z
+    .enum(PDF_UNREAD_AREA_ACTIONS)
+    .optional()
+    .default("redact")
+    .describe(
+      "Writing that OCR did not read, such as poor print, handwriting, stamps and signatures: redact fills it, refuse writes no output.",
+    ),
 });
 
 export type LocalPdfProviderConfiguration = {
-  pdftoppmPath?: string | undefined;
-  tesseractPath?: string | undefined;
+  readerPath?: string | undefined;
+  ocrModelsDirectory?: string | undefined;
 };
 
 export type LocalAnonymizeServiceOptions = {
@@ -1161,9 +1223,9 @@ export class LocalAnonymizeService {
         ? {}
         : { language: input.detectionLanguage },
     );
-    let observed: Awaited<ReturnType<typeof renderPdfWithPopplerTesseract>>;
+    let observed: Awaited<ReturnType<typeof renderPdfWithDarkline>>;
     try {
-      observed = await renderPdfWithPopplerTesseract({
+      observed = await renderPdfWithDarkline({
         document: source.bytes,
         ocrLanguage: input.ocrLanguage,
         dpi: input.dpi,
@@ -1171,25 +1233,31 @@ export class LocalAnonymizeService {
         ...this.#pdfProvider,
       });
     } catch (error) {
-      if (isPdfToolchainUnavailable(error)) {
-        throw new AnonymizeSurfaceError(
-          "dependency_missing",
-          "The local PDF toolchain is unavailable",
-          {
-            hint: "Install Poppler (pdftoppm) and Tesseract on PATH, or pass --pdftoppm/--tesseract.",
-            cause: error,
-          },
-        );
-      }
-      throw error;
+      throw mapPdfToolchainError(error);
     }
-    const anonymized = anonymizePdfRaster({
-      document: source.bytes,
-      pipeline,
-      provider: observed.provider,
-      pages: observed.pages,
-      fillRgb: input.fillRgb,
-    });
+    let anonymized: ReturnType<typeof anonymizePdfRaster>;
+    try {
+      anonymized = anonymizePdfRaster({
+        document: source.bytes,
+        pipeline,
+        provider: observed.provider,
+        pages: observed.pages,
+        fillRgb: input.fillRgb,
+        unreadAreas: input.unreadAreas,
+      });
+    } catch (error) {
+      throw mapPdfUnreadAreasError(error);
+    }
+    const { emptyPageIndexes, unreadPages } = anonymized;
+    const warnings: string[] = [];
+    if (unreadPages.length > 0) {
+      warnings.push(
+        `OCR did not read all writing. These areas are filled in the output (left,bottom,right,top in points): ${describeUnreadPages(unreadPages)}`,
+      );
+    }
+    if (emptyPageIndexes.length > 0) {
+      warnings.push(describeEmptyPages(emptyPageIndexes));
+    }
     await this.#faults.beforeOutputPublish?.();
     await safeWrite(destination, anonymized.document);
     return {
@@ -1199,6 +1267,9 @@ export class LocalAnonymizeService {
       pageCount: anonymized.certificate.pageCount,
       entityCount: anonymized.certificate.detectionCount,
       mappedRegionCount: anonymized.certificate.mappedRegionCount,
+      unreadPages,
+      emptyPageIndexes,
+      ...(warnings.length > 0 && { warning: warnings.join("\n") }),
       structurePixelRewriteVerified: true,
       piiCleanGuaranteed: false,
     };
@@ -1724,7 +1795,7 @@ export const createAnonymizeMcpServer = (
     "anonymize_pdf_file",
     {
       description:
-        "Destructively raster-anonymize a local PDF into a fresh image-only PDF. Returns aggregate verification only; it does not claim perfect OCR or detector recall.",
+        "Destructively raster-anonymize a local PDF into a fresh image-only PDF. Returns aggregate verification only; it does not claim perfect OCR or detector recall. Areas where OCR left writing unread are filled and listed in unreadPages, and pages that came out empty in emptyPageIndexes; relay the warning to the user.",
       inputSchema: pdfInput,
       annotations: { destructiveHint: false, idempotentHint: false },
     },

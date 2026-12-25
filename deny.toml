@@ -1,5 +1,5 @@
-# Portable stella cargo-deny configuration, distributed via ai-shared and pulled
-# into consumer repos through `.ai/manifest.json` "sharedRootFiles".
+# stella cargo-deny configuration. It started as the shared file of ai-shared;
+# this repository keeps its own copy because it allows one more git source.
 # Run `cargo deny check`.
 #
 # Complements the PR `dependency-review` action (which only sees dependencies
@@ -48,6 +48,9 @@ allow-wildcard-paths = true
 [sources]
 unknown-registry = "deny"
 unknown-git = "deny"
+# The PDF reader draws pages and reads their text with darkline's libraries,
+# which are not on crates.io. Cargo.lock pins the exact commit.
+allow-git = ["https://github.com/anomalyco/darkline"]
 
 # Allow pinned git dependencies from the stella organization.
 [sources.allow-org]

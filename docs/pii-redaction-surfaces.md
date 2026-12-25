@@ -63,16 +63,25 @@ and RGB8 page pixels, runs detection, merges optional digest-bound external
 detections, and requires every selected span to map to glyph geometry. It then
 destructively fills those pixels and writes a fresh image-only PDF without
 retaining source objects. Python callers provide observations and pixels from
-their own renderer/OCR boundary. The Node adapter can instead invoke locally
-installed Poppler and Tesseract; the CLI and MCP tools use that adapter. No
-renderer, OCR model, or executable is bundled.
+their own renderer/OCR boundary. The Node package can instead run its included
+renderer and OCR models on the same computer; the CLI and MCP tools use them.
+Nothing is downloaded when they run.
+
+The adapter compares the recognized words with the rendered pixels and reports
+writing that was not read, or was read with a low confidence. The Node anonymize
+API fills these areas and lists them, or refuses the document. A provider can
+report such areas in `unreadAreas` of a page; without them the API cannot know
+that something was not read. `unreadAreas` and `unreadPages` are Node-only, like
+`emptyPageIndexes`, which lists the pages that came out empty.
+The Python API refuses a page whose `unreadAreas` is not empty: Python callers
+pass areas that their own OCR did not read in `manualRegions`.
 
 The certificate sets `piiCleanGuaranteed` to false: complete page processing
 does not prove perfect OCR or detector recall. Raster output deliberately
 removes searchability, accessibility, forms, links, attachments, metadata, and
 digital signatures. The provider-neutral anonymize and lower-level rewrite
-APIs are separate Node/Python parity capabilities. Local Poppler/Tesseract
-observation is an explicit Node-only capability.
+APIs are separate Node/Python parity capabilities, except for `unreadAreas`.
+The included renderer and OCR are an explicit Node-only capability.
 
 The repository does not yet provide PDF structure-preserving anonymization or
 pipelines for XLSX, PPTX, HTML, Markdown, CSV, email containers, images/OCR,

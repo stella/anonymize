@@ -1,0 +1,35 @@
+{
+  "source": "https://anoma.ly/release/darkline/files",
+  "files": [
+    {
+      "path": "PP-OCRv6_small_det/inference.onnx",
+      "name": "PP-OCRv6_small_det-fp16.onnx",
+      "sha256": "b53dc00c618e9c77d2602b815527d9c4ac74a4916b54971e4da9643bbc8364cc"
+    },
+    {
+      "path": "PP-OCRv6_small_det/inference.yml",
+      "name": "PP-OCRv6_small_det.yml",
+      "sha256": "193f435274bf9f0b5f71a929bbfbcf148282df7e633b34e7c373e8f44741b516"
+    },
+    {
+      "path": "PP-OCRv6_small_rec/inference.onnx",
+      "name": "PP-OCRv6_small_rec-fp16.onnx",
+      "sha256": "3d994c22285b8dba95d3e92add80191640054e92c316bb04b6b303a562947743"
+    },
+    {
+      "path": "PP-OCRv6_small_rec/inference.yml",
+      "name": "PP-OCRv6_small_rec.yml",
+      "sha256": "ab078671bb49f06228eadccd34f1bb501e157f7a047095ffb943ba81512c77d1"
+    },
+    {
+      "path": "PP-LCNet_x1_0_doc_ori/inference.onnx",
+      "name": "PP-LCNet_x1_0_doc_ori-fp16.onnx",
+      "sha256": "552057248332dde371c3685526fa3e3376e1a6bf5d69e2a340960222f114b659"
+    },
+    {
+      "path": "PP-LCNet_x1_0_doc_ori/inference.yml",
+      "name": "PP-LCNet_x1_0_doc_ori.yml",
+      "sha256": "9e195eb729a8173588cd0e8a852c8b373aa606e79e77b4ac7d8346f5426caf26"
+    }
+  ]
+}

@@ -82,6 +82,7 @@ const PACKAGES = [
       "dist/index.d.mts",
       "dist/index.mjs",
       "README.md",
+      "THIRD-PARTY-LICENSES.txt",
       "LICENSE",
       "NOTICE",
       "ATTRIBUTION.md",

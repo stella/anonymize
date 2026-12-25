@@ -39,6 +39,7 @@ jobs:
             crates/anonymize-docx-core/**
             crates/anonymize-napi/**
             crates/anonymize-pdf-core/**
+            crates/anonymize-pdf-reader/**
             crates/anonymize-py/**
             scripts/build-library.ts
             packages/data/package.json
@@ -61,6 +62,8 @@ jobs:
             packages/document-docx/package.json
             packages/document-docx/src/**
             packages/document-docx/tsconfig.json
+            packages/document-pdf/darkline.json
+            packages/document-pdf/models.json
             packages/document-pdf/package.json
             packages/document-pdf/src/**
             packages/document-pdf/tsconfig.json
@@ -142,6 +145,8 @@ jobs:
         run: bun run rust:deny
       - name: Snapshot hygiene (insta)
         run: bun run rust:snapshot-check
+      - name: PDF reader licence texts
+        run: bun .github/tools/reader-licenses.mjs --check
 
   detached-rust:
     name: Detached Rust workspaces
@@ -308,6 +313,31 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
+  pdf-reader:
+    name: PDF reader (${{ matrix.runner }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+          - runner: ubuntu-24.04-arm
+          - runner: macos-15-intel
+          - runner: macos-15
+          - runner: windows-2025
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-rust-ci
+        with:
+          profile: consumer
+          cache-scope: pdf-reader-${{ runner.arch }}
+      - uses: ./.github/actions/build-pdf-reader
+
   scaling:
     name: Native scaling regression suite
     runs-on: ubuntu-24.04
@@ -404,7 +434,7 @@ jobs:
 
   packages:
     name: Package and browser compatibility
-    needs: build
+    needs: [build, pdf-reader]
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -413,10 +443,21 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup-built-workspace
+      - uses: ./.github/actions/collect-pdf-reader
       - name: Package exports (publint + attw)
         run: bun run check:exports
       - name: Verify package tarballs
         run: node .github/tools/check-packlist.mjs
+      - name: Install the packed PDF package and make a PDF safe
+        timeout-minutes: 15
+        run: |
+          set -euo pipefail
+          pack_dir="$RUNNER_TEMP/npm-tarballs"
+          mkdir -p "$pack_dir"
+          for package in anonymize anonymize-linux-x64-gnu data document-pdf; do
+            (cd "packages/$package" && npm pack --ignore-scripts --pack-destination "$pack_dir")
+          done
+          node packages/document-pdf/scripts/check-installed.mjs "$pack_dir"
       - name: Enforce native install footprint
         run: bun run --cwd packages/anonymize check:native-install-footprint
       - name: Smoke test native addon under Bun
@@ -483,6 +524,7 @@ jobs:
       - rust-quality
       - detached-rust
       - build
+      - pdf-reader
       - scaling
       - static
       - tests
@@ -499,6 +541,7 @@ jobs:
           RUST_QUALITY: ${{ needs.rust-quality.result }}
           DETACHED_RUST: ${{ needs.detached-rust.result }}
           BUILD: ${{ needs.build.result }}
+          PDF_READER: ${{ needs.pdf-reader.result }}
           SCALING: ${{ needs.scaling.result }}
           STATIC: ${{ needs.static.result }}
           TESTS: ${{ needs.tests.result }}
@@ -512,6 +555,7 @@ jobs:
             "$RUST_QUALITY" \
             "$DETACHED_RUST" \
             "$BUILD" \
+            "$PDF_READER" \
             "$SCALING" \
             "$STATIC" \
             "$TESTS" \

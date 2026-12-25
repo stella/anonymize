@@ -290,9 +290,33 @@ jobs:
           path: ${{ steps.pack.outputs.tarball }}
           if-no-files-found: error
 
+  build-pdf-reader:
+    needs: verify
+    if: needs.verify.outputs.publish_runtime == 'true' && (github.event_name == 'push' || inputs.publish_to_npm == true)
+    name: Build PDF reader (${{ matrix.runner }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+          - runner: ubuntu-24.04-arm
+          - runner: macos-15-intel
+          - runner: macos-15
+          - runner: windows-2025
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/build-pdf-reader
+
   pack-runtime:
     name: Pack ${{ matrix.package }}
-    needs: verify
+    needs: [verify, build-pdf-reader]
     if: needs.verify.outputs.publish_runtime == 'true' && (github.event_name == 'push' || inputs.publish_to_npm == true)
     runs-on: ubuntu-24.04
     permissions:
@@ -346,6 +370,10 @@ jobs:
           # release matrix legs still build their own package normally.
           STELLA_ANONYMIZE_SKIP_WASM_BUILD: ${{ matrix.package == 'packages/anonymize/wasm' && '0' || '1' }}
 
+      - name: Add the PDF readers and OCR models
+        if: matrix.package == 'packages/document-pdf'
+        uses: ./.github/actions/collect-pdf-reader
+
       - name: Read package metadata
         id: package
         working-directory: ${{ matrix.package }}
@@ -379,6 +407,42 @@ jobs:
           name: ${{ steps.package.outputs.artifact_name }}
           path: ${{ steps.pack.outputs.tarball }}
           if-no-files-found: error
+
+  check-pdf-install:
+    name: Try the packed PDF package (${{ matrix.runner }})
+    needs: [verify, pack-native, pack-runtime]
+    if: needs.verify.outputs.publish_runtime == 'true' && (github.event_name == 'push' || inputs.publish_to_npm == true)
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+          - runner: ubuntu-24.04-arm
+          - runner: macos-15-intel
+          - runner: macos-15
+          - runner: windows-2025
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+
+      - name: Download the package tarballs
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: npm-tarball-*
+          path: npm-tarballs
+          merge-multiple: true
+
+      - name: Install the packed PDF package and make a PDF safe
+        run: node packages/document-pdf/scripts/check-installed.mjs npm-tarballs
 
   pack-data:
     name: Pack data package
@@ -612,10 +676,15 @@ jobs:
 
   publish-pypi:
     name: Publish Python wheels
-    needs: [verify, build-wheels]
+    # A published version cannot be replaced, so every package is tried first.
+    needs: [verify, build-wheels, pack-native, pack-runtime, check-pdf-install]
     if: >-
       github.ref == 'refs/heads/main' && (
         needs.verify.outputs.publish_runtime == 'true'
+        && needs.build-wheels.result == 'success'
+        && needs.pack-native.result == 'success'
+        && needs.pack-runtime.result == 'success'
+        && needs.check-pdf-install.result == 'success'
         && (github.event_name == 'push'
             || inputs.publish_to_npm == true))
     runs-on: ubuntu-latest
@@ -645,12 +714,13 @@ jobs:
 
   github-release:
     name: Publish and finalize runtime release
-    needs: [verify, pack-native, pack-runtime, publish-pypi]
+    needs: [verify, pack-native, pack-runtime, check-pdf-install, publish-pypi]
     if: >-
       github.ref == 'refs/heads/main' && (
         needs.verify.outputs.publish_runtime == 'true'
         && needs.pack-native.result == 'success'
         && needs.pack-runtime.result == 'success'
+        && needs.check-pdf-install.result == 'success'
         && needs.publish-pypi.result == 'success'
         && (github.event_name == 'push'
             || inputs.publish_to_npm == true))

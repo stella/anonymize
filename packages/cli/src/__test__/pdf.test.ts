@@ -1,7 +1,6 @@
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { afterAll, beforeAll, describe, expect, spyOn, test } from "bun:test";
+import { existsSync, readFileSync } from "node:fs";
 import {
-  chmod,
   mkdtemp,
   readFile,
   rm,
@@ -12,8 +11,16 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { inspectPdf, PDF_DOCUMENT_MAX_BYTES } from "@stll/anonymize-pdf";
+import {
+  inspectPdf,
+  PDF_DOCUMENT_MAX_BYTES,
+  PdfUnreadAreasError,
+} from "@stll/anonymize-pdf";
 
+import {
+  type FakeReader,
+  installFakeReader,
+} from "../../../document-pdf/src/__test__/fake-reader";
 import { UsageError } from "../args";
 import { type PdfCliPipeline, runPdfCommand } from "../pdf";
 
@@ -35,50 +42,13 @@ const fixture = readFileSync(
 
 let directory = "";
 let inputPath = "";
-let pdftoppmPath = "";
-let tesseractPath = "";
-
-const executable = async (name: string, body: string): Promise<string> => {
-  const path = join(directory, name);
-  await writeFile(path, `#!/usr/bin/env node\n${body}`, {
-    flag: "wx",
-    mode: 0o700,
-  });
-  await chmod(path, 0o700);
-  return path;
-};
+let fake: FakeReader;
 
 beforeAll(async () => {
   directory = await mkdtemp(join(tmpdir(), "anonymize pdf cli test-"));
   inputPath = join(directory, "input.pdf");
   await writeFile(inputPath, fixture, { flag: "wx", mode: 0o600 });
-  pdftoppmPath = await executable(
-    "pdftoppm fake",
-    `
-const { writeFileSync } = require("node:fs");
-const args = process.argv.slice(2);
-if (args.includes("-v")) {
-  process.stderr.write("pdftoppm version 1.2.3\\n");
-  process.exit(0);
-}
-if (!args.includes("-singlefile")) process.exit(2);
-writeFileSync(args.at(-1) + ".ppm", Buffer.concat([
-  Buffer.from("P6\\n612 792\\n255\\n"),
-  Buffer.alloc(612 * 792 * 3, 255),
-]));
-`,
-  );
-  tesseractPath = await executable(
-    "tesseract fake",
-    `
-if (process.argv.includes("--version")) {
-  process.stdout.write("tesseract 5.4.1\\n");
-  process.exit(0);
-}
-process.stdout.write("level\\tpage_num\\tblock_num\\tpar_num\\tline_num\\tword_num\\tleft\\ttop\\twidth\\theight\\tconf\\ttext\\n");
-process.stdout.write("5\\t1\\t1\\t1\\t1\\t1\\t72\\t80\\t36\\t12\\t99\\tAlice\\n");
-`,
-  );
+  fake = await installFakeReader(directory, "reader");
 });
 
 afterAll(async () => {
@@ -108,18 +78,27 @@ const pipeline: PdfCliPipeline = {
   redactTextWithCallerDetections: () => detectorResult,
 };
 
+const nothingFound = {
+  resolvedEntities: [],
+  redaction: { ...detectorResult.redaction, redactedText: "", entityCount: 0 },
+};
+const emptyPipeline: PdfCliPipeline = {
+  redactText: () => nothingFound,
+  redactTextWithCallerDetections: () => nothingFound,
+};
+
 const args = (outputPath: string, sourcePath = inputPath): string[] => [
   "anonymize",
   "--output",
   outputPath,
   "--ocr-language",
-  "eng",
+  "en",
   "--dpi",
   "72",
-  "--pdftoppm",
-  pdftoppmPath,
-  "--tesseract",
-  tesseractPath,
+  "--pdf-reader",
+  fake.readerPath,
+  "--ocr-models",
+  fake.ocrModelsDirectory,
   "--quiet",
   sourcePath,
 ];
@@ -143,6 +122,128 @@ describe("PDF CLI workflow", () => {
       imageObjectCount: 1,
       metadataStreamCount: 0,
     });
+  });
+
+  describe("a page with a word that OCR left out", () => {
+    let incomplete: FakeReader;
+
+    beforeAll(async () => {
+      incomplete = await installFakeReader(directory, "incomplete", {
+        ink: [{ left: 112, top: 80, width: 24, height: 12 }],
+      });
+    });
+
+    const incompleteArgs = (outputPath: string, ...options: string[]) => [
+      ...args(outputPath).map((value) =>
+        value === fake.readerPath ? incomplete.readerPath : value,
+      ),
+      ...options,
+    ];
+
+    test("warns even with --quiet and lists the area in --json", async () => {
+      const written = { stderr: "", stdout: "" };
+      const spies = (["stderr", "stdout"] as const).map((stream) =>
+        spyOn(process[stream], "write").mockImplementation((chunk) => {
+          written[stream] += String(chunk);
+          return true;
+        }),
+      );
+      const outputPath = join(directory, "incomplete-output.pdf");
+      try {
+        await runPdfCommand({
+          argv: incompleteArgs(outputPath, "--json"),
+          preparePipeline: async () => pipeline,
+        });
+      } finally {
+        for (const spy of spies) spy.mockRestore();
+      }
+      expect(written.stderr).toMatch(
+        /^anonymize: warning: OCR did not read all writing\..*: page 1: \d+,\d+,\d+,\d+\n$/u,
+      );
+      expect(JSON.parse(written.stdout)).toMatchObject({
+        detectionCount: 1,
+        manualRegionCount: 1,
+        unreadPages: [{ areas: [{}], pageIndex: 0 }],
+      });
+      expect((await readFile(outputPath)).length).toBeGreaterThan(0);
+    });
+
+    test("writes no output with --unread-areas refuse", async () => {
+      const outputPath = join(directory, "refused-output.pdf");
+      expect(
+        await rejectionOf(
+          runPdfCommand({
+            argv: incompleteArgs(outputPath, "--unread-areas", "refuse"),
+            preparePipeline: async () => pipeline,
+          }),
+        ),
+      ).toBeInstanceOf(PdfUnreadAreasError);
+      expect(existsSync(outputPath)).toBeFalse();
+    });
+
+    test("does not offer to keep the areas visible", async () => {
+      expect(
+        await rejectionOf(
+          runPdfCommand({
+            argv: incompleteArgs(
+              join(directory, "kept-output.pdf"),
+              "--unread-areas",
+              "keep",
+            ),
+            preparePipeline: async () => pipeline,
+          }),
+        ),
+      ).toMatchObject({
+        message: "--unread-areas must be one of redact, refuse",
+      });
+    });
+  });
+
+  test("names an empty page even with --quiet and writes it", async () => {
+    const blank = await installFakeReader(directory, "blank", {
+      isBlank: true,
+    });
+    const written: string[] = [];
+    const spy = spyOn(process.stderr, "write").mockImplementation((chunk) => {
+      written.push(String(chunk));
+      return true;
+    });
+    const outputPath = join(directory, "blank-output.pdf");
+    try {
+      await runPdfCommand({
+        argv: args(outputPath).map((value) =>
+          value === fake.readerPath ? blank.readerPath : value,
+        ),
+        preparePipeline: async () => emptyPipeline,
+      });
+    } finally {
+      spy.mockRestore();
+    }
+    expect(written).toEqual([
+      "anonymize: warning: page 1 came out empty; compare it with the original\n",
+    ]);
+    expect((await readFile(outputPath)).length).toBeGreaterThan(0);
+  });
+
+  test("rejects an OCR language that cannot be read as a usage failure", async () => {
+    let pipelineCalls = 0;
+    const argv = args(join(directory, "language-output.pdf")).map((value) =>
+      value === "en" ? "ru" : value,
+    );
+    const error = await rejectionOf(
+      runPdfCommand({
+        argv,
+        preparePipeline: async () => {
+          pipelineCalls += 1;
+          return pipeline;
+        },
+      }),
+    );
+    expect(error).toBeInstanceOf(UsageError);
+    expect(error).toMatchObject({
+      message: expect.stringContaining("--ocr-language must be one of"),
+    });
+    expect(pipelineCalls).toBe(0);
   });
 
   test("rejects input overwrite and symlink inputs", async () => {

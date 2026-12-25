@@ -56,8 +56,8 @@ DOCX workflows:
   and restoration with encrypted session archives.
 
 PDF workflows:
-  Run "anonymize pdf --help" for destructive local Poppler/Tesseract PDF
-  anonymization into a verified fresh image-only output.
+  Run "anonymize pdf --help" for destructive local PDF anonymization with
+  included OCR into a verified fresh image-only output.
 
 Feedback:
   Run "anonymize feedback --help" to report a bug or gap. It sanitizes your

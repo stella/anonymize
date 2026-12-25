@@ -84,7 +84,7 @@ export type PdfRasterProvider = {
   rendererVersion: string;
   ocrName: string;
   ocrVersion: string;
-  /** One explicit provider language pack; never an implicit mixed-language set. */
+  /** One explicit OCR language; never an implicit mixed-language set. */
   ocrLanguage: string;
 };
 
@@ -133,6 +133,30 @@ export type PdfRasterRewriteResult = {
   certificate: PdfRasterRewriteCertificate;
 };
 
+/**
+ * What happens to areas of a page that hold writing the OCR engine did not
+ * read. Leaving them visible is not a choice: nobody would know what they say.
+ */
+export const PDF_UNREAD_AREA_ACTIONS = ["redact", "refuse"] as const;
+
+export type PdfUnreadAreaAction = (typeof PDF_UNREAD_AREA_ACTIONS)[number];
+
+export type PdfUnreadPage = {
+  pageIndex: number;
+  /** In normalized displayed-page PDF points, origin bottom-left. */
+  areas: readonly PdfRect[];
+};
+
+export type PdfRasterAnonymizationResult = PdfRasterRewriteResult & {
+  /** Every page with areas that were not read; they are filled in `document`. */
+  unreadPages: readonly PdfUnreadPage[];
+  /**
+   * Every page whose pixels all have one color. It may be blank in the source,
+   * or hold something that could not be drawn.
+   */
+  emptyPageIndexes: readonly number[];
+};
+
 export const PDF_INSPECTION_ERROR_CODES = {
   documentLimitExceeded: "document-limit-exceeded",
   invalidDocument: "invalid-document",
@@ -149,6 +173,7 @@ export const PDF_RASTER_ERROR_CODES = {
   invalidContract: "invalid-contract",
   limitExceeded: "limit-exceeded",
   sourceRejected: "source-rejected",
+  unreadAreas: "unread-areas",
   verificationFailed: "verification-failed",
 } as const;
 

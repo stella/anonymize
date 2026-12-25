@@ -7,6 +7,10 @@ __pycache__/
 dist
 .turbo
 target/
+
+# The PDF reader and its OCR models are built and downloaded, then published.
+packages/document-pdf/reader/
+
 *.stlanonpkg
 default-pipeline-input.json.gz
 pipeline-language-scopes.json

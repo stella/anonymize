@@ -17,11 +17,14 @@ import {
   type PdfInspection,
   type PdfInspectionErrorCode,
   type PdfPageObservation,
+  type PdfRasterAnonymizationResult,
   type PdfRasterErrorCode,
   type PdfRasterProvider,
   type PdfRasterRewrite,
   type PdfRasterRewriteResult,
   type PdfRect,
+  type PdfUnreadAreaAction,
+  type PdfUnreadPage,
 } from "./types";
 
 export const PDF_INSPECTION_CONTRACT_VERSION = 1 as const;
@@ -62,6 +65,72 @@ export class PdfRasterError extends Error {
     super(message);
     this.name = "PdfRasterError";
     this.code = code;
+  }
+}
+
+const MAX_DESCRIBED_AREAS = 20;
+
+/**
+ * Name the unread areas for a person: `page 2: 72,640,180,655`, with the left,
+ * bottom, right and top edge of each area in points.
+ */
+export const describeUnreadPages = (
+  unreadPages: readonly PdfUnreadPage[],
+): string => {
+  let remaining = MAX_DESCRIBED_AREAS;
+  const pages: string[] = [];
+  for (const { areas, pageIndex } of unreadPages) {
+    if (remaining === 0) break;
+    const named = areas.slice(0, remaining);
+    remaining -= named.length;
+    const edges = named.map(({ bottom, left, right, top }) =>
+      [left, bottom, right, top].map(Math.round).join(","),
+    );
+    pages.push(`page ${pageIndex + 1}: ${edges.join(" and ")}`);
+  }
+  const total = unreadPages.reduce((sum, { areas }) => sum + areas.length, 0);
+  const omitted = total - MAX_DESCRIBED_AREAS;
+  if (omitted > 0) pages.push(`and ${omitted} more`);
+  return pages.join("; ");
+};
+
+const MAX_DESCRIBED_PAGES = 20;
+
+/** Name the empty pages for a person, who has to look at the original. */
+export const describeEmptyPages = (
+  emptyPageIndexes: readonly number[],
+): string => {
+  const named = emptyPageIndexes
+    .slice(0, MAX_DESCRIBED_PAGES)
+    .map((pageIndex) => pageIndex + 1)
+    .join(", ");
+  if (emptyPageIndexes.length === 1) {
+    return `page ${named} came out empty; compare it with the original`;
+  }
+  const omitted = emptyPageIndexes.length - MAX_DESCRIBED_PAGES;
+  const others = omitted > 0 ? ` and ${omitted} more` : "";
+  return `pages ${named}${others} came out empty; compare them with the original`;
+};
+
+const RGB_BYTES = 3;
+
+/** All pixels are equal when the page equals itself moved by one pixel. */
+const isOneColor = ({ buffer, byteLength, byteOffset }: Uint8Array): boolean =>
+  Buffer.from(buffer, byteOffset + RGB_BYTES, byteLength - RGB_BYTES).equals(
+    Buffer.from(buffer, byteOffset, byteLength - RGB_BYTES),
+  );
+
+/** The document was refused because parts of it were not read. */
+export class PdfUnreadAreasError extends PdfRasterError {
+  readonly unreadPages: readonly PdfUnreadPage[];
+
+  constructor(unreadPages: readonly PdfUnreadPage[]) {
+    super(
+      PDF_RASTER_ERROR_CODES.unreadAreas,
+      `unread-areas: the document was refused because OCR did not read all writing (left,bottom,right,top in points): ${describeUnreadPages(unreadPages)}`,
+    );
+    this.name = "PdfUnreadAreasError";
+    this.unreadPages = unreadPages;
   }
 }
 
@@ -155,6 +224,8 @@ export type PdfRasterObservedPageInput = {
   externalDetectionBatch?: ExternalDetectionBatch | string | undefined;
   /** User-reviewed regions in normalized displayed-page PDF points. */
   manualRegions?: readonly PdfRect[] | undefined;
+  /** Writing the OCR engine did not read, as reported by the provider. */
+  unreadAreas?: readonly PdfRect[] | undefined;
 };
 
 export type AnonymizePdfRasterOptions = {
@@ -166,6 +237,8 @@ export type AnonymizePdfRasterOptions = {
   provider: PdfRasterProvider;
   pages: readonly PdfRasterObservedPageInput[];
   fillRgb?: readonly [number, number, number] | undefined;
+  /** Default: `redact`, which fills the areas like any other finding. */
+  unreadAreas?: PdfUnreadAreaAction | undefined;
 };
 
 const sha256 = (value: Uint8Array): string =>
@@ -178,7 +251,8 @@ export const anonymizePdfRaster = ({
   provider,
   pages,
   fillRgb = [0, 0, 0],
-}: AnonymizePdfRasterOptions): PdfRasterRewriteResult => {
+  unreadAreas = "redact",
+}: AnonymizePdfRasterOptions): PdfRasterAnonymizationResult => {
   if (document.byteLength > PDF_DOCUMENT_MAX_BYTES) {
     throw new PdfRasterError(
       PDF_RASTER_ERROR_CODES.limitExceeded,
@@ -257,13 +331,21 @@ export const anonymizePdfRaster = ({
         "limit-exceeded: PDF raster pixels exceed their aggregate limit",
       );
     }
-    totalManualRegions += page.manualRegions?.length ?? 0;
+    totalManualRegions +=
+      (page.manualRegions?.length ?? 0) + (page.unreadAreas?.length ?? 0);
     if (totalManualRegions > PDF_RASTER_MAX_MANUAL_REGIONS) {
       throw new PdfRasterError(
         PDF_RASTER_ERROR_CODES.limitExceeded,
-        "limit-exceeded: PDF raster manual regions exceed their aggregate limit",
+        `limit-exceeded: PDF raster manual regions and unread areas exceed their aggregate limit of ${PDF_RASTER_MAX_MANUAL_REGIONS}; process fewer pages at a time`,
       );
     }
+  }
+  const unreadPages = pages.flatMap(
+    ({ observation, unreadAreas: areas = [] }) =>
+      areas.length === 0 ? [] : [{ areas, pageIndex: observation.pageIndex }],
+  );
+  if (unreadAreas === "refuse" && unreadPages.length > 0) {
+    throw new PdfUnreadAreasError(unreadPages);
   }
   const binding = loadNativeAnonymizeBinding();
   let requestPages: PdfRasterRewrite["pages"];
@@ -292,7 +374,10 @@ export const anonymizePdfRaster = ({
           start,
           end,
         })),
-        manualRegions: page.manualRegions ?? [],
+        manualRegions: [
+          ...(page.manualRegions ?? []),
+          ...(page.unreadAreas ?? []),
+        ],
       };
     });
   } catch {
@@ -301,7 +386,7 @@ export const anonymizePdfRaster = ({
       "detection-failed: PDF raster detection failed",
     );
   }
-  return rewritePdfRasterFromDetections({
+  const rewritten = rewritePdfRasterFromDetections({
     document,
     request: {
       contractVersion: PDF_RASTER_CONTRACT_VERSION,
@@ -312,21 +397,30 @@ export const anonymizePdfRaster = ({
     },
     pagePixels: pages.map(({ pixels }) => pixels),
   });
+  const emptyPageIndexes = pages.flatMap(({ observation, pixels }) =>
+    isOneColor(pixels) ? [observation.pageIndex] : [],
+  );
+  return { ...rewritten, emptyPageIndexes, unreadPages };
 };
 
 export { PDF_INSPECTION_ERROR_CODES } from "./types";
 export { PDF_RASTER_ERROR_CODES } from "./types";
 export { PDF_RASTER_CERTIFICATE_CONTRACT_VERSION } from "./types";
+export { PDF_UNREAD_AREA_ACTIONS } from "./types";
 export {
+  isPdfOcrLanguage,
+  PDF_DARKLINE_VERSION,
   PDF_LOCAL_PROVIDER_ERROR_CODES,
+  PDF_OCR_LANGUAGES,
   PdfLocalProviderError,
-  renderPdfWithPopplerTesseract,
+  renderPdfWithDarkline,
 } from "./local-provider";
 export type {
   LocalPdfRasterObservation,
   LocalPdfRasterPage,
   PdfLocalProviderErrorCode,
-  RenderPdfWithPopplerTesseractOptions,
+  PdfOcrLanguage,
+  RenderPdfWithDarklineOptions,
 } from "./local-provider";
 export type {
   PdfGlyphObservation,
@@ -337,6 +431,7 @@ export type {
   PdfPageObservation,
   PdfRect,
   PdfRiskInventory,
+  PdfRasterAnonymizationResult,
   PdfRasterDetection,
   PdfRasterErrorCode,
   PdfRasterPage,
@@ -344,4 +439,6 @@ export type {
   PdfRasterRewrite,
   PdfRasterRewriteCertificate,
   PdfRasterRewriteResult,
+  PdfUnreadAreaAction,
+  PdfUnreadPage,
 } from "./types";

@@ -15,6 +15,8 @@ const pdfResult = {
   pageCount: 1,
   entityCount: 1,
   mappedRegionCount: 1,
+  unreadPages: [],
+  emptyPageIndexes: [],
   structurePixelRewriteVerified: true,
   piiCleanGuaranteed: false,
 } as const satisfies AuditSafeResult;

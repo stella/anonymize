@@ -29,7 +29,7 @@ export const ANONYMIZE_ERROR_CODES = [
   "output_exists",
   /** A restore needs a durable session store that is not configured. */
   "session_unavailable",
-  /** An external tool (pdftoppm, tesseract) was missing or not executable. */
+  /** An external tool or its data was missing or could not be used. */
   "dependency_missing",
   /** An unexpected internal failure; detail is not leaked to the caller. */
   "internal_error",

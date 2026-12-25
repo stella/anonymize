@@ -7,9 +7,15 @@ import { parseArgs } from "node:util";
 import type { PreparedNativePipeline } from "@stll/anonymize";
 import {
   anonymizePdfRaster,
+  describeEmptyPages,
+  describeUnreadPages,
+  isPdfOcrLanguage,
   PDF_DOCUMENT_MAX_BYTES,
-  renderPdfWithPopplerTesseract,
+  PDF_OCR_LANGUAGES,
+  PDF_UNREAD_AREA_ACTIONS,
+  renderPdfWithDarkline,
 } from "@stll/anonymize-pdf";
+import type { PdfOcrLanguage, PdfUnreadAreaAction } from "@stll/anonymize-pdf";
 
 import { parseCountries, UsageError } from "./args";
 
@@ -38,12 +44,13 @@ type PdfCommand =
       type: "anonymize";
       inputPath: string;
       outputPath: string;
-      ocrLanguage: string;
+      ocrLanguage: PdfOcrLanguage;
       dpi: number;
       timeoutMs: number;
-      pdftoppmPath?: string | undefined;
-      tesseractPath?: string | undefined;
+      readerPath?: string | undefined;
+      ocrModelsDirectory?: string | undefined;
       fillRgb: readonly [number, number, number];
+      unreadAreas: PdfUnreadAreaAction;
       detection: PdfDetectionOptions;
       json: boolean;
       quiet: boolean;
@@ -52,22 +59,28 @@ type PdfCommand =
 const PDF_HELP = `Usage:
   anonymize pdf anonymize [options] <input.pdf>
 
-Render and OCR every page locally, run stella detection, and write a verified,
-fresh image-only PDF. The command never overwrites the input or an existing
-output and rejects symlink inputs. Searchability, accessibility, signatures,
-forms, links, metadata, attachments, and other interactive structure are
-deliberately removed.
+Render and OCR every page on this computer, run stella detection, and write a
+verified, fresh image-only PDF. The PDF reader and its OCR models are part of
+this program; nothing is downloaded. The command never overwrites the input or
+an existing output and rejects symlink inputs. Searchability, accessibility,
+signatures, forms, links, metadata, attachments, and other interactive
+structure are deliberately removed.
 
 Required options:
   -o, --output <path>          New PDF output path
-      --ocr-language <pack>    One installed Tesseract pack, e.g. "eng"
+      --ocr-language <code>    The one language to read, e.g. "cs"
 
 Provider options:
       --dpi <n>                Integer render DPI from 72 to 600 (default: 300)
-      --pdftoppm <path>        Poppler executable (default: pdftoppm on PATH)
-      --tesseract <path>       Tesseract executable (default: tesseract on PATH)
-      --timeout-ms <n>         Per-process timeout, 100-300000 (default: 120000)
+      --pdf-reader <path>      Another build of the PDF reader (default: the
+                               included one)
+      --ocr-models <dir>       OCR models (default: the included ones)
+      --timeout-ms <n>         Timeout per page, 100-300000 (default: 120000)
       --fill-rgb <r,g,b>       Destructive fill color (default: 0,0,0)
+      --unread-areas <action>  What to do with writing that OCR did not read,
+                               for example poor print, handwriting, stamps and
+                               signatures: "redact" fills it, "refuse" writes
+                               no output (default: redact)
 
 Detection options:
       --labels <list>          Comma-separated entity labels
@@ -76,13 +89,17 @@ Detection options:
       --threshold <n>          Minimum confidence score 0-1 (default: 0.3)
 
 Output options:
-      --json                   Print the aggregate verification certificate
-      --quiet                  Suppress the human-readable stderr summary
+      --json                   Print the verification certificate and the
+                               areas that were not read and the empty pages
+      --quiet                  Suppress the summary, but not the warnings about
+                               areas that were not read and empty pages
   -h, --help                   Show this help
 
-The OCR language is explicit and singular. The certificate proves a fresh
-image-only structure and requested pixel rewrite; it does not prove perfect OCR
-or detector recall and always reports piiCleanGuaranteed=false.
+OCR languages: ${PDF_OCR_LANGUAGES.join(" ")}
+
+The certificate proves a fresh image-only structure and requested pixel
+rewrite; it does not prove perfect OCR or detector recall and always reports
+piiCleanGuaranteed=false.
 `;
 
 const PDF_PARSE_CONFIG = {
@@ -92,10 +109,11 @@ const PDF_PARSE_CONFIG = {
     output: { type: "string", short: "o" },
     "ocr-language": { type: "string" },
     dpi: { type: "string" },
-    pdftoppm: { type: "string" },
-    tesseract: { type: "string" },
+    "pdf-reader": { type: "string" },
+    "ocr-models": { type: "string" },
     "timeout-ms": { type: "string" },
     "fill-rgb": { type: "string" },
+    "unread-areas": { type: "string" },
     labels: { type: "string" },
     languages: { type: "string" },
     countries: { type: "string" },
@@ -109,6 +127,26 @@ const PDF_PARSE_CONFIG = {
 const required = (value: string | undefined, flag: string): string => {
   if (!value) throw new UsageError(`${flag} is required for PDF anonymization`);
   return value;
+};
+
+const ocrLanguageOption = (value: string | undefined): PdfOcrLanguage => {
+  const language = required(value, "--ocr-language");
+  if (!isPdfOcrLanguage(language)) {
+    throw new UsageError(
+      `--ocr-language must be one of ${PDF_OCR_LANGUAGES.join(", ")}`,
+    );
+  }
+  return language;
+};
+
+const unreadAreasOption = (value = "redact"): PdfUnreadAreaAction => {
+  const action = PDF_UNREAD_AREA_ACTIONS.find((known) => known === value);
+  if (action === undefined) {
+    throw new UsageError(
+      `--unread-areas must be one of ${PDF_UNREAD_AREA_ACTIONS.join(", ")}`,
+    );
+  }
+  return action;
 };
 
 const integerOption = (
@@ -193,7 +231,7 @@ const parsePdfCommand = (argv: readonly string[]): PdfCommand => {
     type: "anonymize",
     inputPath: parsed.positionals[0],
     outputPath: required(parsed.values.output, "--output"),
-    ocrLanguage: required(parsed.values["ocr-language"], "--ocr-language"),
+    ocrLanguage: ocrLanguageOption(parsed.values["ocr-language"]),
     dpi: integerOption(parsed.values.dpi, "--dpi", 300, 72, 600),
     timeoutMs: integerOption(
       parsed.values["timeout-ms"],
@@ -202,9 +240,10 @@ const parsePdfCommand = (argv: readonly string[]): PdfCommand => {
       100,
       300_000,
     ),
-    pdftoppmPath: parsed.values.pdftoppm,
-    tesseractPath: parsed.values.tesseract,
+    readerPath: parsed.values["pdf-reader"],
+    ocrModelsDirectory: parsed.values["ocr-models"],
     fillRgb: fillOption(parsed.values["fill-rgb"]),
+    unreadAreas: unreadAreasOption(parsed.values["unread-areas"]),
     detection: {
       labels: listOption(parsed.values.labels),
       languages: listOption(parsed.values.languages),
@@ -368,13 +407,13 @@ export const runPdfCommand = async ({
   await preflight(command);
   const document = await readRegularInput(command.inputPath);
   const pipeline = await preparePipeline({ detection: command.detection });
-  const observed = await renderPdfWithPopplerTesseract({
+  const observed = await renderPdfWithDarkline({
     document,
     ocrLanguage: command.ocrLanguage,
     dpi: command.dpi,
     timeoutMs: command.timeoutMs,
-    pdftoppmPath: command.pdftoppmPath,
-    tesseractPath: command.tesseractPath,
+    readerPath: command.readerPath,
+    ocrModelsDirectory: command.ocrModelsDirectory,
   });
   const result = anonymizePdfRaster({
     document,
@@ -382,14 +421,28 @@ export const runPdfCommand = async ({
     provider: observed.provider,
     pages: observed.pages,
     fillRgb: command.fillRgb,
+    unreadAreas: command.unreadAreas,
   });
+  const { certificate, emptyPageIndexes, unreadPages } = result;
   await publishNewFile(command.outputPath, result.document);
   if (command.json) {
-    process.stdout.write(`${JSON.stringify(result.certificate, null, 2)}\n`);
+    process.stdout.write(
+      `${JSON.stringify({ ...certificate, emptyPageIndexes, unreadPages }, null, 2)}\n`,
+    );
+  }
+  if (unreadPages.length > 0) {
+    process.stderr.write(
+      `anonymize: warning: OCR did not read all writing. These areas are filled in the output (left,bottom,right,top in points): ${describeUnreadPages(unreadPages)}\n`,
+    );
+  }
+  if (emptyPageIndexes.length > 0) {
+    process.stderr.write(
+      `anonymize: warning: ${describeEmptyPages(emptyPageIndexes)}\n`,
+    );
   }
   if (!command.quiet) {
     process.stderr.write(
-      `anonymize: PDF anonymized: ${result.certificate.pageCount} pages, ${result.certificate.detectionCount} detections, PII-clean guarantee=false\n`,
+      `anonymize: PDF anonymized: ${certificate.pageCount} pages, ${certificate.detectionCount} detections, PII-clean guarantee=false\n`,
     );
   }
 };

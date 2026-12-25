@@ -159,9 +159,8 @@ status rather than document contents or plaintext mappings.
 
 The server requires Node.js 22+. It supports text, DOCX, PDF, and
 provider-neutral external-detection sidecars for text. Encrypted durable
-sessions are optional and currently limited to macOS and Linux. PDF tools need
-local Poppler and Tesseract installations; their executable paths can be set at
-server startup. Read the [MCP guide](packages/mcp/README.md) before enabling
+sessions are optional and currently limited to macOS and Linux. PDF tools
+include their own renderer and OCR models. Read the [MCP guide](packages/mcp/README.md) before enabling
 durable sessions or document tools; it defines path, permission, key, archive,
 and failure boundaries.
 
@@ -187,8 +186,9 @@ coverage contract.
 PDF inspection is available in Node.js, Python, and WASM. Node.js and Python
 both expose the destructive raster contract, which requires complete rendered
 page pixels, OCR text, and glyph geometry. The Node.js package can produce
-those observations with separately installed Poppler and Tesseract; the CLI
-and MCP server use that adapter. Python callers must supply observations and
+those observations with an
+[included renderer and OCR](packages/document-pdf/README.md#rendering-and-ocr-on-this-computer)
+that runs on the same computer; the CLI and MCP server use it. Python callers must supply observations and
 pixels from their own renderer/OCR boundary.
 
 The output is a new image-only PDF. Source PDF objects are not copied and black
@@ -197,6 +197,8 @@ searchability, accessibility, links, forms, signatures, metadata, attachments,
 and other interactive features. Verification proves the fresh output structure
 and requested pixel rewrite; it cannot prove perfect OCR or PII detection
 recall. The certificate therefore never claims that the output is PII-free.
+It also looks for writing that OCR did not read. These areas
+are filled and listed in the result, or the document is refused.
 See [`@stll/anonymize-pdf`](packages/document-pdf/README.md) for the inspection,
 rendering, OCR, resource-limit, and verification contracts.
 
