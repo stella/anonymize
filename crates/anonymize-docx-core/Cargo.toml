@@ -23,7 +23,7 @@ workspace = true
 workspace = true
 
 [dependencies]
-quick-xml = "0.43"
+quick-xml = "0.42"
 roxmltree = "0.21"
 percent-encoding = "2.3"
 stella-docx-kernel = "0.59.0"

@@ -643,17 +643,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "fancy-regex"
-version = "0.22.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1996b6de38a7c9efb92dddfc0f5da1a909aa1bee8a91641da1372caa861157b7"
-dependencies = [
- "bit-set 0.8.0",
- "regex-automata",
- "regex-syntax",
-]
-
-[[package]]
 name = "fastrand"
 version = "2.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1746,15 +1735,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "quick-xml"
-version = "0.43.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d2163a4eb88ec81db00536d33b0a98bc395555c95c6df9da1e5e12b9733b40d7"
-dependencies = [
- "memchr",
-]
-
-[[package]]
 name = "quote"
 version = "1.0.47"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2340,7 +2320,7 @@ version = "5.0.1"
 dependencies = [
  "bon",
  "chacha20poly1305",
- "fancy-regex 0.22.0",
+ "fancy-regex",
  "getrandom",
  "insta",
  "proptest",
@@ -2364,7 +2344,7 @@ name = "stella-anonymize-docx-core"
 version = "5.0.1"
 dependencies = [
  "percent-encoding",
- "quick-xml 0.43.0",
+ "quick-xml",
  "roxmltree",
  "serde",
  "serde_json",
@@ -2459,7 +2439,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b6ee2d7f1f77fffd9e0d645f5454108ce23945316e828729117a39c1bcdb7a65"
 dependencies = [
  "miniz_oxide 0.9.1",
- "quick-xml 0.42.0",
+ "quick-xml",
  "rawzip",
  "thiserror",
  "unicode-script",
@@ -2485,7 +2465,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "27ee3c332d748a58bf260e3824d08e184182a537d6a4d5edc84aaebd6af528ba"
 dependencies = [
  "bon",
- "fancy-regex 0.21.0",
+ "fancy-regex",
  "regex",
  "regex-automata",
  "regex-syntax",
