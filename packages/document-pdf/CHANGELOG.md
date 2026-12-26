@@ -1,5 +1,13 @@
 # @stll/anonymize-pdf
 
+## 5.0.2
+
+### Patch Changes
+
+- [#742](https://github.com/stella/anonymize/pull/742) [`51bbb4d`](https://github.com/stella/anonymize/commit/51bbb4d23efc31529b22f941b834ba6262d63e06) Thanks [@jan-kubica](https://github.com/jan-kubica)! - Refresh the Rust dependencies, including `stella-docx-kernel` 0.59.
+- Updated dependencies [[`51bbb4d`](https://github.com/stella/anonymize/commit/51bbb4d23efc31529b22f941b834ba6262d63e06)]:
+  - @stll/anonymize@5.0.2
+
 ## 5.0.1
 
 ### Patch Changes

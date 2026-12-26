@@ -1,5 +1,14 @@
 # @stll/anonymize-mcp
 
+## 5.0.2
+
+### Patch Changes
+
+- Updated dependencies [[`51bbb4d`](https://github.com/stella/anonymize/commit/51bbb4d23efc31529b22f941b834ba6262d63e06)]:
+  - @stll/anonymize@5.0.2
+  - @stll/anonymize-docx@5.0.2
+  - @stll/anonymize-pdf@5.0.2
+
 ## 5.0.1
 
 ### Patch Changes

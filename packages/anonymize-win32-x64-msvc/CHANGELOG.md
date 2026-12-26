@@ -1,5 +1,9 @@
 # @stll/anonymize-win32-x64-msvc
 
+## 5.0.2
+
+No changes in this release.
+
 ## 5.0.1
 
 No changes in this release.
