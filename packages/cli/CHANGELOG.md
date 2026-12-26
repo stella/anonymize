@@ -1,5 +1,15 @@
 # @stll/anonymize-cli
 
+## 5.0.2
+
+### Patch Changes
+
+- [#740](https://github.com/stella/anonymize/pull/740) [`8dac655`](https://github.com/stella/anonymize/commit/8dac655f7b6b31208c3bf0d74959356cfd29f39b) Thanks [@jan-kubica](https://github.com/jan-kubica)! - Use the SDK pipeline result directly for single and batch text input. Keep the existing CLI output format.
+- Updated dependencies [[`51bbb4d`](https://github.com/stella/anonymize/commit/51bbb4d23efc31529b22f941b834ba6262d63e06)]:
+  - @stll/anonymize@5.0.2
+  - @stll/anonymize-docx@5.0.2
+  - @stll/anonymize-pdf@5.0.2
+
 ## 5.0.1
 
 ### Patch Changes
