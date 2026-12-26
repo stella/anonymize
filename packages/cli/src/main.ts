@@ -11,13 +11,13 @@ import { basename, dirname, join, relative, resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
 
 import type {
+  createNativePipelineFromConfig,
   deanonymise,
   Dictionaries,
   exportRedactionKey,
-  NativeAnonymizeBinding,
+  loadNativeAnonymizeBinding,
   NativeOperatorConfig,
-  NativePipelineBuildOptions,
-  OperatorType,
+  NativePipelineEntity,
   PipelineConfig,
   PreparedNativePipeline,
 } from "@stll/anonymize";
@@ -69,10 +69,8 @@ import {
 export type AnonymizeApi = {
   deanonymise: typeof deanonymise;
   exportRedactionKey: typeof exportRedactionKey;
-  createNativePipelineFromConfig: (
-    options: NativePipelineBuildOptions,
-  ) => Promise<NativeCliPipeline>;
-  loadNativeAnonymizeBinding: () => NativeAnonymizeBinding;
+  createNativePipelineFromConfig: typeof createNativePipelineFromConfig;
+  loadNativeAnonymizeBinding: typeof loadNativeAnonymizeBinding;
 };
 
 /**
@@ -277,33 +275,7 @@ const runPool = async <T>(
   await Promise.all(Array.from({ length: count }, worker));
 };
 
-type CliEntity = {
-  start: number;
-  end: number;
-  label: string;
-  text: string;
-  score: number;
-  source: string;
-};
-
-type CliRedactionResult = {
-  redactedText: string;
-  redactionMap: Map<string, string>;
-  operatorMap: Map<string, OperatorType>;
-  entityCount: number;
-};
-
-type NativeCliPipeline = DocxCliPipeline & {
-  warmLazyRegex?: () => void;
-  redactTextWithCallerDetections: PreparedNativePipeline["redactTextWithCallerDetections"];
-  redactText: (
-    fullText: string,
-    operators?: NativeOperatorConfig,
-  ) => {
-    resolvedEntities: CliEntity[];
-    redaction: CliRedactionResult;
-  };
-};
+type TextCliPipeline = Pick<PreparedNativePipeline, "redactText">;
 
 // Short aliases for the canonical multi-word labels so that
 // `--labels person,email,iban` works without quoting the space
@@ -618,7 +590,7 @@ const guardWriteTargets = (
   }
 };
 
-const summarize = (entities: readonly CliEntity[]): string => {
+const summarize = (entities: readonly NativePipelineEntity[]): string => {
   const counts = new Map<string, number>();
   for (const entity of entities) {
     counts.set(entity.label, (counts.get(entity.label) ?? 0) + 1);
@@ -643,11 +615,11 @@ type SingleInput = {
 
 const runAnonymiseSingle = async (
   opts: CliOptions,
-  runtime: CliRuntime,
+  pipeline: TextCliPipeline,
   api: AnonymizeApi,
   input: SingleInput,
 ): Promise<void> => {
-  const { entities, redaction } = await runtime.redact(
+  const { resolvedEntities: entities, redaction } = pipeline.redactText(
     input.text,
     buildOperatorConfig(opts),
   );
@@ -710,7 +682,7 @@ type BatchOutcome = { processed: number; failed: number };
 
 const runAnonymiseBatch = async (
   opts: CliOptions,
-  runtime: CliRuntime,
+  pipeline: TextCliPipeline,
   output: string,
   jobs: readonly FileJob[],
   skipped: number,
@@ -723,7 +695,7 @@ const runAnonymiseBatch = async (
     const outputPath = join(output, job.outputRelative);
     try {
       const text = await readFile(job.path, "utf8");
-      const { entities, redaction } = await runtime.redact(
+      const { resolvedEntities: entities, redaction } = pipeline.redactText(
         text,
         operatorConfig,
       );
@@ -777,11 +749,11 @@ const runAnonymise = async (
     const [input] = await readInputs(scoped.files);
     if (!input) throw new UsageError("no input to anonymize");
     guardWriteTargets([], collectSingleTargets(scoped));
-    const runtime = await prepareCliRuntime(
+    const pipeline = await prepareNativeCliPipeline(
       api,
       await buildPipelineConfig(scoped, loadDictionaries),
     );
-    await runAnonymiseSingle(scoped, runtime, api, {
+    await runAnonymiseSingle(scoped, pipeline, api, {
       text: input.text,
       outputPath: scoped.output,
       source: "stdin",
@@ -800,11 +772,11 @@ const runAnonymise = async (
     const [job] = jobs;
     if (!job) throw new UsageError("no input to anonymize");
     guardWriteTargets([job.path], collectSingleTargets(scoped));
-    const runtime = await prepareCliRuntime(
+    const pipeline = await prepareNativeCliPipeline(
       api,
       await buildPipelineConfig(scoped, loadDictionaries),
     );
-    await runAnonymiseSingle(scoped, runtime, api, {
+    await runAnonymiseSingle(scoped, pipeline, api, {
       text: await readFile(job.path, "utf8"),
       outputPath: scoped.output,
       source: job.path,
@@ -838,11 +810,11 @@ const runAnonymise = async (
     })),
   );
 
-  const runtime = await prepareCliRuntime(
+  const pipeline = await prepareNativeCliPipeline(
     api,
     await buildPipelineConfig(scoped, loadDictionaries),
   );
-  await runAnonymiseBatch(scoped, runtime, output, jobs, skipped);
+  await runAnonymiseBatch(scoped, pipeline, output, jobs, skipped);
 };
 
 /** Write targets for a single-input run: --output and --key. */
@@ -859,41 +831,17 @@ const collectSingleTargets = (
   return targets;
 };
 
-type CliRuntime = {
-  redact: (
-    fullText: string,
-    operators: NativeOperatorConfig,
-  ) => Promise<{ entities: CliEntity[]; redaction: CliRedactionResult }>;
-};
-
 const prepareNativeCliPipeline = async (
   api: AnonymizeApi,
   config: PipelineConfig,
-): Promise<NativeCliPipeline> => {
+) => {
   const pipeline = await api.createNativePipelineFromConfig({
     binding: api.loadNativeAnonymizeBinding(),
     config,
     gazetteerEntries: [],
   });
-  pipeline.warmLazyRegex?.();
+  pipeline.warmLazyRegex();
   return pipeline;
-};
-
-const prepareCliRuntime = async (
-  api: AnonymizeApi,
-  config: PipelineConfig,
-): Promise<CliRuntime> => {
-  const pipeline = await prepareNativeCliPipeline(api, config);
-  return {
-    redact: (fullText, operators) =>
-      new Promise((resolveRedaction) => {
-        const result = pipeline.redactText(fullText, operators);
-        resolveRedaction({
-          entities: result.resolvedEntities,
-          redaction: result.redaction,
-        });
-      }),
-  };
 };
 
 /**
