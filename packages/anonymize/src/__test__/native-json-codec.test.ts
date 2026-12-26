@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { readFileSync } from "node:fs";
 
 import { parseNativePreparedSearchConfig } from "../native-config-codec";
@@ -190,7 +190,7 @@ describe("native JSON boundaries", () => {
     }
   });
 
-  test("every native optional lane accepts null across subsets", () => {
+  test("every native optional lane accepts null across subsets", async () => {
     const rust = readFileSync(
       new URL(
         "../../../../crates/anonymize-adapter-contract/src/types.rs",
@@ -210,7 +210,7 @@ describe("native JSON boundaries", () => {
     const sliceFields = optionalFields("BindingPreparedSearchSlices");
     expect(rootFields.length).toBeGreaterThan(15);
     expect(sliceFields).toHaveLength(9);
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.subarray(rootFields),
         fc.subarray(sliceFields),

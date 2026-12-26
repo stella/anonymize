@@ -32,7 +32,7 @@
     "@openredaction/core": "2.0.4",
     "@stll/anonymize": "workspace:^",
     "@stll/anonymize-data": "^0.0.10",
-    "hyparquet": "1.35.2"
+    "hyparquet": "1.35.3"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
