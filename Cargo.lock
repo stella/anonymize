@@ -2428,9 +2428,9 @@ dependencies = [
 
 [[package]]
 name = "stella-docx-kernel"
-version = "0.55.5"
+version = "0.59.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8cf5ffeb0d305a3a143585f86697380b85ac412ff8980ec30b66c81e8ad8f98a"
+checksum = "f7b32a98d3389cb39a5c25c1564e95d0d6e40ef8b1f00bd21fd107a71a44a722"
 dependencies = [
  "miniz_oxide 0.9.1",
  "quick-xml",
