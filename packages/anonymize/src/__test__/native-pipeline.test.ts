@@ -13,7 +13,7 @@
  * - Language scope is applied end-to-end through the new Rust path.
  */
 import { describe, expect, test } from "bun:test";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import { createPipelineContext } from "../context";
 import { applyPipelineLanguageScope } from "../language-scope";
@@ -85,7 +85,7 @@ describe("prepareNativePipelineConfig", () => {
       Object.hasOwn(laneMap, key);
     const lanes = Object.keys(laneMap).filter(isLane);
     await fc.assert(
-      fc.asyncProperty(fc.subarray(lanes), async (enabled) => {
+      fc.property(fc.subarray(lanes), async (enabled) => {
         const config = baseConfig();
         for (const lane of lanes) config[lane] = enabled.includes(lane);
         const prepared = await prepareNativePipelineConfig({ binding, config });
