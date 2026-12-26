@@ -36,7 +36,7 @@ jobs:
         # nextest is the test runner used by cargo-mutants. taiki-e/install-action
         # verifies release checksums, unlike a raw `curl | tar`. Version-pinned
         # for reproducibility, matching the exact-version pins above.
-        uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
+        uses: taiki-e/install-action@8ec25d6ca4de8cb6c8261af8377a9b9bab4fa112 # v2.91.5
         with:
           tool: nextest@0.9.151,cargo-mutants@27.1.0
 
