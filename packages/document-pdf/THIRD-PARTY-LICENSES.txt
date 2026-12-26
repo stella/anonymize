@@ -10,21 +10,21 @@ adler2 2.0.1: 0BSD OR MIT OR Apache-2.0
 aho-corasick 1.1.5: Unlicense OR MIT
 alloc-no-stdlib 2.0.4: BSD-3-Clause
 alloc-stdlib 0.2.4: BSD-3-Clause
-allocator-api2 0.2.21: MIT OR Apache-2.0
-arrayvec 0.7.8: MIT OR Apache-2.0
+allocator-api2 0.2.22: MIT OR Apache-2.0
+arrayvec 0.7.9: MIT OR Apache-2.0
 bitflags 2.13.2: MIT OR Apache-2.0
-blake3 1.8.7: CC0-1.0 OR Apache-2.0 OR Apache-2.0 WITH LLVM-exception
+blake3 1.8.9: CC0-1.0 OR Apache-2.0 OR Apache-2.0 WITH LLVM-exception
 brotli 8.0.4: BSD-3-Clause AND MIT
 brotli-decompressor 5.0.3: BSD-3-Clause/MIT
-bumpalo 3.20.3: MIT OR Apache-2.0
+bumpalo 3.20.4: MIT OR Apache-2.0
 bytemuck 1.25.2: Zlib OR Apache-2.0 OR MIT
 bytemuck_derive 1.12.1: Zlib OR Apache-2.0 OR MIT
 cap 0.1.2: MIT OR Apache-2.0
 cfg-if 1.0.5: MIT OR Apache-2.0
 color 0.3.3: Apache-2.0 OR MIT
-constant_time_eq 0.4.2: CC0-1.0 OR MIT-0 OR Apache-2.0
-cpufeatures 0.3.1: MIT OR Apache-2.0
-crc32fast 1.5.4: MIT OR Apache-2.0
+constant_time_eq 0.6.2: CC0-1.0 OR MIT-0 OR Apache-2.0
+cpufeatures 0.3.2: MIT OR Apache-2.0
+crc32fast 1.5.6: MIT OR Apache-2.0
 crossbeam-channel 0.5.17: MIT OR Apache-2.0
 crossbeam-deque 0.8.8: MIT OR Apache-2.0
 crossbeam-epoch 0.9.21: MIT OR Apache-2.0
@@ -37,7 +37,7 @@ euclid 0.22.14: MIT OR Apache-2.0
 fastrand 2.5.0: Apache-2.0 OR MIT
 fdeflate 0.3.7: MIT OR Apache-2.0
 fearless_simd 0.7.0: Apache-2.0 OR MIT
-fearless_simd 1.3.0: Apache-2.0 OR MIT
+fearless_simd 1.4.0: Apache-2.0 OR MIT
 flate2 1.1.11: MIT OR Apache-2.0
 foldhash 0.2.0: Zlib
 font-types 0.12.7: MIT OR Apache-2.0
@@ -52,7 +52,7 @@ futures-util 0.3.34: MIT OR Apache-2.0
 getrandom 0.4.4: MIT OR Apache-2.0
 glifo 0.4.0: Apache-2.0 OR MIT
 guillotiere 0.7.0: MIT/Apache-2.0
-hashbrown 0.17.1: MIT OR Apache-2.0
+hashbrown 0.17.2: MIT OR Apache-2.0
 hayro-ccitt 0.5.0: Apache-2.0 OR MIT
 hayro-cmap 0.1.1: Apache-2.0 OR MIT
 hayro-font 0.5.0: Apache-2.0 OR MIT
@@ -64,16 +64,16 @@ hayro-syntax 0.9.0: Apache-2.0 OR MIT
 hermit-abi 0.5.3: MIT OR Apache-2.0
 itoa 1.0.19: MIT OR Apache-2.0
 js-sys 0.3.107: MIT OR Apache-2.0
-kurbo 0.13.1: Apache-2.0 OR MIT
-libc 0.2.191: MIT OR Apache-2.0
+kurbo 0.13.2: Apache-2.0 OR MIT
+libc 0.2.192: MIT OR Apache-2.0
 libloading 0.8.9: ISC
 linebender_resource_handle 0.1.1: Apache-2.0 OR MIT
 log 0.4.35: MIT OR Apache-2.0
-memchr 2.8.3: Unlicense OR MIT
+memchr 2.8.4: Unlicense OR MIT
 memmap2 0.9.12: MIT OR Apache-2.0
 miniz_oxide 0.8.9: MIT OR Zlib OR Apache-2.0
 miniz_oxide 0.9.1: MIT OR Zlib OR Apache-2.0
-moxcms 0.8.1: BSD-3-Clause OR Apache-2.0
+moxcms 0.8.2: BSD-3-Clause OR Apache-2.0
 num-traits 0.2.19: MIT OR Apache-2.0
 num_cpus 1.17.0: MIT OR Apache-2.0
 objc2 0.6.5: MIT
@@ -86,18 +86,18 @@ objc2-io-surface 0.3.2: Zlib OR Apache-2.0 OR MIT
 objc2-vision 0.3.2: Zlib OR Apache-2.0 OR MIT
 once_cell 1.21.4: MIT OR Apache-2.0
 ordered-channel 1.2.0: MIT OR Apache-2.0
-parlance 0.1.1: Apache-2.0 OR MIT
+parlance 0.1.2: Apache-2.0 OR MIT
 peniko 0.6.1: Apache-2.0 OR MIT
 phf 0.13.1: MIT
 phf_generator 0.13.1: MIT
 phf_macros 0.13.1: MIT
 phf_shared 0.13.1: MIT
-pic-scale 0.7.14: BSD-3-Clause OR Apache-2.0
+pic-scale 0.7.17: BSD-3-Clause OR Apache-2.0
 pin-project-lite 0.2.19: Apache-2.0 OR MIT
 png 0.18.1: MIT OR Apache-2.0
 polycool 0.4.0: MIT OR Apache-2.0
 proc-macro2 1.0.107: MIT OR Apache-2.0
-pxfm 0.1.30: BSD-3-Clause OR Apache-2.0
+pxfm 0.2.2: BSD-3-Clause OR Apache-2.0
 quote 1.0.47: MIT OR Apache-2.0
 r-efi 7.2.0: MIT OR Apache-2.0 OR LGPL-2.1-or-later
 rand_core 0.10.1: MIT OR Apache-2.0
@@ -121,7 +121,7 @@ rten-shape-inference 0.28.0: MIT OR Apache-2.0
 rten-simd 0.28.0: MIT OR Apache-2.0
 rten-tensor 0.28.0: MIT OR Apache-2.0
 rten-vecmath 0.28.0: MIT OR Apache-2.0
-rustc-hash 2.1.3: Apache-2.0 OR MIT
+rustc-hash 2.1.5: Apache-2.0 OR MIT
 self_cell 1.3.0: Apache-2.0 OR GPL-2.0-only
 serde 1.0.230: MIT OR Apache-2.0
 serde_core 1.0.230: MIT OR Apache-2.0
@@ -133,7 +133,7 @@ siphasher 1.0.5: MIT OR Apache-2.0
 skrifa 0.44.0: MIT OR Apache-2.0
 skrifa 0.49.0: MIT OR Apache-2.0
 slab 0.4.12: MIT
-smallvec 1.16.6: MIT OR Apache-2.0
+smallvec 1.16.7: MIT OR Apache-2.0
 stable_deref_trait 1.2.1: MIT OR Apache-2.0
 syn 2.0.119: MIT OR Apache-2.0
 syn 3.0.10: MIT OR Apache-2.0
@@ -168,9 +168,9 @@ yoke 0.8.4: Unicode-3.0
 yoke-derive 0.8.4: Unicode-3.0
 zerofrom 0.1.8: Unicode-3.0
 zerofrom-derive 0.1.8: Unicode-3.0
-zlib-rs 0.6.8: Zlib
+zlib-rs 0.6.10: Zlib
 zmij 1.0.23: MIT
-zune-core 0.5.3: MIT OR Apache-2.0 OR Zlib
+zune-core 0.5.5: MIT OR Apache-2.0 OR Zlib
 zune-jpeg 0.5.15: MIT OR Apache-2.0 OR Zlib
 
 ==============================================================================
@@ -178,7 +178,7 @@ ab_glyph_rasterizer 0.1.10
 color 0.3.3
 fdeflate 0.3.7
 fearless_simd 0.7.0
-fearless_simd 1.3.0
+fearless_simd 1.4.0
 hayro-ccitt 0.5.0
 hayro-cmap 0.1.1
 hayro-font 0.5.0
@@ -597,7 +597,7 @@ limitations under the License.
 
 ==============================================================================
 adler2 2.0.1
-allocator-api2 0.2.21
+allocator-api2 0.2.22
 cap 0.1.2
 fastrand 2.5.0
 hermit-abi 0.5.3
@@ -606,7 +606,7 @@ once_cell 1.21.4
 pin-project-lite 0.2.19
 proc-macro2 1.0.107
 quote 1.0.47
-rustc-hash 2.1.3
+rustc-hash 2.1.5
 serde 1.0.230
 serde_core 1.0.230
 serde_derive 1.0.230
@@ -646,7 +646,7 @@ DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
 aho-corasick 1.1.5
-memchr 2.8.3
+memchr 2.8.4
 ------------------------------------------------------------------------------
 
 This project is dual-licensed under the Unlicense and MIT licenses.
@@ -655,7 +655,7 @@ You may use this code under the terms of either license.
 
 ==============================================================================
 aho-corasick 1.1.5
-memchr 2.8.3
+memchr 2.8.4
 ------------------------------------------------------------------------------
 
 The MIT License (MIT)
@@ -682,7 +682,7 @@ THE SOFTWARE.
 
 ==============================================================================
 aho-corasick 1.1.5
-memchr 2.8.3
+memchr 2.8.4
 ------------------------------------------------------------------------------
 
 This is free and unencumbered software released into the public domain.
@@ -731,14 +731,14 @@ Redistribution and use in source and binary forms, with or without modification,
 THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ==============================================================================
-allocator-api2 0.2.21
-constant_time_eq 0.4.2
+allocator-api2 0.2.22
+constant_time_eq 0.6.2
 glifo 0.4.0
 itoa 1.0.19
-libc 0.2.191
+libc 0.2.192
 proc-macro2 1.0.107
 quote 1.0.47
-rustc-hash 2.1.3
+rustc-hash 2.1.5
 serde 1.0.230
 serde_core 1.0.230
 serde_derive 1.0.230
@@ -929,9 +929,9 @@ TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
 END OF TERMS AND CONDITIONS
 
 ==============================================================================
-arrayvec 0.7.8
+arrayvec 0.7.9
 bitflags 2.13.2
-bumpalo 3.20.3
+bumpalo 3.20.4
 cfg-if 1.0.5
 crossbeam-channel 0.5.17
 crossbeam-deque 0.8.8
@@ -943,14 +943,14 @@ euclid 0.22.14
 fastrand 2.5.0
 flate2 1.1.11
 fontique 0.12.0
-hashbrown 0.17.1
+hashbrown 0.17.2
 hermit-abi 0.5.3
 js-sys 0.3.107
 log 0.4.35
 num-traits 0.2.19
 num_cpus 1.17.0
 once_cell 1.21.4
-parlance 0.1.1
+parlance 0.1.2
 png 0.18.1
 rayon 1.12.0
 rayon-core 1.13.0
@@ -959,7 +959,7 @@ regex-automata 0.4.19
 regex-syntax 0.8.12
 roxmltree 0.21.3
 similar 2.7.0
-smallvec 1.16.6
+smallvec 1.16.7
 stable_deref_trait 1.2.1
 thread_local 1.1.10
 unicode-normalization 0.1.26
@@ -1172,7 +1172,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 
 ==============================================================================
-arrayvec 0.7.8
+arrayvec 0.7.9
 ------------------------------------------------------------------------------
 
 Copyright (c) Ulrik Sverdrup "bluss" 2015-2023
@@ -1237,7 +1237,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
-blake3 1.8.7
+blake3 1.8.9
 ------------------------------------------------------------------------------
 
 Apache License
@@ -1443,7 +1443,7 @@ Apache License
    limitations under the License.
 
 ==============================================================================
-blake3 1.8.7
+blake3 1.8.9
 ------------------------------------------------------------------------------
 
 Apache License
@@ -1666,8 +1666,8 @@ the License, but only in their entirety and only with respect to the Combined
 Software.
 
 ==============================================================================
-blake3 1.8.7
-constant_time_eq 0.4.2
+blake3 1.8.9
+constant_time_eq 0.6.2
 ------------------------------------------------------------------------------
 
 Creative Commons Legal Code
@@ -1817,7 +1817,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ==============================================================================
-bumpalo 3.20.3
+bumpalo 3.20.4
 ------------------------------------------------------------------------------
 
 Copyright (c) 2019 Nick Fitzgerald
@@ -2213,7 +2213,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ==============================================================================
-constant_time_eq 0.4.2
+constant_time_eq 0.6.2
 ------------------------------------------------------------------------------
 
 Permission is hereby granted, free of charge, to any person obtaining a
@@ -2232,7 +2232,7 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
-cpufeatures 0.3.1
+cpufeatures 0.3.2
 ------------------------------------------------------------------------------
 
 Apache License
@@ -2438,7 +2438,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 
 ==============================================================================
-cpufeatures 0.3.1
+cpufeatures 0.3.2
 ------------------------------------------------------------------------------
 
 Copyright (c) 2020-2026 The RustCrypto Project Developers
@@ -2468,7 +2468,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
-crc32fast 1.5.4
+crc32fast 1.5.6
 ------------------------------------------------------------------------------
 
 Apache License
@@ -2674,7 +2674,7 @@ Apache License
    limitations under the License.
 
 ==============================================================================
-crc32fast 1.5.4
+crc32fast 1.5.6
 ------------------------------------------------------------------------------
 
 MIT License
@@ -3334,7 +3334,7 @@ limitations under the License.
 
 ==============================================================================
 dispatch2 0.3.1
-kurbo 0.13.1
+kurbo 0.13.2
 objc2-core-foundation 0.3.2
 objc2-core-graphics 0.3.2
 objc2-core-text 0.3.2
@@ -3358,7 +3358,7 @@ rten-vecmath 0.28.0
 self_cell 1.3.0
 siphasher 1.0.5
 tinyvec 1.13.3
-zune-core 0.5.3
+zune-core 0.5.5
 zune-jpeg 0.5.15
 Rust standard library, copyright The Rust Project contributors
 ------------------------------------------------------------------------------
@@ -3721,8 +3721,8 @@ DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
 fearless_simd 0.7.0
-fearless_simd 1.3.0
-kurbo 0.13.1
+fearless_simd 1.4.0
+kurbo 0.13.2
 peniko 0.6.1
 polycool 0.4.0
 ------------------------------------------------------------------------------
@@ -4508,7 +4508,7 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
-hashbrown 0.17.1
+hashbrown 0.17.2
 ------------------------------------------------------------------------------
 
 Copyright (c) 2016 Amanieu d'Antras
@@ -4744,7 +4744,7 @@ For more information, please see
 http://creativecommons.org/publicdomain/zero/1.0/
 
 ==============================================================================
-libc 0.2.191
+libc 0.2.192
 ------------------------------------------------------------------------------
 
 Copyright (c) The Rust Project Developers
@@ -5109,9 +5109,9 @@ Permission is granted to anyone to use this software for any purpose, including 
 3. This notice may not be removed or altered from any source distribution.
 
 ==============================================================================
-moxcms 0.8.1
-pic-scale 0.7.14
-pxfm 0.1.30
+moxcms 0.8.2
+pic-scale 0.7.17
+pxfm 0.2.2
 ------------------------------------------------------------------------------
 
 Apache License
@@ -5317,9 +5317,9 @@ Apache License
    limitations under the License.
 
 ==============================================================================
-moxcms 0.8.1
-pic-scale 0.7.14
-pxfm 0.1.30
+moxcms 0.8.2
+pic-scale 0.7.17
+pxfm 0.2.2
 ------------------------------------------------------------------------------
 
 Copyright (c) Radzivon Bartoshyk. All rights reserved.
@@ -5414,7 +5414,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
-parlance 0.1.1
+parlance 0.1.2
 ------------------------------------------------------------------------------
 
 Copyright 2020 the Parley Authors
@@ -5975,7 +5975,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
-smallvec 1.16.6
+smallvec 1.16.7
 ------------------------------------------------------------------------------
 
 Copyright (c) 2018 The Servo Project Developers
@@ -6772,7 +6772,7 @@ Portions of ICU4X may have been adapted from ICU4C and/or ICU4J.
 ICU 1.8.1 to ICU 57.1 © 1995-2016 International Business Machines Corporation and others.
 
 ==============================================================================
-zlib-rs 0.6.8
+zlib-rs 0.6.10
 ------------------------------------------------------------------------------
 
 (C) 2024 Trifecta Tech Foundation
@@ -6796,7 +6796,7 @@ freely, subject to the following restrictions:
 3. This notice may not be removed or altered from any source distribution.
 
 ==============================================================================
-zune-core 0.5.3
+zune-core 0.5.5
 zune-jpeg 0.5.15
 ------------------------------------------------------------------------------
 
@@ -6823,7 +6823,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ==============================================================================
-zune-core 0.5.3
+zune-core 0.5.5
 zune-jpeg 0.5.15
 ------------------------------------------------------------------------------
 
