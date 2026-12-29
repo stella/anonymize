@@ -129,7 +129,7 @@
     "fast-check": "^5.0.1",
     "fflate": "^0.8.4",
     "playwright-core": "1.66.1",
-    "vite": "^8.4.4",
+    "vite": "^8.4.6",
     "@stll/typescript-config": "0.10.0",
     "@types/node": "26.6.12"
   }
