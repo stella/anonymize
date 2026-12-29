@@ -6,7 +6,7 @@ import { mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { dirname, extname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import puppeteer from "puppeteer-core";
+import { chromium } from "playwright-core";
 import { build } from "vite";
 
 import stllAnonymizeWasm from "../wasm/dist/vite.mjs";
@@ -21,7 +21,6 @@ const contentTypes = new Map([
 ]);
 const executablePath = [
   process.env.CHROME_BIN,
-  process.env.PUPPETEER_EXECUTABLE_PATH,
   "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
   "/usr/bin/google-chrome-stable",
   "/usr/bin/chromium",
@@ -71,7 +70,7 @@ await writeFile(
 
 let browser;
 try {
-  browser = await puppeteer.launch({
+  browser = await chromium.launch({
     executablePath,
     headless: true,
     timeout,

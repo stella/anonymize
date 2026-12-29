@@ -8,7 +8,7 @@
  * fails if any runtime/smoke pair fails.
  *
  * The browser loader is covered separately by `smoke-wasm-browser.mjs`
- * (puppeteer); it is not a non-browser runtime and is intentionally excluded.
+ * (Playwright); it is not a non-browser runtime and is intentionally excluded.
  */
 import { spawnSync } from "node:child_process";
 import { dirname, join } from "node:path";

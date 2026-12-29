@@ -22,9 +22,9 @@ import { existsSync, readFileSync } from "node:fs";
  *     `bun run build:wasm-assets` (produces `wasm/dist/wasm.mjs` and
  *     `wasm/dist/native/`).
  *   - A system Chrome/Chromium is available. Locally that is the macOS app; on
- *     GitHub ubuntu runners it is `google-chrome-stable`. Set CHROME_BIN or
- *     PUPPETEER_EXECUTABLE_PATH to override. We use `puppeteer-core` (no bundled
- *     browser download) to keep CI light.
+ *     GitHub ubuntu runners it is `google-chrome-stable`. Set CHROME_BIN to
+ *     override. We use `playwright-core` (no bundled browser download) to keep
+ *     CI light.
  *   - `--no-sandbox` is passed so the smoke runs as root on CI runners; the
  *     served content is local and trusted.
  *
@@ -33,7 +33,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { dirname, extname, join, normalize, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import puppeteer from "puppeteer-core";
+import { chromium } from "playwright-core";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const packageRoot = dirname(here);
@@ -95,7 +95,6 @@ const requireBuilt = () => {
  * well-known macOS and Linux install paths. */
 const resolveChrome = () => {
   const candidates = [
-    process.env.PUPPETEER_EXECUTABLE_PATH,
     process.env.CHROME_BIN,
     process.env.CHROME_PATH,
     "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
@@ -113,8 +112,7 @@ const resolveChrome = () => {
     }
   }
   throw new Error(
-    "No system Chrome/Chromium found. Set CHROME_BIN or " +
-      "PUPPETEER_EXECUTABLE_PATH to a Chrome binary.",
+    "No system Chrome/Chromium found. Set CHROME_BIN to a Chrome binary.",
   );
 };
 
@@ -422,7 +420,7 @@ const main = async () => {
   const origin = `http://127.0.0.1:${port}`;
 
   mark("server-listening");
-  const browser = await puppeteer.launch({
+  const browser = await chromium.launch({
     executablePath,
     headless: true,
     timeout: EVAL_TIMEOUT_MS,
@@ -479,9 +477,10 @@ const main = async () => {
     throw error;
   } finally {
     mark("closing");
-    const process_ = browser.process();
+    // A browser that does not close in time is killed by Playwright when this
+    // process exits, which it does explicitly below.
     await withTimeout(browser.close(), 5_000, "browser close").catch(() => {
-      process_?.kill("SIGKILL");
+      mark("close-timed-out");
     });
     server.close();
     mark("closed");
@@ -489,7 +488,7 @@ const main = async () => {
 };
 
 await withTimeout(main(), OVERALL_TIMEOUT_MS, "browser smoke")
-  // A force-killed browser can leave puppeteer transport handles open, keeping
+  // A force-killed browser can leave transport handles open, keeping
   // the event loop alive. Exit explicitly once the assertions have passed.
   .then(() => process.exit(0))
   .catch((/** @type {unknown} */ error) => {

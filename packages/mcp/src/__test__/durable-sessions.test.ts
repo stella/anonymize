@@ -611,9 +611,8 @@ void describe("durable MCP sessions", () => {
     const child = spawn(
       process.execPath,
       [
-        "--import",
-        "tsx",
-        join(testDirectory, "..", "..", "test-fixtures", "lock-holder.ts"),
+        // Built next to this file by the package's test:node-runtime script.
+        join(testDirectory, "..", "..", "test-fixtures", "lock-holder.js"),
         paths.sessionDirectory,
         paths.keyFile,
       ],
