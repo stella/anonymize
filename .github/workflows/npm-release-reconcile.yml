@@ -15,7 +15,7 @@ jobs:
     name: Reconcile
     permissions:
       contents: read
-    uses: stella/.github/.github/workflows/npm-release-reconcile.yml@3696140ee165bd795c038c15e48d33806a8856ac
+    uses: stella/.github/.github/workflows/npm-release-reconcile.yml@6bc4fa5aed484467e7fbfcb3921b6a80bdd6846e
     with:
       package-files: |
         packages/anonymize/package.json
