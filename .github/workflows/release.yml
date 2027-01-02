@@ -533,7 +533,7 @@ jobs:
         && needs.pack-data.result == 'success'
         && (github.event_name == 'push'
             || inputs.publish_to_npm == true))
-    uses: stella/.github/.github/workflows/npm-artifact-publish.yml@3696140ee165bd795c038c15e48d33806a8856ac
+    uses: stella/.github/.github/workflows/npm-artifact-publish.yml@6bc4fa5aed484467e7fbfcb3921b6a80bdd6846e
     with:
       artifact-name: data-package-stll-anonymize-data
       package-name: "@stll/anonymize-data"
@@ -694,7 +694,7 @@ jobs:
       id-token: write # Required only for PyPI trusted publishing.
     steps:
       - name: Prepare exact Python wheel set
-        uses: stella/.github/.github/actions/pypi-publish-hardened@3696140ee165bd795c038c15e48d33806a8856ac
+        uses: stella/.github/.github/actions/pypi-publish-hardened@6bc4fa5aed484467e7fbfcb3921b6a80bdd6846e
         with:
           expected-version: ${{ needs.verify.outputs.version }}
           project-name: stella-anonymize-core
@@ -707,7 +707,7 @@ jobs:
           packages-dir: dist
           skip-existing: true
       - name: Verify published PyPI files
-        uses: stella/.github/.github/actions/pypi-publish-hardened/verify@3696140ee165bd795c038c15e48d33806a8856ac
+        uses: stella/.github/.github/actions/pypi-publish-hardened/verify@6bc4fa5aed484467e7fbfcb3921b6a80bdd6846e
         with:
           expected-version: ${{ needs.verify.outputs.version }}
           project-name: stella-anonymize-core
@@ -724,7 +724,7 @@ jobs:
         && needs.publish-pypi.result == 'success'
         && (github.event_name == 'push'
             || inputs.publish_to_npm == true))
-    uses: stella/.github/.github/workflows/npm-version-finalize.yml@3696140ee165bd795c038c15e48d33806a8856ac
+    uses: stella/.github/.github/workflows/npm-version-finalize.yml@6bc4fa5aed484467e7fbfcb3921b6a80bdd6846e
     with:
       package-files: |
         packages/anonymize/package.json
